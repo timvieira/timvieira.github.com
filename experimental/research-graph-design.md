@@ -259,7 +259,7 @@ axis it is $x - (1-w_j)\,d_jd_j^\top x$, the subspace projection used in the
 steering-embeddings article.
 
 - **$w_j = 0$**: $d_j$ is in the kernel of $\varphi_w$, so items that differ
-  only along $d_j$ land in the same place: the theme is removed.
+  only along $d_j$ land in the same place.
 - **$w_j = 1$**: no change.
 - **$w_j > 1$**: items are spread further apart along $d_j$.
 
@@ -270,6 +270,13 @@ $d_j^\top x$ onto each axis and multiplied that score by $w_j$. Setting $w_j = 0
 then deleted one score, but the overlapping themes' scores still carried
 $d_j$: the other axes predicted 98% of the Sampling score, and zeroing the
 Sampling slider barely loosened the Sampling cluster.
+
+A theme is more than one direction, so a slider at 0 removes the theme's mean
+direction, not every way its items resemble each other. Measured as the mean
+distance between a theme's items on the map relative to all pairs (Qwen3, 2048
+tokens), zeroing a slider moves Sampling from 0.54 to 0.74, Structured Prediction
+from 0.48 to 0.65, Gumbel Trick from 0.24 to 0.31 and Tokenization from 0.30 to
+0.32.
 
 The coefficients $c(x)$ do not depend on the sliders, so the page computes them
 once per model (`loadSteering`).
