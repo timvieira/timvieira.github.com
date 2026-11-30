@@ -393,4 +393,4 @@ the collision force prevents overlap.
 | Drag node               | Temporarily fix position (`fx`, `fy`)                 |
 | Scroll / pinch          | Zoom (d3.zoom, extent [0.3, 5])                       |
 | Drag canvas             | Pan                                                   |
-| Slider panel drag-bar   | Desktop: reposition panel. Mobile: swipe drawer open/close |
+| Slider panel header     | Desktop: drag the bar to reposition the panel. Phone: drag the bar or title to move the drawer, or tap it to open or close |
