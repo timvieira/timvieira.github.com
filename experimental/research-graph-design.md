@@ -314,6 +314,42 @@ For example, setting the "Paper vs Blog" slider to 0 causes publications and
 blog posts to intermix, and setting Theme tags to 0 shows the layout of the text
 alone.
 
+### Plot axes and dimensions
+
+The slider panel's **Plot in** switch draws the semantic map in 1, 2 or 3
+dimensions (2 by default), and each axis row except Theme tags has a checkbox
+that makes that axis a plot axis.
+
+- **Ticked axes** fill the plot's dimensions first, in the order they were
+  ticked (x, then y, then z). An item's coordinate on a ticked axis $j$ is its
+  projection $d_j^\top \varphi_w(x)$ onto the axis direction, in the steered
+  text block. The projection ranks a theme's own items above the rest at least
+  as well as the item's coefficient $c_j$ does (ROC AUC 0.90–1.00 against
+  0.82–1.00 across themes), so it is what the axis shows.
+- **With more ticked axes than dimensions**, the plot shows that many
+  consecutive ticked axes, and **Next axes** moves the window along by one,
+  wrapping around.
+- **Dimensions left over** are filled by classical MDS (top $k$ eigenvectors by
+  power iteration with deflation) of what remains: the shown axes' directions
+  are projected out of the text block and their themes' tag columns are
+  dropped, so the MDS dimensions show what else separates the items. They are
+  labelled MDS 1, MDS 2, ….
+
+Each plot dimension is scaled to $[-1, 1]$. On desktop the plot box stops short
+of the slider panel's default place at the right.
+
+| Dimensions | Placement |
+|------------|-----------|
+| 1D | x from the one dimension; as in the timeline, papers are pulled to `H × 0.38` and blog posts to `H × 0.62` with a small jitter, and collisions spread them. The axis is a labelled arrow across the middle. |
+| 2D | x and y from the two dimensions (up is positive), through the force simulation as before. Labelled arrows run along the bottom and left. |
+| 3D | The cube $[-1,1]^3$ is turned about the vertical axis, tilted, and projected; nodes are placed directly (no force simulation), nearer ones drawn on top and more opaque. Labelled axes run from the centre. Dragging the background turns the plot (node dragging is off); the wheel and pinch still zoom. |
+
+The MDS dimensions are aligned to the previous layout (sign flips, then a
+rotation of the first two) while the same axes and dimension count are shown,
+so they do not jump when a slider moves.
+
+The URL hash can set both: `#dims=3&axes=tokenization,sampling`.
+
 ### Classical MDS
 
 Given the feature matrix $\mathbf{F}$ (one row per item, as above),
@@ -392,5 +428,9 @@ the collision force prevents overlap.
 | Click legend again      | Clear filter                                          |
 | Drag node               | Temporarily fix position (`fx`, `fy`)                 |
 | Scroll / pinch          | Zoom (d3.zoom, extent [0.3, 5])                       |
-| Drag canvas             | Pan                                                   |
+| Drag canvas             | Pan (in the 3D semantic plot: turn)                   |
 | Slider panel header     | Desktop: drag the bar to reposition the panel. Phone: drag the bar or title to move the drawer, or tap it to open or close |
+| Plot axis checkbox      | Use that axis as a plot axis (semantic mode) |
+| Plot in 1D / 2D / 3D    | Set the semantic plot's dimensions |
+| Next axes               | Show the next ticked axes when there are more than dimensions |
+| Drag background (3D)    | Turn the plot |

@@ -45,7 +45,7 @@
   .slider-panel{position:fixed;bottom:3rem;right:0.5rem;left:auto;top:auto;z-index:55;
     background:#fffcf7;border:1px solid var(--border);border-radius:6px;
     padding:0.3rem 0.7rem 0.5rem;box-shadow:0 2px 12px rgba(44,37,32,0.08);
-    display:none;width:280px;cursor:default;
+    display:none;width:300px;cursor:default;
     max-height:calc(100vh - 8rem);overflow-y:auto;}
   .slider-panel-drag{cursor:grab;padding:0.1rem 0 0.15rem;margin:-0.1rem -0.3rem 0.1rem;
     text-align:center;user-select:none;}
@@ -66,7 +66,7 @@
     color:var(--ink-faint);margin:0 0 0.2rem;letter-spacing:0.06em;text-transform:uppercase;}
   /* Every row is the same two columns, so the tracks start and end at the same x and
      thumbs at the same value line up. */
-  .slider-row{display:grid;grid-template-columns:8.2rem minmax(0,1fr);align-items:center;
+  .slider-row{display:grid;grid-template-columns:0.9rem 7.6rem minmax(0,1fr);align-items:center;
     column-gap:0.6rem;margin-bottom:0.15rem;min-height:1.1rem;}
   .slider-row label{font-family:var(--font-serif);font-size:0.68rem;color:var(--ink-light);
     text-align:right;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
@@ -80,6 +80,20 @@
     background:var(--link);border:none;cursor:pointer;}
   .slider-row input[type=range]:focus-visible::-webkit-slider-thumb{box-shadow:0 0 0 3px rgba(139,74,58,0.25);}
   .slider-row input[type=range]:focus-visible::-moz-range-thumb{box-shadow:0 0 0 3px rgba(139,74,58,0.25);}
+  .slider-row.model-row{grid-template-columns:auto minmax(0,1fr);}
+  .slider-row input.plot-axis{margin:0;width:11px;height:11px;accent-color:var(--link);cursor:pointer;}
+  .plot-bar{display:flex;align-items:center;gap:0.45rem;flex-wrap:wrap;margin:0.15rem 0 0.25rem;
+    font-family:var(--font-serif);font-size:0.68rem;color:var(--ink-light);}
+  .dims-pick{display:inline-flex;border:1px solid var(--border);border-radius:3px;overflow:hidden;}
+  .dims-pick button{font-family:var(--font-mono);font-size:0.6rem;padding:0.15em 0.55em;border:none;
+    border-right:1px solid var(--border);background:transparent;color:var(--ink-faint);cursor:pointer;}
+  .dims-pick button:last-child{border-right:none;}
+  .dims-pick button[aria-pressed="true"]{background:rgba(44,37,32,0.07);color:var(--ink);font-weight:500;}
+  .axis-cycle{font-family:var(--font-serif);font-size:0.62rem;padding:0.15em 0.6em;margin-left:auto;
+    border:1px solid var(--border);border-radius:3px;background:transparent;color:var(--link);cursor:pointer;}
+  .axis-cycle:disabled{color:var(--ink-faint);opacity:0.5;cursor:default;}
+  .plot-axes{font-family:var(--font-serif);font-size:0.64rem;color:var(--ink-faint);margin:0 0 0.35rem;line-height:1.4;}
+  .plot-axes b{font-weight:600;}
   .legend{position:fixed;bottom:0.5rem;left:0.5rem;right:0.5rem;
     display:flex;flex-wrap:wrap;justify-content:center;
     gap:0.2rem 0.8rem;z-index:30;pointer-events:auto;
@@ -179,7 +193,10 @@
     .slider-panel-drag{padding:0.6rem 0 0.4rem;}
     .slider-panel-drag span{width:40px;height:4px;}
     .slider-panel{padding:0.3rem 1rem 0.7rem;}
-    .slider-row{grid-template-columns:10rem minmax(0,1fr);min-height:1.7rem;margin-bottom:0;}
+    .slider-row{grid-template-columns:1.3rem 9.4rem minmax(0,1fr);min-height:1.7rem;margin-bottom:0;}
+    .slider-row input.plot-axis{width:16px;height:16px;}
+    .plot-bar{font-size:0.8rem;} .dims-pick button{font-size:0.75rem;padding:0.3em 0.8em;}
+    .axis-cycle{font-size:0.78rem;padding:0.3em 0.8em;} .plot-axes{font-size:0.78rem;}
     .slider-row label{font-size:0.8rem;}
     .slider-row input[type=range]{height:26px;}
     .slider-row input[type=range]::-webkit-slider-thumb{width:16px;height:16px;margin-top:-7px;}
@@ -265,9 +282,18 @@
   <div class="slider-help" id="slider-help">
     <p>Each theme slider stretches or shrinks every item's embedding along that <strong>theme's direction</strong>, and weights its theme tag.</p>
     <p><strong>Slide up</strong> to spread items apart along that theme. <strong>Slide down to 0</strong> to remove the theme's direction (its items' average difference from everything else): items that differ only along it land in the same place. <strong>Theme tags</strong> sets how much the hand-assigned tags count against the text itself.</p>
+    <p><strong>Plot axes:</strong> tick the box beside an axis to plot it: each item's position is how far its embedding points along that direction. <strong>Plot in</strong> 1D, 2D or 3D; dimensions you have not ticked an axis for are filled by MDS of what is left. With more ticked axes than dimensions, <strong>Next axes</strong> cycles through them. In 3D, drag the background to turn the plot.</p>
     <p><strong>Try it:</strong> set "Paper vs Blog" to 0 and watch publications and blog posts intermix. Or crank "Structured Prediction" to 2 and see those papers fan out.</p>
     <p><strong>Advanced</strong> reveals PCA residual dimensions (semantic structure not captured by named themes) and lets you switch between embedding models.</p>
   </div>
+  <div class="plot-bar">
+    <span>Plot in</span>
+    <span class="dims-pick" role="group" aria-label="Plot dimensions">
+      <button type="button" data-dims="1" aria-pressed="false">1D</button><button type="button" data-dims="2" aria-pressed="true">2D</button><button type="button" data-dims="3" aria-pressed="false">3D</button>
+    </span>
+    <button type="button" class="axis-cycle" id="axis-cycle" title="Show the next ticked axes" disabled>Next axes &#9656;</button>
+  </div>
+  <div class="plot-axes" id="plot-axes"></div>
   <div id="slider-rows"></div>
 </div>
 <div class="legend" id="legend"></div>
@@ -457,7 +483,12 @@ var W=window.innerWidth,H=window.innerHeight,MID=W/2;
 var svg=d3.select('#graph-container').append('svg').attr('viewBox',[0,0,W,H]);
 var g=svg.append('g');
 var zoomBehavior=d3.zoom().scaleExtent([0.2,5]).on('zoom',function(e){g.attr('transform',e.transform);});
+zoomBehavior.filter(function(e){
+  if(is3D()&&(e.type==='mousedown'||(e.type==='touchstart'&&e.touches.length<2)))return false;
+  return (!e.ctrlKey||e.type==='wheel')&&!e.button;
+});
 svg.call(zoomBehavior);
+svg.style('touch-action','none');  // one-finger drags turn the 3D plot instead of scrolling
 
 function nodeR(d){return 9;}
 function nodeColor(d){return THEMES[d.themes[0]].color;}
@@ -473,7 +504,7 @@ var link=g.append('g').selectAll('line').data(edges).join('line')
   .attr('stroke-dasharray',function(d){return d.crossType?'3,3':null;});
 
 var node=g.append('g').selectAll('g').data(allNodes).join('g').attr('cursor','pointer')
-  .call(d3.drag().on('start',function(e,d){if(!e.active)simulation.alphaTarget(0.3).restart();d.fx=d.x;d.fy=d.y;}).on('drag',function(e,d){d.fx=e.x;d.fy=e.y;}).on('end',function(e,d){if(!e.active)simulation.alphaTarget(0);d.fx=null;d.fy=null;}));
+  .call(d3.drag().filter(function(e){return !is3D()&&!e.ctrlKey&&!e.button;}).on('start',function(e,d){if(!e.active)simulation.alphaTarget(0.3).restart();d.fx=d.x;d.fy=d.y;}).on('drag',function(e,d){d.fx=e.x;d.fy=e.y;}).on('end',function(e,d){if(!e.active)simulation.alphaTarget(0);d.fx=null;d.fy=null;}));
 
 node.each(function(d){var el=d3.select(this);if(d.kind==='paper'){el.append('circle').attr('r',nodeR(d)).attr('fill',nodeColor(d)).attr('fill-opacity',0.75).attr('stroke',nodeColor(d)).attr('stroke-opacity',0.3).attr('stroke-width',1.5);}else{var r=nodeR(d);el.append('rect').attr('x',-r).attr('y',-r).attr('width',r*2).attr('height',r*2).attr('rx',3).attr('ry',3).attr('fill',nodeColor(d)).attr('fill-opacity',0.65).attr('stroke',nodeColor(d)).attr('stroke-opacity',0.25).attr('stroke-width',1.2);}});
 node.filter(function(d){return d.award;}).append('circle').attr('r',function(d){return nodeR(d)+3;}).attr('fill','none').attr('stroke','#9a7b3c').attr('stroke-width',1.5).attr('stroke-dasharray','3,2').attr('stroke-opacity',0.6);
@@ -640,6 +671,22 @@ var bgRect=g.insert('rect','*').attr('width',W*3).attr('height',H*3).attr('x',-W
 bgRect.node().addEventListener('touchend',function(e){
   if(!e.defaultPrevented&&pinnedNode){e.preventDefault();unpinNode();}
 },{passive:false});
+
+// 3D: drag the background to turn the plot. A turn is not a click, so it does not unpin.
+var orbit=null,orbitMoved=false;
+bgRect.on('pointerdown.orbit',function(e){
+  if(!is3D())return;
+  orbit={x:e.clientX,y:e.clientY,a:view3.angle,t:view3.tilt};orbitMoved=false;
+  this.setPointerCapture(e.pointerId);
+}).on('pointermove.orbit',function(e){
+  if(!orbit)return;
+  var dx=e.clientX-orbit.x,dy=e.clientY-orbit.y;
+  if(Math.abs(dx)+Math.abs(dy)>3)orbitMoved=true;
+  view3.angle=orbit.a+dx*0.01;
+  view3.tilt=Math.max(-1.4,Math.min(1.4,orbit.t+dy*0.01));
+  renderSemantic(false);
+}).on('pointerup.orbit pointercancel.orbit',function(){orbit=null;});
+svg.node().addEventListener('click',function(e){if(orbitMoved){e.stopPropagation();orbitMoved=false;}},true);
 
 document.getElementById('detail-close').addEventListener('click',function(){unpinNode();});
 document.addEventListener('keydown',function(e){if(e.key==='Escape'){unpinNode();var hadFilter=activeFilter||activeKindFilter;activeFilter=null;activeKindFilter=null;if(hadFilter){document.querySelectorAll('.legend-item').forEach(function(el){el.classList.remove('dimmed');});document.querySelectorAll('.shape-filter').forEach(function(el){el.style.opacity='0.7';});resetHL();}}});
@@ -816,6 +863,17 @@ var prevCoords2D = null; // for Procrustes alignment
       sliderWeights[name] = parseFloat(this.value);
       if (currentMode === 'semantic') updateSemanticLayout();
     });
+    // Tick to use this axis as a plot axis (every axis but the tag slider, which is not a direction).
+    if (name === TAG_AXIS) {
+      row.appendChild(document.createElement('span'));
+    } else {
+      var box = document.createElement('input');
+      box.type = 'checkbox'; box.className = 'plot-axis'; box.dataset.axis = name;
+      box.title = 'Use ' + label.textContent + ' as a plot axis';
+      box.setAttribute('aria-label', box.title);
+      box.addEventListener('change', function() { setPlotAxis(name, this.checked); });
+      row.appendChild(box);
+    }
     row.appendChild(label); row.appendChild(input);
     if (isDim) {
       if (!advancedContainer) {
@@ -845,7 +903,7 @@ var prevCoords2D = null; // for Procrustes alignment
   if (advancedContainer) {
     // Add model selector to advanced container
     var modelRow = document.createElement('div');
-    modelRow.className = 'slider-row';
+    modelRow.className = 'slider-row model-row';
     modelRow.style.marginBottom = '0.3rem';
     var modelLabel = document.createElement('label');
     modelLabel.textContent = 'Model';
@@ -873,6 +931,16 @@ var prevCoords2D = null; // for Procrustes alignment
 })();
 
 // Help toggle
+document.querySelectorAll('.dims-pick button').forEach(function(b) {
+  b.addEventListener('click', function() { setSemDims(+b.dataset.dims); });
+});
+document.getElementById('axis-cycle').addEventListener('click', function() {
+  if (plotAxes.length > semDims) {
+    axisOffset = (axisOffset + 1) % plotAxes.length;
+    if (currentMode === 'semantic') updateSemanticLayout();
+  }
+});
+
 document.getElementById('help-toggle').addEventListener('click', function() {
   var help = document.getElementById('slider-help');
   var show = !help.classList.contains('visible');
@@ -1012,13 +1080,12 @@ function pairwiseDist(data) {
 }
 
 // Classical MDS: from pairwise distance matrix to 2D positions
-function mds2d(data) {
+// Classical MDS: the top k (1-3) coordinates of the points whose pairwise distances match data's.
+function mdsK(data, k) {
   var D = pairwiseDist(data);
   var n = D.length;
-  // Squared distances
   var D2 = D.map(function(row) { return row.map(function(d) { return d * d; }); });
   // Double-center: B = -0.5 * H * D² * H, where H = I - (1/n)*11^T
-  // Row means, col means, grand mean
   var rowMean = new Array(n).fill(0), colMean = new Array(n).fill(0), grand = 0;
   for (var i = 0; i < n; i++)
     for (var j = 0; j < n; j++) { rowMean[i] += D2[i][j]; colMean[j] += D2[i][j]; grand += D2[i][j]; }
@@ -1029,8 +1096,8 @@ function mds2d(data) {
       return -0.5 * (D2[i][j] - rowMean[i] - colMean[j] + grand);
     });
   });
-  // Power iteration for top 2 eigenvectors of B (n×n, symmetric PSD)
-  function powerIter(mat, n, deflated) {
+  // Power iteration for the top eigenvectors of B (symmetric PSD), deflating after each.
+  function powerIter(mat) {
     var v = []; for (var i = 0; i < n; i++) v.push(Math.sin(i * 7.3 + 1.1));
     var norm = Math.sqrt(v.reduce(function(s, x) { return s + x * x; }, 0));
     v = v.map(function(x) { return x / norm; });
@@ -1044,16 +1111,15 @@ function mds2d(data) {
     }
     return {vec: v, val: lambda};
   }
-  var e1 = powerIter(B, n);
-  // Deflate
-  var B2 = B.map(function(row, i) {
-    return row.map(function(v, j) { return v - e1.val * e1.vec[i] * e1.vec[j]; });
-  });
-  var e2 = powerIter(B2, n);
-  // Positions: eigenvector * sqrt(eigenvalue)
-  var s1 = Math.sqrt(Math.max(0, e1.val)), s2 = Math.sqrt(Math.max(0, e2.val));
-  return e1.vec.map(function(v, i) { return [v * s1, e2.vec[i] * s2]; });
+  var out = Array.from({length: n}, function() { return []; });
+  for (var c = 0; c < k; c++) {
+    var e = powerIter(B), sc = Math.sqrt(Math.max(0, e.val));
+    for (var i = 0; i < n; i++) out[i].push(e.vec[i] * sc);
+    B = B.map(function(row, i) { return row.map(function(v, j) { return v - e.val * e.vec[i] * e.vec[j]; }); });
+  }
+  return out;
 }
+function mds2d(data) { return mdsK(data, 2); }
 
 function alignToprev(target, source) {
   // Align source to target: flip axes if negatively correlated, then optimal rotation.
@@ -1099,35 +1165,243 @@ function getWeightedData() {
   });
 }
 
-function updateSemanticLayout() {
-  var weighted = getWeightedData();
-  var coords2d = mds2d(weighted);
-  if (prevCoords2D) {
-    coords2d = alignToprev(prevCoords2D, coords2d);
+// ═══════════════════════════════════════════════
+// Plot axes and dimensions (semantic mode)
+// ═══════════════════════════════════════════════
+// The plot has semDims (1-3) dimensions. Ticked axes fill them first, in the order ticked: an
+// item's coordinate is its projection onto the axis direction, in the steered text block. With
+// more ticked axes than dimensions, axisOffset picks which ones are shown (Next axes cycles).
+// Dimensions left over are filled by classical MDS of what remains once the shown axes'
+// directions are projected out of the text block and their themes' tag columns are dropped.
+var semDims = 2;
+var plotAxes = [];
+var axisOffset = 0;
+var view3 = {angle: 0.6, tilt: 0.35};   // 3D view: turn about the vertical, then tilt
+var sem = null;                          // last layout: {cols, dims}
+var semTimer = null;
+var reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+function axisLabel(name) {
+  if (THEMES[name]) return THEMES[name].label;
+  if (name === 'style') return 'Paper vs Blog';
+  var m = name.match(/^dim(\d+)$/);
+  return m ? 'PCA dim ' + m[1] : name;
+}
+function axisColor(name) { return name && THEMES[name] ? THEMES[name].color : '#5c534a'; }
+function is3D() { return currentMode === 'semantic' && semDims === 3; }
+
+function shownAxes() {
+  var L = plotAxes.length, out = [];
+  for (var t = 0; t < Math.min(L, semDims); t++) out.push(plotAxes[(axisOffset + t) % L]);
+  return out;
+}
+
+function setPlotAxis(name, on) {
+  var i = plotAxes.indexOf(name);
+  if (on && i < 0) {
+    plotAxes.push(name);
+    axisOffset = Math.max(0, plotAxes.length - semDims);   // show the axis just ticked
+  } else if (!on && i >= 0) {
+    plotAxes.splice(i, 1);
+    axisOffset = plotAxes.length ? axisOffset % plotAxes.length : 0;
   }
-  prevCoords2D = coords2d;
-  // Normalize to [0, 1]
-  var xs = coords2d.map(function(c) { return c[0]; }), ys = coords2d.map(function(c) { return c[1]; });
-  var xMin = Math.min.apply(null, xs), xMax = Math.max.apply(null, xs);
-  var yMin = Math.min.apply(null, ys), yMax = Math.max.apply(null, ys);
-  var xRange = xMax - xMin || 1, yRange = yMax - yMin || 1;
-  var pad = 80;
-  var coordsNorm = coords2d.map(function(c) {
-    return [(c[0] - xMin) / xRange, (c[1] - yMin) / yRange];
+  if (currentMode === 'semantic') updateSemanticLayout(); else updateAxisBar();
+}
+
+function setSemDims(k) {
+  if (k === semDims) return;
+  semDims = k;
+  axisOffset = plotAxes.length > k ? axisOffset % plotAxes.length : 0;
+  if (currentMode === 'semantic') updateSemanticLayout(); else updateAxisBar();
+}
+
+function updateAxisBar() {
+  document.querySelectorAll('.dims-pick button').forEach(function(b) {
+    b.setAttribute('aria-pressed', String(+b.dataset.dims === semDims));
   });
-  var xS = d3.scaleLinear().domain([0, 1]).range([pad, W - pad]);
-  var yS = d3.scaleLinear().domain([0, 1]).range([pad + 40, H - pad]);
+  document.getElementById('axis-cycle').disabled = plotAxes.length <= semDims;
+  var names = ['x', 'y', 'z'], el = document.getElementById('plot-axes');
+  var dims = sem ? sem.dims : null;
+  el.innerHTML = !dims ? '' : dims.map(function(d, i) {
+    return names[i] + ': <b style="color:' + d.color + '">' + d.label + '</b>';
+  }).join(' · ') + (plotAxes.length ? '' : ' · tick a box to plot an axis');
+}
+
+function semanticColumns() {
+  var F = getWeightedData(), S = STEER, r = S.r, n = F.length, shown = shownAxes();
+  var dot = function(u, v) { var s = 0; for (var k = 0; k < r; k++) s += u[k] * v[k]; return s; };
+  var cols = shown.map(function(name) {
+    var d = S.D[AXES.indexOf(name)];
+    return F.map(function(f) { return dot(d, f); });
+  });
+  var k = semDims - shown.length, mdsCols = [];
+  if (k > 0) {
+    var Q = [];   // orthonormal basis of the shown axes' directions
+    shown.forEach(function(name) {
+      var v = S.D[AXES.indexOf(name)].slice();
+      Q.forEach(function(q) { var a = dot(q, v); for (var t = 0; t < r; t++) v[t] -= a * q[t]; });
+      var nv = Math.sqrt(dot(v, v));
+      if (nv > 1e-9) Q.push(v.map(function(x) { return x / nv; }));
+    });
+    var drop = [];
+    shown.forEach(function(name) { var t = S.tagAxes.indexOf(AXES.indexOf(name)); if (t >= 0) drop.push(r + t); });
+    var R = F.map(function(f) {
+      var y = f.slice();
+      Q.forEach(function(q) { var a = dot(q, y); for (var t = 0; t < r; t++) y[t] -= a * q[t]; });
+      drop.forEach(function(c) { y[c] = 0; });
+      return y;
+    });
+    var X = mdsK(R, k);
+    for (var c = 0; c < k; c++) mdsCols.push(X.map(function(row) { return row[c]; }));
+    // Keep the MDS dimensions from flipping or turning when a slider moves (same axes shown).
+    var key = semDims + '|' + shown.join(',');
+    if (prevCoords2D && prevCoords2D.key === key) mdsCols = alignCols(prevCoords2D.mds, mdsCols);
+    prevCoords2D = {key: key, mds: mdsCols};
+  } else {
+    prevCoords2D = null;
+  }
+  var dims = shown.map(function(name) { return {name: name, label: axisLabel(name), color: axisColor(name)}; })
+    .concat(mdsCols.map(function(_, c) { return {name: null, label: 'MDS ' + (c + 1), color: '#8a8078'}; }));
+  return {cols: cols.concat(mdsCols).map(normCol), dims: dims};
+}
+
+// Scale a column to [-1, 1].
+function normCol(col) {
+  var lo = Math.min.apply(null, col), hi = Math.max.apply(null, col), span = hi - lo;
+  return col.map(function(v) { return span > 1e-12 ? 2 * (v - lo) / span - 1 : 0; });
+}
+
+// Align MDS columns to the previous ones: flip signs, then turn the first two together.
+function alignCols(prev, cur) {
+  var out = cur.map(function(col, c) {
+    var s = 0; col.forEach(function(v, i) { s += v * prev[c][i]; });
+    return s < 0 ? col.map(function(v) { return -v; }) : col;
+  });
+  if (out.length >= 2) {
+    var pairs = alignToprev(prev[0].map(function(v, i) { return [v, prev[1][i]]; }),
+                            out[0].map(function(v, i) { return [v, out[1][i]]; }));
+    out[0] = pairs.map(function(p) { return p[0]; });
+    out[1] = pairs.map(function(p) { return p[1]; });
+  }
+  return out;
+}
+
+// The plot box (graph coordinates) and the 1D/2D scales; up is positive.
+// On desktop the box stops short of the slider panel's default place at the right.
+var semBox = {};
+function updateSemBox() {
+  var phone = window.matchMedia('(max-width:800px)').matches;
+  semBox.left = phone ? 40 : 80;
+  semBox.right = phone ? W - 40 : W - 380;
+  semBox.top = 120;
+  semBox.bottom = H - 90;
+}
+updateSemBox();
+function semX(v) { return semBox.left + (v + 1) / 2 * (semBox.right - semBox.left); }
+function semY(v) { return semBox.bottom - (v + 1) / 2 * (semBox.bottom - semBox.top); }
+
+// 3D: turn by view3.angle about the vertical axis, tilt by view3.tilt, and drop depth.
+// Returns [screen x, screen y, depth]; the unit cube's corners stay inside the plot box.
+function project3(c) {
+  var ca = Math.cos(view3.angle), sa = Math.sin(view3.angle);
+  var ct = Math.cos(view3.tilt), st = Math.sin(view3.tilt);
+  var x1 = c[0] * ca + c[2] * sa, z1 = -c[0] * sa + c[2] * ca;
+  var y1 = c[1] * ct - z1 * st, z2 = c[1] * st + z1 * ct;
+  var s = Math.min(semBox.right - semBox.left, semBox.bottom - semBox.top) / 2 / Math.sqrt(3);
+  return [(semBox.left + semBox.right) / 2 + s * x1, (semBox.top + semBox.bottom) / 2 - s * y1, z2];
+}
+
+function updateSemanticLayout() {
+  sem = semanticColumns();
+  updateAxisBar();
+  renderSemantic(true);
+}
+
+function renderSemantic(animate) {
+  updateSemBox();
+  clearModeLabels();
+  if (semTimer) { semTimer.stop(); semTimer = null; }
+  var C = sem.cols;
+  if (semDims === 3) { place3D(animate); return; }
+  node.attr('opacity', null);
+  var oneD = semDims === 1;
   simulation
-    .force('link', null).force('charge', d3.forceManyBody().strength(-30))
+    .force('link', null).force('charge', d3.forceManyBody().strength(oneD ? -50 : -30))
     .force('center', null)
     .force('collision', d3.forceCollide().radius(function(d) { return nodeR(d) + 4; }))
-    .force('x', d3.forceX(function(d, i) { return coordsNorm[i] ? xS(coordsNorm[i][0]) : W/2; }).strength(0.85))
-    .force('y', d3.forceY(function(d, i) { return coordsNorm[i] ? yS(coordsNorm[i][1]) : H/2; }).strength(0.85));
+    .force('x', d3.forceX(function(d, i) { return semX(C[0][i]); }).strength(oneD ? 0.9 : 0.85))
+    .force('y', oneD
+      // 1D: as in the timeline, papers above the axis and blog posts below, spread to avoid overlap
+      ? d3.forceY(function(d, i) { return H * (d.kind === 'paper' ? 0.38 : 0.62) + ((i % 7) - 3) * 15; }).strength(0.25)
+      : d3.forceY(function(d, i) { return semY(C[1][i]); }).strength(0.85));
   simulation.alpha(0.3).restart();
+  drawSemAxes();
+}
+
+function place3D(animate) {
+  simulation.stop();
+  var C = sem.cols;
+  var to = allNodes.map(function(d, i) { return project3([C[0][i], C[1][i], C[2][i]]); });
+  var from = allNodes.map(function(d) { return [d.x, d.y]; });
+  function apply(e) {
+    allNodes.forEach(function(d, i) {
+      d.x = from[i][0] + (to[i][0] - from[i][0]) * e;
+      d.y = from[i][1] + (to[i][1] - from[i][1]) * e;
+    });
+    drawPositions();
+  }
+  // Nearer items are drawn on top and more opaque.
+  var depth = to.map(function(p) { return p[2]; });
+  node.sort(function(a, b) { return depth[allNodes.indexOf(a)] - depth[allNodes.indexOf(b)]; })
+    .attr('opacity', function(d, i) { return 0.4 + 0.6 * (depth[allNodes.indexOf(d)] + 1.75) / 3.5; });
+  if (!animate || reducedMotion) apply(1);
+  else semTimer = d3.timer(function(el) {
+    var u = Math.min(1, el / 600);
+    apply(u * u * (3 - 2 * u));
+    if (u >= 1) { semTimer.stop(); semTimer = null; }
+  });
+  drawSemAxes();
+}
+
+// Axis guides: a labelled arrow for each plot dimension.
+function drawSemAxes() {
+  clearModeLabels();
+  var dims = sem.dims;
+  function arrow(x1, y1, x2, y2, d, anchor, dx, dy) {
+    var gA = modeLabels.append('g').attr('class', 'sem-axis');
+    gA.append('line').attr('x1', x1).attr('y1', y1).attr('x2', x2).attr('y2', y2)
+      .attr('stroke', d.color).attr('stroke-opacity', 0.35).attr('stroke-width', 1);
+    var a = Math.atan2(y2 - y1, x2 - x1), h = 6;
+    gA.append('path').attr('fill', d.color).attr('fill-opacity', 0.5)
+      .attr('d', 'M' + x2 + ',' + y2 + 'L' + (x2 - h * Math.cos(a - 0.4)) + ',' + (y2 - h * Math.sin(a - 0.4)) +
+                 'L' + (x2 - h * Math.cos(a + 0.4)) + ',' + (y2 - h * Math.sin(a + 0.4)) + 'Z');
+    gA.append('text').attr('x', x2 + dx).attr('y', y2 + dy).attr('text-anchor', anchor)
+      .attr('font-family', "'Crimson Pro',serif").attr('font-size', '12px').attr('font-weight', 600)
+      .attr('fill', d.color).attr('fill-opacity', 0.75).text(d.label);
+  }
+  if (semDims === 1) {
+    arrow(semBox.left - 20, H / 2, semBox.right + 20, H / 2, dims[0], 'end', 0, -8);
+  } else if (semDims === 2) {
+    var yb = semBox.bottom + 24, xl = semBox.left - 30;
+    arrow(semBox.left, yb, semBox.right + 20, yb, dims[0], 'end', 0, -8);
+    arrow(xl, semBox.bottom, xl, semBox.top - 20, dims[1], 'start', 8, 4);
+  } else {
+    var o = project3([0, 0, 0]);
+    dims.forEach(function(d, k) {
+      var e = [0, 0, 0]; e[k] = 1.15;
+      var tip = project3(e);
+      var ux = tip[0] - o[0], uy = tip[1] - o[1], len = Math.hypot(ux, uy) || 1;
+      e[k] = -1.15; var back = project3(e);
+      modeLabels.append('line').attr('x1', back[0]).attr('y1', back[1]).attr('x2', o[0]).attr('y2', o[1])
+        .attr('stroke', d.color).attr('stroke-opacity', 0.2).attr('stroke-dasharray', '3,3');
+      arrow(o[0], o[1], tip[0], tip[1], d, ux >= 0 ? 'start' : 'end', 8 * ux / len, 8 * uy / len + 4);
+    });
+  }
 }
 
 applySemanticMode();
-simulation.on('tick',function(){link.attr('x1',function(d){return d.source.x;}).attr('y1',function(d){return d.source.y;}).attr('x2',function(d){return d.target.x;}).attr('y2',function(d){return d.target.y;});node.attr('transform',function(d){return'translate('+d.x+','+d.y+')';});});
+function drawPositions(){link.attr('x1',function(d){return d.source.x;}).attr('y1',function(d){return d.source.y;}).attr('x2',function(d){return d.target.x;}).attr('y2',function(d){return d.target.y;});node.attr('transform',function(d){return'translate('+d.x+','+d.y+')';});}
+simulation.on('tick',drawPositions);
 
 var MODE_DESCS={force:'force-directed · shared themes attract · papers left, blog right',timeline:'positioned by year · papers above, blog below',theme:'clustered by primary research theme',semantic:'nearby items are about similar things · sliders reshape the map',cards:'filterable card grid · click to open'};
 
@@ -1142,14 +1416,14 @@ document.querySelectorAll('.mode-btn').forEach(function(btn){
     document.getElementById('graph-container').style.display=mode==='cards'?'none':'';
     document.getElementById('legend').style.display=mode==='cards'?'none':'';
     document.getElementById('slider-panel').classList.toggle('visible',mode==='semantic');
-    if(mode!=='semantic'){prevCoords2D=null;}
+    if(mode!=='semantic'){prevCoords2D=null;if(semTimer){semTimer.stop();semTimer=null;}node.attr('opacity',null);}
     if(mode==='cards'){renderCards();simulation.stop();return;}
     allNodes.forEach(function(d){d.fx=null;d.fy=null;});
     switch(mode){case'force':applyForceMode();break;case'timeline':applyTimelineMode();break;case'theme':applyThemeMode();break;case'semantic':applySemanticMode();break;}
     simulation.alpha(1).restart();
   });
 });
-window.addEventListener('resize',function(){simulation.alpha(0.3).restart();});
+window.addEventListener('resize',function(){if(is3D())renderSemantic(false);else simulation.alpha(0.3).restart();});
 
 
 // ═══════════════════════════════════════════════
@@ -1305,6 +1579,17 @@ function renderCards(){
   }else if(params.mode){
     var btn=document.querySelector('.mode-btn[data-mode="'+params.mode+'"]');
     if(btn)btn.click();
+  }
+  // Semantic plot: #dims=3&axes=tokenization,sampling
+  if(params.dims||params.axes){
+    if([1,2,3].indexOf(+params.dims)>=0)semDims=+params.dims;
+    (params.axes||'').split(',').forEach(function(a){
+      if(AXES.indexOf(a)>=0&&plotAxes.indexOf(a)<0){
+        plotAxes.push(a);
+        var cb=document.querySelector('input.plot-axis[data-axis="'+a+'"]');if(cb)cb.checked=true;
+      }
+    });
+    if(currentMode==='semantic')updateSemanticLayout();else updateAxisBar();
   }
 })();
 </script>
