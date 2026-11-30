@@ -271,12 +271,25 @@ then deleted one score, but the overlapping themes' scores still carried
 $d_j$: the other axes predicted 98% of the Sampling score, and zeroing the
 Sampling slider barely loosened the Sampling cluster.
 
-A theme is more than one direction, so a slider at 0 removes the theme's mean
-direction, not every way its items resemble each other. Measured as the mean
-distance between a theme's items on the map relative to all pairs (Qwen3, 2048
-tokens), zeroing a slider moves Sampling from 0.54 to 0.74, Structured Prediction
-from 0.48 to 0.65, Gumbel Trick from 0.24 to 0.31 and Tokenization from 0.30 to
-0.32.
+A slider at 0 removes the theme's mean direction, not every way its items
+resemble each other. To check how far that goes, the table gives, for each
+theme's items, the share of their 5 nearest neighbours on the 2D map that are in
+the same theme (Qwen3, 2048 tokens, all other sliders at 1). Fully mixed in is
+the theme's share of all items.
+
+| Theme                 | Items | Mixed in | Slider at 1 | Slider at 0 |
+|-----------------------|-------|----------|-------------|-------------|
+| Sampling              | 20    | 0.22     | 0.71        | 0.28        |
+| Structured Prediction | 19    | 0.21     | 0.63        | 0.49        |
+| Tokenization          | 8     | 0.09     | 0.57        | 0.30        |
+| Optimization          | 9     | 0.10     | 0.44        | 0.36        |
+| Gumbel Trick          | 5     | 0.05     | 0.28        | 0.24        |
+
+Two alternatives did worse overall (Nov 2026): removing a subspace per theme
+(the top 3 or 8 principal directions of its items' offsets from the mean) and
+shifting only the theme's items by its mean offset. Removing more directions
+pulls a theme's items toward a common point, because they also resemble each
+other in the directions that remain.
 
 The coefficients $c(x)$ do not depend on the sliders, so the page computes them
 once per model (`loadSteering`).
