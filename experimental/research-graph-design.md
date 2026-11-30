@@ -335,49 +335,62 @@ that makes that axis a plot axis.
   dropped, so the MDS dimensions show what else separates the items. They are
   labelled MDS 1, MDS 2, ….
 
-Each plot dimension is scaled to $[-1, 1]$. On desktop the plot box stops short
-of the slider panel's default place at the right.
+All dimensions share **one scale and one origin**, as in the dpp-lm-demo, so
+distances are drawn true. The origin is the **average item**: the coordinates
+are centered, and the sliders, the projections and classical MDS are all linear
+or centered, so the mean stays at 0 on every dimension. A coordinate on a
+ticked axis therefore reads "more (or less) like that theme's items than the
+average item", on a linear scale. In 1D and 2D the unit is the largest
+coordinate shown; in 3D the farthest item is at distance 1. On desktop the plot
+box stops short of the slider panel's default place at the right.
+
+MDS here is computed exactly: the Gram matrix of the (centered) rows is
+diagonalized by cyclic Jacobi rotations (`eigSym`), which gives every
+eigenvalue as well as the top eigenvectors. The demo uses uncentered PCA,
+because its volumes are measured from the embedding space's origin; here only
+distances between items matter, so the axes come from MDS about the average
+item.
 
 | Dimensions | Placement |
 |------------|-----------|
-| 1D | x from the one dimension; as in the timeline, papers are pulled to `H × 0.38` and blog posts to `H × 0.62` with a small jitter, and collisions spread them. The axis is a labelled arrow across the middle. |
-| 2D | x and y from the two dimensions (up is positive), through the force simulation as before. Labelled arrows run along the bottom and left. |
-| 3D | The cube $[-1,1]^3$ is turned about the vertical axis, tilted, and projected; nodes are placed directly (no force simulation), nearer ones drawn on top and more opaque. Labelled axes run from the centre. Dragging the background turns the plot (node dragging is off); the wheel and pinch still zoom. |
+| 1D | x from the one dimension. As in the timeline, papers are pulled above the axis and blog posts below it, with a small jitter, and collisions spread them. Behind them: the floor grid seen flat (vertical lines every 1/8 unit, fading with distance from the origin), a dashed vertical line at the origin, and the labelled axis. |
+| 2D | x and y (up is positive) through the force simulation. Behind them: the floor grid seen flat (1/8-unit cells fading out by 2.2 units), an origin cross labelled "average item", and a labelled axis through the origin for each dimension. |
+| 3D | three.js, loaded from jsDelivr (pinned 0.160.0, through an import map) the first time 3D is opened. As in the demo: an orthographic camera starting at (1.6, 1.2, 2.2), so every point is drawn the same size at any depth; OrbitControls with damping (no pan); an endless floor grid in the x–z plane through the origin, cells of 1/8, fading out by 3 units; the three axes through the origin, coloured by dimension and faded on the far side; one 30° turn as the view first appears (none with reduced motion); double-click returns to the starting view. The canvas fills the view and the camera is framed so the origin is at the plot box's centre. The nodes stay SVG, placed every frame at their projected positions, so hover, pin, labels and highlighting work as in 2D; nearer nodes are drawn on top and more opaque, and pressing a node does not turn the view. Points glide to new positions when a slider or an axis changes. d3.zoom is off in 3D (the wheel and pinch zoom the camera) and back on when leaving it. |
 
-The MDS dimensions are aligned to the previous layout (sign flips, then a
-rotation of the first two) while the same axes and dimension count are shown,
-so they do not jump when a slider moves.
+**Spectrum.** Under the axis names, a collapsible **Spectrum** gives each shown
+dimension's share of the total variance (of the text and tag blocks, as steered)
+and then the next MDS axes, faded, up to 8 rows, with the share the current view
+shows in its summary. A ticked axis's share is the variance of its projection;
+an MDS axis's is its eigenvalue. The view's share counts the span of the shown
+axes' directions plus the shown MDS axes, so tag columns dropped for a ticked
+theme are not counted. With every slider at 1, the default 2D map shows 18% of
+the variance.
+
+Slider moves are coalesced to one layout per animation frame.
 
 The URL hash can set both: `#dims=3&axes=tokenization,sampling`.
 
 ### Classical MDS
 
-Given the feature matrix $\mathbf{F}$ (one row per item, as above),
-classical MDS proceeds as follows:
+Given the feature matrix $\mathbf{F}$ (one row per item, as above, after the
+shown axes are projected out), classical MDS proceeds as follows:
 
-1. **Pairwise Euclidean distances**:
+1. **Gram matrix** of the centered rows, which equals the double-centered
+   matrix of squared distances:
 
-$$D_{ij} = \|\mathbf{f}_i - \mathbf{f}_j\|_2$$
+$$B = \tilde{\mathbf{F}}\tilde{\mathbf{F}}^\top = -\tfrac{1}{2} H D^{(2)} H, \qquad \tilde{\mathbf{F}} = H\mathbf{F},\quad H = I - \tfrac{1}{n}\mathbf{1}\mathbf{1}^\top$$
 
-2. **Double centering** to form the Gram-like matrix $\mathbf{B}$:
+2. **Eigendecomposition** of $B$ by cyclic Jacobi rotations (`eigSym`), which
+   gives every eigenvalue $\lambda_1 \ge \lambda_2 \ge \dots$ (each is $n$ times
+   the variance along that MDS axis, and they sum to the total) and the
+   eigenvectors $\mathbf{v}_k$.
 
-$$B_{ij} = -\tfrac{1}{2}\left(D_{ij}^2 - \bar{D}_{i\cdot}^2 - \bar{D}_{\cdot j}^2 + \bar{D}_{\cdot\cdot}^2\right)$$
+3. **Coordinates** on the top $k$ axes (as many as the plot has dimensions left):
 
-   where $\bar{D}_{i\cdot}^2$ is the mean of squared distances in row $i$,
-   $\bar{D}_{\cdot j}^2$ is the column mean, and $\bar{D}_{\cdot\cdot}^2$ is
-   the grand mean.
+$$x_{ik} = v_{k,i} \sqrt{\lambda_k}$$
 
-3. **Top-2 eigenvectors** of $\mathbf{B}$ via power iteration (200 iterations,
-   with matrix deflation for the second eigenvector):
-
-$$\mathbf{B} \approx \lambda_1 \mathbf{v}_1 \mathbf{v}_1^\top + \lambda_2 \mathbf{v}_2 \mathbf{v}_2^\top$$
-
-4. **2D coordinates**:
-
-$$x_i = v_{1,i} \sqrt{\lambda_1}, \qquad y_i = v_{2,i} \sqrt{\lambda_2}$$
-
-5. **Normalization**: coordinates are linearly scaled to fill the canvas with
-   80 px padding.
+4. **Drawing**: one scale for every dimension, about the origin (the average
+   item); see "Plot axes and dimensions".
 
 ### Procrustes alignment
 
@@ -433,4 +446,4 @@ the collision force prevents overlap.
 | Plot axis checkbox      | Use that axis as a plot axis (semantic mode) |
 | Plot in 1D / 2D / 3D    | Set the semantic plot's dimensions |
 | Next axes               | Show the next ticked axes when there are more than dimensions |
-| Drag background (3D)    | Turn the plot |
+| Drag background (3D)    | Turn the plot; double-click returns to the starting view |
