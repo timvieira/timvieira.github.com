@@ -43,9 +43,9 @@
     color:var(--ink-faint);pointer-events:none;text-align:center;
     transition:opacity 0.4s;max-width:500px;}
   .slider-panel{position:fixed;bottom:3rem;right:0.5rem;left:auto;top:auto;z-index:55;
-    background:rgba(255,252,247,0.95);border:1px solid var(--border);border-radius:6px;
+    background:#fffcf7;border:1px solid var(--border);border-radius:6px;
     padding:0.3rem 0.7rem 0.5rem;box-shadow:0 2px 12px rgba(44,37,32,0.08);
-    display:none;width:240px;cursor:default;
+    display:none;width:280px;cursor:default;
     max-height:calc(100vh - 8rem);overflow-y:auto;}
   .slider-panel-drag{cursor:grab;padding:0.1rem 0 0.15rem;margin:-0.1rem -0.3rem 0.1rem;
     text-align:center;user-select:none;}
@@ -64,13 +64,22 @@
   .slider-help strong{color:var(--ink);}
   .slider-panel h3{font-family:var(--font-serif);font-size:0.7rem;font-weight:600;
     color:var(--ink-faint);margin:0 0 0.2rem;letter-spacing:0.06em;text-transform:uppercase;}
-  .slider-row{display:flex;align-items:center;gap:0.4rem;margin-bottom:0.25rem;}
-  .slider-row label{font-family:var(--font-serif);font-size:0.65rem;color:var(--ink-light);
-    min-width:5.5rem;text-align:right;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
-  .slider-row input[type=range]{flex:1;height:3px;-webkit-appearance:none;appearance:none;
-    background:var(--border);border-radius:2px;outline:none;cursor:pointer;}
-  .slider-row input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:10px;
-    height:10px;border-radius:50%;background:var(--link);cursor:pointer;}
+  /* Every row is the same two columns, so the tracks start and end at the same x and
+     thumbs at the same value line up. */
+  .slider-row{display:grid;grid-template-columns:8.2rem minmax(0,1fr);align-items:center;
+    column-gap:0.6rem;margin-bottom:0.15rem;min-height:1.1rem;}
+  .slider-row label{font-family:var(--font-serif);font-size:0.68rem;color:var(--ink-light);
+    text-align:right;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+  .slider-row input[type=range]{width:100%;margin:0;height:14px;-webkit-appearance:none;appearance:none;
+    background:transparent;outline:none;cursor:pointer;}
+  .slider-row input[type=range]::-webkit-slider-runnable-track{height:2px;border-radius:1px;background:rgba(44,37,32,0.16);}
+  .slider-row input[type=range]::-moz-range-track{height:2px;border-radius:1px;background:rgba(44,37,32,0.16);}
+  .slider-row input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:10px;height:10px;
+    margin-top:-4px;border-radius:50%;background:var(--link);border:none;cursor:pointer;}
+  .slider-row input[type=range]::-moz-range-thumb{width:10px;height:10px;border-radius:50%;
+    background:var(--link);border:none;cursor:pointer;}
+  .slider-row input[type=range]:focus-visible::-webkit-slider-thumb{box-shadow:0 0 0 3px rgba(139,74,58,0.25);}
+  .slider-row input[type=range]:focus-visible::-moz-range-thumb{box-shadow:0 0 0 3px rgba(139,74,58,0.25);}
   .legend{position:fixed;bottom:0.5rem;left:0.5rem;right:0.5rem;
     display:flex;flex-wrap:wrap;justify-content:center;
     gap:0.2rem 0.8rem;z-index:30;pointer-events:auto;
@@ -167,6 +176,12 @@
     .slider-panel.visible ~ .legend{bottom:3rem;}  /* keep legend above the collapsed drawer */
     .slider-panel-drag{padding:0.4rem 0 0.15rem;}
     .slider-panel-drag span{width:40px;height:4px;}
+    .slider-panel{padding:0.3rem 1rem 0.7rem;}
+    .slider-row{grid-template-columns:10rem minmax(0,1fr);min-height:1.7rem;margin-bottom:0;}
+    .slider-row label{font-size:0.8rem;}
+    .slider-row input[type=range]{height:26px;}
+    .slider-row input[type=range]::-webkit-slider-thumb{width:16px;height:16px;margin-top:-7px;}
+    .slider-row input[type=range]::-moz-range-thumb{width:16px;height:16px;}
   }
   .detail-close{align-self:flex-end;background:none;border:none;
     font-size:1.1rem;color:rgba(44,37,32,0.25);cursor:pointer;line-height:1;
@@ -829,7 +844,6 @@ var prevCoords2D = null; // for Procrustes alignment
     modelRow.style.marginBottom = '0.3rem';
     var modelLabel = document.createElement('label');
     modelLabel.textContent = 'Model';
-    modelLabel.style.minWidth = '3rem';
     var modelSelect = document.createElement('select');
     modelSelect.id = 'model-select';
     modelSelect.style.cssText = 'flex:1;font-family:var(--font-mono);font-size:0.62rem;padding:0.15em 0.3em;border:1px solid var(--border);border-radius:3px;background:var(--bg);color:var(--ink);';
