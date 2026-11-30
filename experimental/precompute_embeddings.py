@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """
 Compute semantic embeddings from full document content (paper PDFs + blog text),
-then compute theme projections for the research-graph visualization.
+then compute the data the research graph's semantic mode steers:
+item coordinates and one direction per slider axis.
 
     pip install -r requirements.txt
     python precompute_embeddings.py [--model MODEL_KEY]
@@ -357,7 +358,7 @@ def extract_all_content():
 # Embedding with per-model caching
 # ---------------------------------------------------------------------------
 def get_embeddings(model_key, texts):
-    """Load or compute embeddings for the given model. Returns (79, D) array."""
+    """Load or compute embeddings for the given model. Returns an (n, D) array."""
     model_info = MODELS[model_key]
     cache_file = CACHE_DIR / f"embeddings_{model_key}.npz"
     item_keys = [f'{it.get("yaml_id", it["title"])}#{hashlib.sha1(t.encode()).hexdigest()[:12]}'
@@ -394,7 +395,7 @@ def get_embeddings(model_key, texts):
 
 
 # ---------------------------------------------------------------------------
-# Theme projections
+# Steering data
 # ---------------------------------------------------------------------------
 def get_theme_order():
     """Derive theme order from the THEMES dict in research-graph.html."""
@@ -417,70 +418,71 @@ def parse_node_themes():
     return node_themes[:n]
 
 
-def compute_theme_projections(raw_embeddings):
-    """Compute theme concept projections from raw embeddings.
+def compute_steering_data(raw_embeddings):
+    """Compute the data the page steers: item coordinates and axis directions.
 
-    Returns (theme_names, projections) where projections is (79, k) array.
-    Style direction is computed from raw embeddings; theme directions from debiased.
+    Returns (axis_names, coords, dirs):
+      coords  (n, r)  each item's centered embedding in an orthonormal basis of the
+                      items' span (r <= n - 1), so distances between items are exact;
+      dirs    (a, r)  one unit direction per slider axis, in the same basis.
+    Axes: one per theme (centroid of its items minus the mean of all items, after
+    removing the style direction), "style" (mean paper minus mean blog post), and
+    dim1..dim10 (principal directions of what the theme and style directions leave).
+    The page scales each item's component along these directions (see
+    research-graph-design.md, "Semantic mode").
     """
+    raw = np.asarray(raw_embeddings, dtype=np.float64)
+    mean = raw.mean(axis=0)
+    centered = raw - mean
+
+    # Orthonormal basis of the centered items' span.
+    _, S, Vt = np.linalg.svd(centered, full_matrices=False)
+    r = int((S > 1e-8 * S[0]).sum())
+    basis = Vt[:r]                                   # (r, D)
+    coords = centered @ basis.T                      # (n, r)
+
     # Style direction from raw embeddings
     paper_mask = np.array([it["kind"] == "paper" for it in ITEMS])
-    mean_paper = raw_embeddings[paper_mask].mean(axis=0)
-    mean_blog = raw_embeddings[~paper_mask].mean(axis=0)
-    style_dir = mean_paper - mean_blog
-    style_dir = style_dir / np.linalg.norm(style_dir)
+    style_dir = raw[paper_mask].mean(axis=0) - raw[~paper_mask].mean(axis=0)
+    style_dir /= np.linalg.norm(style_dir)
 
-    # Debias for theme directions
-    proj_onto_style = raw_embeddings @ style_dir
-    debiased = raw_embeddings - np.outer(proj_onto_style, style_dir)
-
-    # Theme directions from debiased embeddings
+    # Theme directions from embeddings with the style direction removed
+    debiased = raw - np.outer(raw @ style_dir, style_dir)
     global_mean = debiased.mean(axis=0)
     node_themes = parse_node_themes()
-
-    theme_names = []
-    theme_dirs = []
+    names, dirs = [], []
     for theme in get_theme_order():
         mask = np.array([theme in nt for nt in node_themes])
         if mask.sum() < 2:
             continue
-        centroid = debiased[mask].mean(axis=0)
-        direction = centroid - global_mean
+        direction = debiased[mask].mean(axis=0) - global_mean
         norm = np.linalg.norm(direction)
         if norm < 1e-8:
             continue
-        theme_names.append(theme)
-        theme_dirs.append(direction / norm)
+        names.append(theme)
+        dirs.append(direction / norm)
+    names.append("style")
+    dirs.append(style_dir)
 
-    # Style from raw
-    theme_names.append("style")
-    theme_dirs.append(style_dir)
-
-    theme_dirs_mat = np.array(theme_dirs)
-    # Theme projections from debiased, style from raw
-    theme_proj = debiased @ theme_dirs_mat[:-1].T
-    style_proj = raw_embeddings @ style_dir
-    all_proj = np.column_stack([theme_proj, style_proj.reshape(-1, 1)])
-
-    # Residual PCA: project out all theme+style directions, then PCA on the residual
-    # These capture semantic structure not aligned with any named theme
+    # Residual directions: principal directions of what the theme and style
+    # directions leave, for structure no named theme captures.
     n_residual = 10
-    all_dirs = theme_dirs_mat  # (k, D)
-    # Orthogonalize theme directions via QR for clean projection
-    Q, _ = np.linalg.qr(all_dirs.T)  # (D, k) orthonormal basis of theme subspace
-    # Project out the theme subspace from debiased embeddings
+    Q, _ = np.linalg.qr(np.array(dirs).T)            # (D, k) orthonormal
     residual = debiased - debiased @ Q @ Q.T
-    # PCA on the residual
-    U, S, Vt = np.linalg.svd(residual - residual.mean(axis=0), full_matrices=False)
-    # Take top n_residual components
-    n_residual = min(n_residual, len(S))
-    residual_proj = U[:, :n_residual] * S[:n_residual]  # (79, n_residual)
+    _, _, Vr = np.linalg.svd(residual - residual.mean(axis=0), full_matrices=False)
+    for i in range(min(n_residual, len(Vr))):
+        names.append(f"dim{i+1}")
+        dirs.append(Vr[i])
 
-    for i in range(n_residual):
-        theme_names.append(f"dim{i+1}")
-    all_proj = np.column_stack([all_proj, residual_proj])
-
-    return theme_names, all_proj
+    # Express the directions in the basis. Every direction lies in the items'
+    # span (each is built from differences of item means), so nothing is lost.
+    dirs = np.array(dirs) @ basis.T                  # (a, r)
+    kept = np.linalg.norm(dirs, axis=1)
+    assert kept.min() > 0.999, f"a direction lies partly outside the items' span ({kept.min():.4f})"
+    dirs /= kept[:, None]
+    cond = np.linalg.cond(dirs @ dirs.T)
+    print(f"  {len(names)} axes in {r} dimensions; condition number of their Gram matrix {cond:.1f}")
+    return names, coords, dirs
 
 
 # ---------------------------------------------------------------------------
@@ -517,8 +519,9 @@ def inject_model_data(model_results):
     lines = ["var MODEL_DATA = {"]
     for mk, data in model_results.items():
         lines.append(f"  '{mk}': {{")
-        lines.append(f"    THEME_PROJ_NAMES: {json.dumps(data['THEME_PROJ_NAMES'])},")
-        lines.append(f"    THEME_PROJECTIONS: {json.dumps(data['THEME_PROJECTIONS'])}")
+        lines.append(f"    AXES: {json.dumps(data['AXES'])},")
+        lines.append(f"    COORDS: {json.dumps(data['COORDS'], separators=(',', ':'))},")
+        lines.append(f"    DIRS: {json.dumps(data['DIRS'], separators=(',', ':'))}")
         lines.append("  },")
     lines.append("};")
 
@@ -550,15 +553,10 @@ def main():
     for mk in model_keys:
         embeddings = get_embeddings(mk, texts)
 
-        # Theme projections (includes debiasing internally)
-        theme_names, theme_proj = compute_theme_projections(embeddings)
-        theme_proj_list = [[round(float(v), 4) for v in row] for row in theme_proj]
-
-        model_results[mk] = {
-            "THEME_PROJ_NAMES": theme_names,
-            "THEME_PROJECTIONS": theme_proj_list,
-        }
-        print(f"[{mk}] Done ({len(theme_names)} theme axes)")
+        axis_names, coords, dirs = compute_steering_data(embeddings)
+        rnd = lambda M: [[round(float(v), 4) for v in row] for row in M]
+        model_results[mk] = {"AXES": axis_names, "COORDS": rnd(coords), "DIRS": rnd(dirs)}
+        print(f"[{mk}] Done ({len(axis_names)} axes)")
 
     # Inject into HTML
     inject_model_data(model_results)

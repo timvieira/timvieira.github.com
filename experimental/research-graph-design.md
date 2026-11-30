@@ -129,8 +129,7 @@ collapsed drawer, and the legend moves up to sit above it.
 A URL hash such as `#mode=force` opens a different mode instead.
 
 The most complex mode. Items are positioned via **classical multidimensional
-scaling (MDS)** on a weighted feature space derived from sentence-transformer
-embeddings. See the dedicated section below.
+scaling (MDS)** on their embeddings, steered by the sliders. See the dedicated section below.
 
 ### 2. Force-directed
 
@@ -223,52 +222,81 @@ the blog post's Markdown or notebook, or, for posts that live on their own
 page (`external_url`), that page's text. The Build site GitHub Actions workflow
 recomputes the embeddings whenever `papers.yaml` or `blog_posts.yaml` changes.
 
-For each model, the build step (`precompute_embeddings.py`) projects every
-item's embedding onto a set of **theme concept axes** plus **PCA residual
-dimensions**, producing a matrix `THEME_PROJECTIONS[i][j]` — the projection of
-item `i` onto axis `j`.
+For each model, the build step (`precompute_embeddings.py`) writes three arrays
+into the page's `MODEL_DATA`:
+
+| Array    | Shape    | Contents |
+|----------|----------|----------|
+| `AXES`   | $a$      | One name per slider axis: each theme with at least two items, `style`, and `dim1`…`dim10` |
+| `COORDS` | $n\times r$ | Each item's centered embedding in an orthonormal basis of the items' span ($r \le n-1$), so distances between items are exactly those of the embeddings |
+| `DIRS`   | $a\times r$ | Each axis's unit direction $d_j$ in the same basis |
+
+The directions:
+
+- **Theme $j$**: the mean embedding of the items tagged $j$ minus the mean of
+  all items, after the style direction has been removed from every embedding.
+- **`style`** ("Paper vs Blog"): the mean paper embedding minus the mean blog
+  post embedding.
+- **`dim1`…`dim10`**: the principal directions of what is left after the theme
+  and style directions are projected out, for structure no named theme captures.
+
+Every direction is built from differences of item means, so it lies in the
+items' span and nothing is lost by expressing it in that basis.
+
+### Steering: what a slider does
+
+A slider scales the items' embeddings along its axis's direction. With $w_j$ the
+slider value for axis $j$ (default 1, range [0, 5]), $\mathbf{D}$ the $a\times r$
+matrix whose rows are the $d_j$, and $G = \mathbf{D}\mathbf{D}^\top$, each item's
+coordinates $x$ are mapped to
+
+$$\varphi_w(x) = x + \sum_j (w_j - 1)\, c_j(x)\, d_j, \qquad c(x) = G^{-1}\mathbf{D}\,x .$$
+
+This is the linear map that multiplies each axis direction by its own slider,
+$\varphi_w(d_j) = w_j\, d_j$ for every $j$, and leaves alone everything orthogonal
+to all axes. It does not depend on the order the sliders were moved in. With one
+axis it is $x - (1-w_j)\,d_jd_j^\top x$, the subspace projection used in the
+steering-embeddings article.
+
+- **$w_j = 0$**: $d_j$ is in the kernel of $\varphi_w$, so items that differ
+  only along $d_j$ land in the same place: the theme is removed.
+- **$w_j = 1$**: no change.
+- **$w_j > 1$**: items are spread further apart along $d_j$.
+
+The theme directions overlap (for example Sampling, Gumbel Trick and Sampling
+w/o Replacement), so the map must act on the embedding, not on per-theme scores.
+An earlier version (until Nov 2026) z-scored each item's projection
+$d_j^\top x$ onto each axis and multiplied that score by $w_j$. Setting $w_j = 0$
+then deleted one score, but the overlapping themes' scores still carried
+$d_j$: the other axes predicted 98% of the Sampling score, and zeroing the
+Sampling slider barely loosened the Sampling cluster.
+
+The coefficients $c(x)$ do not depend on the sliders, so the page computes them
+once per model (`loadSteering`).
 
 ### Feature construction
 
-For each item $i$ and axis $j$, two features are constructed:
+The vector MDS is run on, for item $i$, is two blocks:
 
-1. **Content projection** (continuous): the item's embedding projected onto the
-   theme's concept direction, z-scored to unit variance:
+1. **Text**: $\varphi_w(x_i)$, scaled so the block has total variance 1 with
+   every slider at 1.
+2. **Theme tags**: one column per theme, the item's tag (1 if tagged, else 0)
+   minus that column's mean, multiplied by the theme's slider $w_j$ and by the
+   **Theme tags** slider $w_{\text{tags}}$. The block is scaled to total
+   variance 0.2 with every slider at 1 (`TAG_SHARE`), so the tags carry about a
+   sixth of the layout, as in the earlier version.
 
-$$\text{content}_{ij} = w_j \cdot \frac{p_{ij} - \bar{p}_j}{\sigma_j}$$
-
-2. **Theme membership** (categorical): a centered binary indicator — +1 if item
-   $i$ belongs to theme $j$, −1 otherwise:
-
-$$\text{membership}_{ij} = w_j \cdot m_{ij}, \quad m_{ij} \in \{-1, +1\}$$
-
-Here $w_j$ is the slider weight for axis $j$ (default 1.0, range [0, 5]).
-
-The full feature vector for item $i$ is the concatenation of all content and
-membership pairs:
-
-$$\mathbf{f}_i = [\ w_1 \tilde{p}_{i1},\ w_1 m_{i1},\ w_2 \tilde{p}_{i2},\ w_2 m_{i2},\ \ldots\ ]$$
-
-where $\tilde{p}_{ij}$ denotes the z-scored content projection.
-
-### Slider effect
-
-Each slider controls the weight $w_j$ for one semantic axis. The weight
-multiplies both the content projection and membership indicator for that axis:
-
-- **$w_j = 0$**: axis $j$ is collapsed — items that differ only on this axis
-  will overlap.
-- **$w_j = 1$** (default): axis $j$ contributes at its natural scale.
-- **$w_j > 1$**: axis $j$ is amplified — items are spread further apart along
-  this distinction.
+A theme slider at 0 therefore removes both the theme's direction and its tag.
+The Theme tags slider weighs the hand-assigned tags against the text: at 0 the
+layout comes from the text alone.
 
 For example, setting the "Paper vs Blog" slider to 0 causes publications and
-blog posts to intermix; cranking "Structured Prediction" to 2 fans out parsing
-papers.
+blog posts to intermix, and setting Theme tags to 0 shows the layout of the text
+alone.
 
 ### Classical MDS
 
-Given the weighted feature matrix $\mathbf{F} \in \mathbb{R}^{n \times 2k}$,
+Given the feature matrix $\mathbf{F}$ (one row per item, as above),
 classical MDS proceeds as follows:
 
 1. **Pairwise Euclidean distances**:

@@ -244,8 +244,8 @@
     <button class="slider-help-toggle" id="help-toggle">How do these work?</button>
   </div>
   <div class="slider-help" id="slider-help">
-    <p>Each slider controls how much a <strong>semantic concept</strong> influences the 2D layout.</p>
-    <p><strong>Slide up</strong> to spread apart items related to that concept. <strong>Slide down to 0</strong> to collapse that distinction entirely.</p>
+    <p>Each theme slider stretches or shrinks every item's embedding along that <strong>theme's direction</strong>, and weights its theme tag.</p>
+    <p><strong>Slide up</strong> to spread items apart along that theme. <strong>Slide down to 0</strong> to remove the theme: items that differ only in it land in the same place. <strong>Theme tags</strong> sets how much the hand-assigned tags count against the text itself.</p>
     <p><strong>Try it:</strong> set "Paper vs Blog" to 0 and watch publications and blog posts intermix. Or crank "Structured Prediction" to 2 and see those papers fan out.</p>
     <p><strong>Advanced</strong> reveals PCA residual dimensions (semantic structure not captured by named themes) and lets you switch between embedding models.</p>
   </div>
@@ -705,8 +705,70 @@ function applySemanticMode(){
 // Interactive semantic layout — client-side PCA on weighted theme projections
 // ═══════════════════════════════════════════════
 
-var THEME_PROJ_NAMES = MODEL_DATA[currentEmbedModel].THEME_PROJ_NAMES;
-var THEME_PROJECTIONS = MODEL_DATA[currentEmbedModel].THEME_PROJECTIONS;
+// Each model's data (precompute_embeddings.py): AXES, one name per slider; COORDS, each
+// item's centered embedding in an orthonormal basis of the items' span; DIRS, each axis's
+// unit direction in that basis. A slider scales the items' embeddings along its axis:
+//   phi(x) = x + sum_j (w_j - 1) c_j(x) d_j,  with c(x) = G^-1 D x and G = D D^T,
+// so phi(d_j) = w_j d_j for every axis j, and phi leaves alone everything orthogonal to all
+// axes. A slider at 0 puts its direction in the kernel of phi: items that differ only along
+// it land in the same place. See research-graph-design.md, "Semantic mode".
+var TAG_AXIS = 'tags';      // one slider for all theme-tag columns
+var TAG_SHARE = 0.2;        // tag variance / text variance with every slider at 1
+var AXES, STEER;
+
+function invertMatrix(A) {
+  // Gauss-Jordan with partial pivoting; A is small (one row per axis).
+  var n = A.length, M = A.map(function(row, i) {
+    var e = new Array(n).fill(0); e[i] = 1; return row.slice().concat(e);
+  });
+  for (var c = 0; c < n; c++) {
+    var p = c;
+    for (var i = c + 1; i < n; i++) if (Math.abs(M[i][c]) > Math.abs(M[p][c])) p = i;
+    var t = M[c]; M[c] = M[p]; M[p] = t;
+    var piv = M[c][c];
+    for (var j = 0; j < 2 * n; j++) M[c][j] /= piv;
+    for (var i = 0; i < n; i++) if (i !== c) {
+      var f = M[i][c];
+      if (f) for (var j = 0; j < 2 * n; j++) M[i][j] -= f * M[c][j];
+    }
+  }
+  return M.map(function(row) { return row.slice(n); });
+}
+
+function loadSteering(key) {
+  var M = MODEL_DATA[key], X = M.COORDS, D = M.DIRS;
+  var n = X.length, r = X[0].length, a = D.length;
+  AXES = M.AXES;
+  var dot = function(u, v) { var s = 0; for (var k = 0; k < r; k++) s += u[k] * v[k]; return s; };
+  var G = D.map(function(di) { return D.map(function(dj) { return dot(di, dj); }); });
+  var Gi = invertMatrix(G);
+  // c(x_i) = G^-1 D x_i: each item's coefficients along the axes. They do not depend on the
+  // sliders, so they are computed once per model.
+  var C = X.map(function(x) {
+    var Dx = D.map(function(d) { return dot(d, x); });
+    return Gi.map(function(row) { var s = 0; for (var j = 0; j < a; j++) s += row[j] * Dx[j]; return s; });
+  });
+  // Text block scaled to total variance 1 (COORDS are centered).
+  var tv = 0; X.forEach(function(x) { tv += dot(x, x); }); tv /= n;
+  // Tag block: one centered 0/1 column per theme axis, scaled to total variance TAG_SHARE.
+  var tagAxes = [];
+  AXES.forEach(function(name, j) { if (THEMES[name]) tagAxes.push(j); });
+  var mem = allNodes.map(function(d) {
+    return tagAxes.map(function(j) { return d.themes.indexOf(AXES[j]) >= 0 ? 1 : 0; });
+  });
+  var mv = 0;
+  tagAxes.forEach(function(_, t) {
+    var m = 0; mem.forEach(function(row) { m += row[t]; }); m /= n;
+    mem.forEach(function(row) { row[t] -= m; });
+    var v = 0; mem.forEach(function(row) { v += row[t] * row[t]; }); mv += v / n;
+  });
+  STEER = {X: X, D: D, C: C, n: n, r: r, a: a, textScale: 1 / Math.sqrt(tv),
+           tagScale: Math.sqrt(TAG_SHARE / (mv || 1)), tagAxes: tagAxes, mem: mem};
+}
+loadSteering(currentEmbedModel);
+
+// The slider rows: the model's axes, then the tag slider.
+function sliderNames() { return AXES.concat([TAG_AXIS]); }
 
 var sliderWeights = {};
 var prevCoords2D = null; // for Procrustes alignment
@@ -714,9 +776,8 @@ var prevCoords2D = null; // for Procrustes alignment
 // Build slider UI
 (function buildSliders() {
   var container = document.getElementById('slider-rows');
-  if (!THEME_PROJ_NAMES.length) return;
   var advancedContainer = null;
-  THEME_PROJ_NAMES.forEach(function(name) {
+  sliderNames().forEach(function(name) {
     sliderWeights[name] = 1.0;
     var isDim = /^dim\d+$/.test(name);
     var row = document.createElement('div');
@@ -724,7 +785,7 @@ var prevCoords2D = null; // for Procrustes alignment
     var themeInfo = THEMES[name];
     var label = document.createElement('label');
     var dimMatch = name.match(/^dim(\d+)$/);
-    label.textContent = themeInfo ? themeInfo.label : (name === 'style' ? 'Paper vs Blog' : dimMatch ? 'PCA dim ' + dimMatch[1] : name);
+    label.textContent = themeInfo ? themeInfo.label : (name === 'style' ? 'Paper vs Blog' : name === TAG_AXIS ? 'Theme tags' : dimMatch ? 'PCA dim ' + dimMatch[1] : name);
     if (themeInfo) label.style.color = themeInfo.color;
     var input = document.createElement('input');
     input.type = 'range'; input.min = '0'; input.max = '5'; input.step = '0.05'; input.value = '1';
@@ -752,7 +813,7 @@ var prevCoords2D = null; // for Procrustes alignment
   resetBtn.textContent = 'Reset';
   resetBtn.style.cssText = 'font-family:var(--font-serif);font-size:0.65rem;padding:0.2em 0.8em;border:1px solid var(--border);border-radius:3px;background:transparent;color:var(--ink-faint);cursor:pointer;';
   resetBtn.addEventListener('click', function() {
-    THEME_PROJ_NAMES.forEach(function(name) { sliderWeights[name] = 1.0; });
+    sliderNames().forEach(function(name) { sliderWeights[name] = 1.0; });
     container.querySelectorAll('input[type=range]').forEach(function(inp) {
       inp.value = '1';
     });
@@ -898,13 +959,10 @@ window.matchMedia('(max-width:800px)').addEventListener('change', function() {
 // Model selector
 document.getElementById('model-select').addEventListener('change', function() {
   currentEmbedModel = this.value;
-  THEME_PROJ_NAMES = MODEL_DATA[currentEmbedModel].THEME_PROJ_NAMES;
-  THEME_PROJECTIONS = MODEL_DATA[currentEmbedModel].THEME_PROJECTIONS;
-  // Reset normalization cache
-  getWeightedData._cache = null;
+  loadSteering(currentEmbedModel);
   prevCoords2D = null;
-  // Preserve existing slider weights; initialize any new themes to 1.0
-  THEME_PROJ_NAMES.forEach(function(name) {
+  // Preserve existing slider weights; initialize any new axes to 1.0
+  sliderNames().forEach(function(name) {
     if (!(name in sliderWeights)) sliderWeights[name] = 1.0;
   });
   if (currentMode === 'semantic') updateSemanticLayout();
@@ -994,43 +1052,21 @@ function alignToprev(target, source) {
 
 
 function getWeightedData() {
-  // Build feature vectors: [content_projections | theme_membership]
-  // Each slider controls both the content and membership columns for its theme.
-  // Content projections capture semantic similarity; membership captures categorical structure.
-  // The weighted distance metric then naturally separates/collapses groups.
-  var n = THEME_PROJECTIONS.length, k = THEME_PROJ_NAMES.length;
-  if (!getWeightedData._cache) {
-    // Normalize content columns to unit variance
-    var cm = new Array(k).fill(0), cs = new Array(k).fill(0);
-    for (var i = 0; i < n; i++) for (var j = 0; j < k; j++) cm[j] += THEME_PROJECTIONS[i][j];
-    for (var j = 0; j < k; j++) cm[j] /= n;
-    for (var i = 0; i < n; i++) for (var j = 0; j < k; j++) cs[j] += Math.pow(THEME_PROJECTIONS[i][j] - cm[j], 2);
-    for (var j = 0; j < k; j++) cs[j] = Math.sqrt(cs[j] / n) || 1;
-    // Precompute membership indicators (centered: member=+1, non-member=-1, then normalized)
-    var mem = [];
-    for (var i = 0; i < n; i++) {
-      var m = new Array(k).fill(-1);
-      if (i < allNodes.length) {
-        var themes = allNodes[i].themes || [];
-        for (var j = 0; j < k; j++) {
-          if (themes.indexOf(THEME_PROJ_NAMES[j]) >= 0) m[j] = 1;
-        }
-      }
-      mem.push(m);
+  // One row per item: [text block | tag block].
+  //   text: phi(x_i) = x_i + sum_j (w_j - 1) c_ij d_j  (see loadSteering), scaled to variance 1
+  //   tags: the item's centered theme tags, each weighted by its theme's slider and all by
+  //         the tag slider, so a theme slider at 0 removes both its direction and its tag.
+  var S = STEER, w = AXES.map(function(name) { return sliderWeights[name]; });
+  var wt = sliderWeights[TAG_AXIS];
+  return S.X.map(function(x, i) {
+    var y = x.slice(), c = S.C[i];
+    for (var j = 0; j < S.a; j++) {
+      var f = (w[j] - 1) * c[j];
+      if (f) { var d = S.D[j]; for (var k = 0; k < S.r; k++) y[k] += f * d[k]; }
     }
-    getWeightedData._cache = {cm: cm, cs: cs, mem: mem};
-  }
-  var c = getWeightedData._cache;
-  // Output: 2k columns — [content_0, membership_0, content_1, membership_1, ...]
-  // Both controlled by the same slider weight
-  return THEME_PROJECTIONS.map(function(row, i) {
-    var out = [];
-    for (var j = 0; j < k; j++) {
-      var w = sliderWeights[THEME_PROJ_NAMES[j]];
-      out.push(((row[j] - c.cm[j]) / c.cs[j]) * w);  // content
-      out.push(c.mem[i][j] * w);                        // membership (+1/-1)
-    }
-    return out;
+    for (var k = 0; k < S.r; k++) y[k] *= S.textScale;
+    S.tagAxes.forEach(function(j, t) { y.push(S.mem[i][t] * w[j] * wt * S.tagScale); });
+    return y;
   });
 }
 
