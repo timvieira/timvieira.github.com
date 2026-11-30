@@ -154,12 +154,15 @@ Nodes are positioned by year along the x-axis. No link forces.
 
 | Force       | Configuration                                                 |
 |-------------|---------------------------------------------------------------|
-| X-position  | `x = linearScale(year, [2009, 2025] → [100, W−100])`; strength 0.9 |
+| X-position  | `x = linearScale(year, [first year, last year] → [100, W−100])`; strength 0.9 |
 | Y-position  | Papers at `H × 0.38`, blogs at `H × 0.62`, with a small jitter `(index % 7 − 3) × 15`; strength 0.25 |
 | Charge      | −50                                                           |
 | Collision   | Radius `r + 4`                                                |
 
-Year labels and dashed vertical gridlines are drawn for odd years 2009–2025.
+The year range is taken from the data (earliest and latest `year` of any item),
+so a new year needs no code change. Year labels and dashed vertical gridlines
+are drawn for every other year, counting back from the latest year so that it is
+always labelled.
 
 ### 4. Theme clusters
 

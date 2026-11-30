@@ -662,9 +662,11 @@ function clearModeLabels(){ modeLabels.selectAll('*').remove(); }
 
 function applyTimelineMode(){
   clearModeLabels();
-  var pad=100,xScale=d3.scaleLinear().domain([2009,2025]).range([pad,W-pad]);
-  // Year labels along the top
-  for(var yr=2009;yr<=2025;yr+=2){
+  // Year range from the data, so new years need no edit here.
+  var yrs=d3.extent(allNodes,function(d){return d.year;});
+  var pad=100,xScale=d3.scaleLinear().domain(yrs).range([pad,W-pad]);
+  // Year labels along the top: every other year, counting back from the latest so it is always labelled
+  for(var yr=yrs[1];yr>=yrs[0];yr-=2){
     modeLabels.append('text').attr('x',xScale(yr)).attr('y',H*0.22)
       .attr('text-anchor','middle').attr('font-family',"'Source Code Pro',monospace")
       .attr('font-size','10px').attr('fill','#8a8078').attr('fill-opacity',0.6)
