@@ -86,10 +86,13 @@ blogs, theme color at 55% opacity), shown only where it fits:
   otherwise make labels pop in and out. After a new layout (a slider, an axis,
   a mode or dimension change) all labels hide until the nodes settle.
 
-Labels avoid the plot's own axis labels too. A resize that keeps the window's
-width is ignored: phones fire resize whenever the address bar or the viewer's
-chrome moves, and the layout uses the size from page load, so re-running it on
-each resize only made nodes and labels flicker.
+Labels avoid the plot's own axis labels too. A real size change (rotating a phone,
+resizing a window: any width change, or a height change of 150 px or more)
+re-lays the map out at the new size: the svg's viewBox, the background, the
+force mode's zone labels, then the current mode, 150 ms after the last resize
+event. Smaller height-only changes are ignored: phones fire them whenever the
+address bar or the viewer's chrome moves, and re-running the layout on each made
+nodes and labels flicker.
 
 Measured (Qwen3 data, 93 items): 82 labels on a 1400×900 desktop in semantic
 2D, 31 on a phone; at 2× zoom, 56 of the 63 points on screen are labelled. Nodes carry no year label: the year is in

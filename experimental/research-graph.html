@@ -1816,14 +1816,29 @@ document.querySelectorAll('.mode-btn').forEach(function(btn){
     simulation.alpha(1).restart();
   });
 });
-// Phones fire resize whenever the address bar or the viewer's chrome moves; the layout uses the
-// size from page load, so a resize that keeps the width changes nothing and is ignored (re-running
-// the layout on each one made the nodes and their labels flicker).
-var lastResizeW=innerWidth;
+// Real size changes (rotating a phone, resizing a window) re-lay the map out at the new size:
+// W and H, the svg's viewBox, the background, the force mode's zone labels, then the current mode.
+// Phones also fire resize whenever the address bar or the viewer's chrome moves, changing only the
+// height by up to ~150 px; those are ignored (re-running the layout on each made labels flicker).
+var lastResizeW=innerWidth,lastResizeH=innerHeight,resizeTimer=0;
 window.addEventListener('resize',function(){
-  if(innerWidth===lastResizeW)return;
-  lastResizeW=innerWidth;
-  if(currentMode==='semantic'&&sem)renderSemantic(false);else simulation.alpha(0.3).restart();
+  clearTimeout(resizeTimer);
+  resizeTimer=setTimeout(function(){
+    var w=innerWidth,h=innerHeight;
+    if(w===lastResizeW&&Math.abs(h-lastResizeH)<150)return;
+    lastResizeW=w;lastResizeH=h;
+    W=w;H=h;MID=W/2;
+    svg.attr('viewBox',[0,0,W,H]);
+    bgRect.attr('width',W*3).attr('height',H*3).attr('x',-W).attr('y',-H);
+    zoneLeft.attr('x',W*0.22).attr('y',H*0.12);
+    zoneRight.attr('x',W*0.78).attr('y',H*0.12);
+    barrierLine.attr('x1',MID).attr('x2',MID).attr('y2',H-30);
+    if(currentMode==='cards')return;
+    resetLabels();
+    if(currentMode==='semantic'){if(sem)renderSemantic(false);return;}
+    if(currentMode==='force')applyForceMode();else if(currentMode==='timeline')applyTimelineMode();else if(currentMode==='theme')applyThemeMode();
+    simulation.alpha(0.5).restart();
+  },150);
 });
 
 
