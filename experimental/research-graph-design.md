@@ -53,12 +53,16 @@ Each theme has a human-readable label and a fixed color:
 
 ### Shape, color, and size
 
-All nodes have a uniform radius of **9 px**. The fill color is the node's
-**primary theme** (first entry in `themes`). Papers use `fill-opacity: 0.75`,
-blogs `0.65`. Award winners get a dashed gold ring (`#9a7b3c`) around the node.
+All nodes have a uniform radius of **5 px**: papers are circles, blog posts are
+squares with slightly rounded corners. The fill color is the node's **primary
+theme** (first entry in `themes`). Papers use `fill-opacity: 0.75`, blogs
+`0.65`. Award winners get a dashed gold ring (`#9a7b3c`) around the node. Under
+each node is an invisible disc of radius 12 px, so small nodes are still easy to
+hover and tap.
 
-**Labels:** Year label (Source Code Pro, white, centered) + title label below
-(Crimson Pro, 8 px papers / 7.5 px italic blogs, theme color at 55% opacity).
+**Labels:** the title below the node (Crimson Pro, 8 px papers / 7.5 px italic
+blogs, theme color at 55% opacity). Nodes carry no year label: the year is in
+the tooltip and the detail panel, and the timeline places items by year.
 
 ---
 

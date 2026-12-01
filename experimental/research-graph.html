@@ -499,7 +499,7 @@ var zoomBehavior=d3.zoom().scaleExtent([0.2,5]).on('zoom',function(e){g.attr('tr
 svg.call(zoomBehavior);
 svg.style('touch-action','none');  // one-finger drags pan the map (turn it, in 3D) instead of scrolling
 
-function nodeR(d){return 9;}
+function nodeR(d){return 5;}
 function nodeColor(d){return THEMES[d.themes[0]].color;}
 
 var zoneLeft=g.append('text').attr('class','zone-label').attr('x',W*0.22).attr('y',H*0.12).attr('text-anchor','middle').text('PUBLICATIONS');
@@ -515,12 +515,13 @@ var link=g.append('g').selectAll('line').data(edges).join('line')
 var node=g.append('g').selectAll('g').data(allNodes).join('g').attr('cursor','pointer')
   .call(d3.drag().filter(function(e){return !is3D()&&!e.ctrlKey&&!e.button;}).on('start',function(e,d){if(!e.active)simulation.alphaTarget(0.3).restart();d.fx=d.x;d.fy=d.y;}).on('drag',function(e,d){d.fx=e.x;d.fy=e.y;}).on('end',function(e,d){if(!e.active)simulation.alphaTarget(0);d.fx=null;d.fy=null;}));
 
-node.each(function(d){var el=d3.select(this);if(d.kind==='paper'){el.append('circle').attr('r',nodeR(d)).attr('fill',nodeColor(d)).attr('fill-opacity',0.75).attr('stroke',nodeColor(d)).attr('stroke-opacity',0.3).attr('stroke-width',1.5);}else{var r=nodeR(d);el.append('rect').attr('x',-r).attr('y',-r).attr('width',r*2).attr('height',r*2).attr('rx',3).attr('ry',3).attr('fill',nodeColor(d)).attr('fill-opacity',0.65).attr('stroke',nodeColor(d)).attr('stroke-opacity',0.25).attr('stroke-width',1.2);}});
+// A larger invisible disc under each node, so small nodes are easy to hover and tap.
+node.append('circle').attr('class','hit').attr('r',12).attr('fill','transparent').attr('stroke','none');
+node.each(function(d){var el=d3.select(this);if(d.kind==='paper'){el.append('circle').attr('r',nodeR(d)).attr('fill',nodeColor(d)).attr('fill-opacity',0.75).attr('stroke',nodeColor(d)).attr('stroke-opacity',0.3).attr('stroke-width',1.5);}else{var r=nodeR(d);el.append('rect').attr('x',-r).attr('y',-r).attr('width',r*2).attr('height',r*2).attr('rx',1.5).attr('ry',1.5).attr('fill',nodeColor(d)).attr('fill-opacity',0.65).attr('stroke',nodeColor(d)).attr('stroke-opacity',0.25).attr('stroke-width',1.2);}});
 node.filter(function(d){return d.award;}).append('circle').attr('r',function(d){return nodeR(d)+3;}).attr('fill','none').attr('stroke','#9a7b3c').attr('stroke-width',1.5).attr('stroke-dasharray','3,2').attr('stroke-opacity',0.6);
-node.append('text').text(function(d){return "'"+String(d.year).slice(2);}).attr('font-family',"'Source Code Pro',monospace").attr('font-size','6px').attr('fill','white').attr('fill-opacity',0.9).attr('text-anchor','middle').attr('dy','0.35em').attr('pointer-events','none');
 // Store truncated title on each node
 allNodes.forEach(function(d){var t=d.title;if(t.length<=24){d._trunc=t;}else{var w=t.split(/\s+/),l='';for(var k=0;k<w.length;k++){if(l.length>22)break;l+=(l?' ':'')+w[k];}d._trunc=l+'…';}});
-node.append('text').attr('class','title-label').text(function(d){return d._trunc;}).attr('font-family',"'Crimson Pro',serif").attr('font-size',function(d){return d.kind==='paper'?'8px':'7.5px';}).attr('font-style',function(d){return d.kind==='blog'?'italic':'normal';}).attr('fill',function(d){return nodeColor(d);}).attr('fill-opacity',0.55).attr('text-anchor','middle').attr('dy',20).attr('pointer-events','none');
+node.append('text').attr('class','title-label').text(function(d){return d._trunc;}).attr('font-family',"'Crimson Pro',serif").attr('font-size',function(d){return d.kind==='paper'?'8px':'7.5px';}).attr('font-style',function(d){return d.kind==='blog'?'italic':'normal';}).attr('fill',function(d){return nodeColor(d);}).attr('fill-opacity',0.55).attr('text-anchor','middle').attr('dy',15).attr('pointer-events','none');
 
 // Tooltip + Detail Panel + Pinning
 var tooltip=document.getElementById('tooltip'),activeFilter=null;
