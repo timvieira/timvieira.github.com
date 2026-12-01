@@ -496,7 +496,7 @@ for(var i=0;i<N;i++)for(var j=i+1;j<N;j++){
 var W=window.innerWidth,H=window.innerHeight,MID=W/2;
 var svg=d3.select('#graph-container').append('svg').attr('viewBox',[0,0,W,H]);
 var g=svg.append('g');
-var zoomBehavior=d3.zoom().scaleExtent([0.2,5]).on('zoom',function(e){g.attr('transform',e.transform);});
+var zoomBehavior=d3.zoom().scaleExtent([0.2,5]).on('zoom',function(e){g.attr('transform',e.transform);setLabelScale(e.transform.k);scheduleLabels();});
 svg.call(zoomBehavior);
 svg.style('touch-action','none');  // one-finger drags pan the map (turn it, in 3D) instead of scrolling
 
@@ -524,7 +524,7 @@ node.each(function(d){var el=d3.select(this);if(d.kind==='paper'){el.append('cir
 node.filter(function(d){return d.award;}).append('circle').attr('class','shape').attr('r',function(d){return nodeR(d)+2.5;}).attr('fill','none').attr('stroke','#9a7b3c').attr('stroke-width',1).attr('stroke-dasharray','3,2').attr('stroke-opacity',0.6);
 // Store truncated title on each node
 allNodes.forEach(function(d){var t=d.title;if(t.length<=24){d._trunc=t;}else{var w=t.split(/\s+/),l='';for(var k=0;k<w.length;k++){if(l.length>22)break;l+=(l?' ':'')+w[k];}d._trunc=l+'…';}});
-node.append('text').attr('class','title-label').text(function(d){return d._trunc;}).attr('font-family',"'Crimson Pro',serif").attr('font-size',function(d){return d.kind==='paper'?'8px':'7.5px';}).attr('font-style',function(d){return d.kind==='blog'?'italic':'normal';}).attr('fill',function(d){return nodeColor(d);}).attr('fill-opacity',0.55).attr('text-anchor','middle').attr('dy',12).attr('pointer-events','none');
+node.append('text').attr('class','title-label').text(function(d){return d._trunc;}).attr('font-family',"'Crimson Pro',serif").attr('font-size',function(d){return d.kind==='paper'?'8px':'7.5px';}).attr('font-style',function(d){return d.kind==='blog'?'italic':'normal';}).attr('fill',function(d){return nodeColor(d);}).attr('fill-opacity',0.55).attr('text-anchor','middle').attr('y',12).attr('pointer-events','none');
 
 // Tooltip + Detail Panel + Pinning
 var tooltip=document.getElementById('tooltip'),activeFilter=null;
@@ -1355,6 +1355,7 @@ function updateSemanticLayout() {
   sem = semanticColumns();
   updateAxisBar();
   renderSemantic(true);
+  resetLabels();
 }
 
 function renderSemantic(animate) {
@@ -1582,9 +1583,12 @@ function loop3() {
   var scr = P3.P.map(project3);
   var m = P3.morph, e = 1;
   if (m) { var u = Math.min(1, (performance.now() - m.t0) / 600); e = u * u * (3 - 2 * u); if (u >= 1) P3.morph = null; }
+  var moved = 0;
   allNodes.forEach(function(d, i) {
-    d.x = m ? m.from[i][0] + (scr[i][0] - m.from[i][0]) * e : scr[i][0];
-    d.y = m ? m.from[i][1] + (scr[i][1] - m.from[i][1]) * e : scr[i][1];
+    var nx = m ? m.from[i][0] + (scr[i][0] - m.from[i][0]) * e : scr[i][0];
+    var ny = m ? m.from[i][1] + (scr[i][1] - m.from[i][1]) * e : scr[i][1];
+    moved = Math.max(moved, Math.abs(nx - d.x) + Math.abs(ny - d.y));
+    d.x = nx; d.y = ny;
   });
   drawPositions();
   // Nearer items on top and more opaque (orthographic depth runs -1 near to 1 far).
@@ -1625,12 +1629,139 @@ function loop3() {
     colr.needsUpdate = true;
   });
   position3Labels();
+  labelsMotion(moved);
   P3.renderer.render(P3.scene, P3.camera);
 }
+
+// ═══════════════════════════════════════════════
+// Title labels: only those that fit
+// ═══════════════════════════════════════════════
+// Each node's title is shown only where it fits: labels are placed one at a time, each at the
+// first of four spots around its node (below, above, right, left) whose box is inside the view
+// and clear of every placed label, every node, and the page's own controls; a label that fits
+// nowhere is hidden (the tooltip and detail panel still give the title). Order: labels already
+// shown first, at their current spot if it still fits (so labels stay put as the view moves),
+// then the rest farthest-first (each next item the one farthest on screen from those already
+// taken), so labels spread over the map and every cluster gets a few. Labels keep a constant
+// size on screen at any zoom, so zooming in makes room for more.
+var LABEL_SIZE = {paper: 8, blog: 7.5};
+var labelState = {shown: new Map(), widths: null, timer: 0};
+var labelSel = node.select('.title-label');
+
+function setLabelScale(k) {
+  labelSel.attr('font-size', function(d) { return (LABEL_SIZE[d.kind] / k) + 'px'; });
+  labelState.k = k;
+}
+function measureLabels() {
+  setLabelScale(1);
+  labelSel.attr('display', null);
+  var w = {};
+  labelSel.each(function(d) { w[d.id] = this.getComputedTextLength(); });
+  labelState.widths = w;
+}
+// Labels are placed once things come to rest, never while nodes move (moving nodes pass each
+// other, so placing during motion would make labels pop in and out): each call pushes the
+// placement back, and it runs once no call has come for 200 ms.
+function scheduleLabels() {
+  clearTimeout(labelState.timer);
+  labelState.timer = setTimeout(placeLabels, 200);
+}
+// A new layout: hide every label until the nodes settle, then place them afresh.
+function resetLabels() {
+  labelState.shown = new Map();
+  labelSel.attr('display', 'none');
+  scheduleLabels();
+}
+// Called on every simulation tick and 3D frame with how far the nodes moved (px).
+function labelsMotion(moved) { if (moved > 0.15) scheduleLabels(); }
+var lastTickPos = null;
+function tickMotion() {
+  var m = 0;
+  if (lastTickPos) allNodes.forEach(function(d, i) { m = Math.max(m, Math.abs(d.x - lastTickPos[i][0]) + Math.abs(d.y - lastTickPos[i][1])); });
+  else m = Infinity;
+  lastTickPos = allNodes.map(function(d) { return [d.x, d.y]; });
+  labelsMotion(m);
+}
+
+// Screen rectangles labels must avoid: the header, mode switcher and caption, the legend, the
+// instructions, and the slider and detail panels when shown.
+function labelObstacles() {
+  var out = [];
+  ['.header h1', '.header nav', '.modes', '#mode-desc', '#legend', '.instructions', '#slider-panel', '#detail-panel']
+    .forEach(function(sel) {
+      var el = document.querySelector(sel);
+      if (!el) return;
+      var r = el.getBoundingClientRect();
+      if (r.width && r.height) out.push([r.left - 2, r.top - 2, r.right + 2, r.bottom + 2]);
+    });
+  return out;
+}
+
+function placeLabels() {
+  labelState.timer = 0;
+  if (currentMode === 'cards') return;
+  if (!labelState.widths) measureLabels();
+  var t = d3.zoomTransform(svg.node()), k = t.k;
+  if (labelState.k !== k) setLabelScale(k);
+  var n = allNodes.length, R = nodeR(), W0 = innerWidth, H0 = innerHeight;
+  var pts = allNodes.map(function(d) { return [t.applyX(d.x), t.applyY(d.y)]; });
+  var hit = function(a, b) { return a[0] < b[2] && b[0] < a[2] && a[1] < b[3] && b[1] < a[3]; };
+  var blocked = labelObstacles();
+  var nodeBox = pts.map(function(p) { return [p[0] - R - 1, p[1] - R - 1, p[0] + R + 1, p[1] + R + 1]; });
+  // Farthest-first order of the items not already labelled.
+  var prev = labelState.shown, order = [], taken = [];
+  allNodes.forEach(function(d, i) { if (prev.has(d.id)) { order.push(i); taken.push(i); } });
+  var rest = [], minD = new Array(n).fill(Infinity);
+  allNodes.forEach(function(d, i) { if (!prev.has(d.id)) rest.push(i); });
+  var cx = 0, cy = 0; pts.forEach(function(p) { cx += p[0] / n; cy += p[1] / n; });
+  var upd = function(j) { rest.forEach(function(i) { minD[i] = Math.min(minD[i], Math.hypot(pts[i][0] - pts[j][0], pts[i][1] - pts[j][1])); }); };
+  taken.forEach(upd);
+  while (rest.length) {
+    var best = 0, bv = -1;
+    rest.forEach(function(i, r) {
+      var v = taken.length ? minD[i] : Math.hypot(pts[i][0] - cx, pts[i][1] - cy);
+      if (v > bv) { bv = v; best = r; }
+    });
+    var j = rest.splice(best, 1)[0];
+    order.push(j); taken.push(j); upd(j);
+  }
+  var placed = new Map(), boxes = [];
+  order.forEach(function(i) {
+    var d = allNodes[i], fs = LABEL_SIZE[d.kind], w = labelState.widths[d.id] || 0, p = pts[i];
+    if (!w) return;
+    var cands = [
+      {dx: 0, dy: R + fs + 1, a: 'middle'}, {dx: 0, dy: -R - 3, a: 'middle'},
+      {dx: R + 3, dy: fs * 0.35, a: 'start'}, {dx: -R - 3, dy: fs * 0.35, a: 'end'}];
+    var was = prev.get(d.id);
+    if (was) cands.sort(function(a, b) { return (b.a === was.a && b.dy === was.dy) - (a.a === was.a && a.dy === was.dy); });
+    for (var c = 0; c < cands.length; c++) {
+      var q = cands[c], x = p[0] + q.dx, y = p[1] + q.dy;
+      var x0 = q.a === 'middle' ? x - w / 2 : q.a === 'start' ? x : x - w;
+      var box = [x0 - 2, y - 0.85 * fs, x0 + w + 2, y + 0.3 * fs];
+      if (box[0] < 2 || box[2] > W0 - 2 || box[1] < 2 || box[3] > H0 - 2) continue;
+      if (boxes.some(function(b) { return hit(box, b); })) continue;
+      if (blocked.some(function(b) { return hit(box, b); })) continue;
+      var clash = false;
+      for (var m = 0; m < n && !clash; m++) if (m !== i && hit(box, nodeBox[m])) clash = true;
+      if (clash) continue;
+      boxes.push(box); placed.set(d.id, q);
+      break;
+    }
+  });
+  labelSel.each(function(d) {
+    var q = placed.get(d.id), el = d3.select(this);
+    if (!q) { el.attr('display', 'none'); return; }
+    el.attr('display', null).attr('x', q.dx / k).attr('y', q.dy / k).attr('text-anchor', q.a);
+  });
+  labelState.shown = placed;
+}
+simulation.on('tick.labels', tickMotion).on('end.labels', scheduleLabels);
+if (document.fonts && document.fonts.ready) document.fonts.ready.then(function() { labelState.widths = null; resetLabels(); });
 
 applySemanticMode();
 function drawPositions(){link.attr('x1',function(d){return d.source.x;}).attr('y1',function(d){return d.source.y;}).attr('x2',function(d){return d.target.x;}).attr('y2',function(d){return d.target.y;});node.attr('transform',function(d){return'translate('+d.x+','+d.y+')';});}
 simulation.on('tick',drawPositions);
+
 
 var MODE_DESCS={force:'force-directed · shared themes attract · papers left, blog right',timeline:'positioned by year · papers above, blog below',theme:'clustered by primary research theme',semantic:'nearby items are about similar things · sliders reshape the map',cards:'filterable card grid · click to open'};
 
@@ -1648,6 +1779,7 @@ document.querySelectorAll('.mode-btn').forEach(function(btn){
     if(mode!=='semantic'){prevCoords2D=null;leave3D();}
     if(mode==='cards'){renderCards();simulation.stop();return;}
     allNodes.forEach(function(d){d.fx=null;d.fy=null;});
+    resetLabels();
     switch(mode){case'force':applyForceMode();break;case'timeline':applyTimelineMode();break;case'theme':applyThemeMode();break;case'semantic':applySemanticMode();break;}
     simulation.alpha(1).restart();
   });
