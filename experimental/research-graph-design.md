@@ -449,7 +449,7 @@ the collision force prevents overlap.
 | Drag node               | Temporarily fix position (`fx`, `fy`)                 |
 | Scroll / pinch          | Zoom (d3.zoom, extent [0.3, 5])                       |
 | Drag canvas             | Pan (in the 3D semantic plot: turn)                   |
-| Slider panel header     | Desktop: drag the bar to reposition the panel. Phone: drag the bar or title to move the drawer, or tap it to open or close |
+| Slider panel header     | Desktop: drag the bar to reposition the panel. Phone: tap the bar or title to open or close the drawer, or swipe it: a drag of more than 40 px or a flick (over 0.2 px/ms in the last 100 ms) opens or closes it in that direction; a shorter, slow drag snaps back. A drag or flick down on the detail panel closes it |
 | Plot axis checkbox      | Use that axis as a plot axis (semantic mode) |
 | Plot in 1D / 2D / 3D    | Set the semantic plot's dimensions |
 | Drag background (3D)    | Turn the plot; double-click returns to the starting view |

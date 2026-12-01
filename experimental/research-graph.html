@@ -961,24 +961,32 @@ function parseTranslateY(el) {
   return m ? parseFloat(m[1].split(',').pop()) || 0 : 0;
 }
 
-// A bottom drawer on phones: drag the handle to move the panel, or tap it to open or
-// close it (panels with opts.openClass). Buttons inside the handle keep their own taps.
+// A bottom drawer on phones. Tap the handle to open or close it (panels with opts.openClass);
+// buttons inside the handle keep their own taps. A drag decides by direction, not by how far the
+// panel got: release after moving it up or down by more than SWIPE_PX, or after a flick (faster
+// than FLICK_PX_PER_MS at release), and it opens or closes that way; a shorter, slow drag snaps
+// back to where it was. For the detail panel (opts.onDismiss), a drag or flick down dismisses it.
+var SWIPE_PX = 40, FLICK_PX_PER_MS = 0.2;
 function makeDrawer(handle, panel, opts) {
-  var startY, startTY, lastY, dragging = false;
+  var startY, startTY, lastY, lastT, trail, wasOpen, dragging = false;
   handle.addEventListener('touchstart', function(e) {
     if (!isMobile() || e.target.closest('button')) return;
     dragging = true;
     startY = lastY = e.touches[0].clientY;
+    lastT = performance.now();
+    trail = [[lastT, lastY]];   // recent (time, y) samples, for the speed at release
     startTY = parseTranslateY(panel);
+    wasOpen = opts.openClass ? panel.classList.contains(opts.openClass) : true;
     panel.style.transition = 'none';
     e.preventDefault();
   }, {passive: false});
   document.addEventListener('touchmove', function(e) {
     if (!dragging) return;
     e.preventDefault();
-    lastY = e.touches[0].clientY;
-    var dy = lastY - startY;
-    var newY = Math.max(0, startTY + dy);
+    lastY = e.touches[0].clientY; lastT = performance.now();
+    trail.push([lastT, lastY]);
+    while (trail.length > 2 && lastT - trail[0][0] > 100) trail.shift();
+    var newY = Math.max(0, startTY + lastY - startY);
     var maxY = panel.offsetHeight - 40;
     panel.style.transform = 'translateY(' + Math.min(newY, maxY) + 'px)';
   }, {passive: false});
@@ -986,23 +994,23 @@ function makeDrawer(handle, panel, opts) {
     if (!dragging) return;
     dragging = false;
     panel.style.transition = 'transform 0.3s ease-out';
-    var cur = parseTranslateY(panel);
-    var h = panel.offsetHeight;
-    var tapped = Math.abs(lastY - startY) < 6;
-    if (tapped && opts.openClass) {
-      var open = !panel.classList.contains(opts.openClass);
-      panel.style.transform = open ? 'translateY(0)' : '';
-      panel.classList.toggle(opts.openClass, open);
-    } else if (cur < h * 0.3) {
-      panel.style.transform = 'translateY(0)';
-      if (opts.openClass) panel.classList.add(opts.openClass);
-    } else if (opts.onDismiss && cur > h * 0.65) {
+    var dy = lastY - startY;
+    // Speed over the last ~100 ms before release; a finger that stopped before lifting has no flick.
+    var t0 = trail[0];
+    var v = performance.now() - lastT > 100 ? 0 : (lastY - t0[1]) / Math.max(1, lastT - t0[0]);
+    var flick = Math.abs(v) > FLICK_PX_PER_MS;
+    var moved = flick || Math.abs(dy) > SWIPE_PX;
+    var up = flick ? v < 0 : dy < 0;
+    var open;
+    if (Math.abs(dy) < 6 && !flick) open = opts.openClass ? !wasOpen : wasOpen;   // a tap
+    else open = moved ? up : wasOpen;
+    if (opts.onDismiss && !open) {
       panel.style.transform = '';
       opts.onDismiss();
-    } else {
-      panel.style.transform = '';
-      if (opts.openClass) panel.classList.remove(opts.openClass);
+      return;
     }
+    panel.style.transform = open && opts.openClass ? 'translateY(0)' : '';
+    if (opts.openClass) panel.classList.toggle(opts.openClass, open);
   });
 }
 
