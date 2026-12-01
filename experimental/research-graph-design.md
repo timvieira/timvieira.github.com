@@ -53,7 +53,7 @@ Each theme has a human-readable label and a fixed color:
 
 ### Shape, color, and size
 
-All nodes have a uniform radius of **5 px**: papers are circles, blog posts are
+All nodes have a uniform radius of **3.5 px**: papers are circles, blog posts are
 squares with slightly rounded corners. The fill color is the node's **primary
 theme** (first entry in `themes`). Papers use `fill-opacity: 0.75`, blogs
 `0.65`. Award winners get a dashed gold ring (`#9a7b3c`) around the node. Under

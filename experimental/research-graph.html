@@ -500,7 +500,7 @@ var zoomBehavior=d3.zoom().scaleExtent([0.2,5]).on('zoom',function(e){g.attr('tr
 svg.call(zoomBehavior);
 svg.style('touch-action','none');  // one-finger drags pan the map (turn it, in 3D) instead of scrolling
 
-function nodeR(d){return 5;}
+function nodeR(d){return 3.5;}
 function nodeColor(d){return THEMES[d.themes[0]].color;}
 
 var zoneLeft=g.append('text').attr('class','zone-label').attr('x',W*0.22).attr('y',H*0.12).attr('text-anchor','middle').text('PUBLICATIONS');
@@ -520,11 +520,11 @@ var node=g.append('g').selectAll('g').data(allNodes).join('g').attr('cursor','po
 node.append('circle').attr('class','hit').attr('r',12).attr('fill','transparent').attr('stroke','none');
 // A solid backing in the page colour under each node, so grid lines never show through it.
 node.each(function(d){var el=d3.select(this),r=nodeR(d);if(d.kind==='paper')el.append('circle').attr('class','backing').attr('r',r+0.75).attr('fill','#f6f1ea');else el.append('rect').attr('class','backing').attr('x',-r-0.75).attr('y',-r-0.75).attr('width',2*r+1.5).attr('height',2*r+1.5).attr('rx',1.5).attr('fill','#f6f1ea');});
-node.each(function(d){var el=d3.select(this);if(d.kind==='paper'){el.append('circle').attr('class','shape').attr('r',nodeR(d)).attr('fill',nodeColor(d)).attr('fill-opacity',0.75).attr('stroke',nodeColor(d)).attr('stroke-opacity',0.3).attr('stroke-width',1.5);}else{var r=nodeR(d);el.append('rect').attr('class','shape').attr('x',-r).attr('y',-r).attr('width',r*2).attr('height',r*2).attr('rx',1.5).attr('ry',1.5).attr('fill',nodeColor(d)).attr('fill-opacity',0.65).attr('stroke',nodeColor(d)).attr('stroke-opacity',0.25).attr('stroke-width',1.2);}});
-node.filter(function(d){return d.award;}).append('circle').attr('class','shape').attr('r',function(d){return nodeR(d)+3;}).attr('fill','none').attr('stroke','#9a7b3c').attr('stroke-width',1.5).attr('stroke-dasharray','3,2').attr('stroke-opacity',0.6);
+node.each(function(d){var el=d3.select(this);if(d.kind==='paper'){el.append('circle').attr('class','shape').attr('r',nodeR(d)).attr('fill',nodeColor(d)).attr('fill-opacity',0.75).attr('stroke',nodeColor(d)).attr('stroke-opacity',0.3).attr('stroke-width',1);}else{var r=nodeR(d);el.append('rect').attr('class','shape').attr('x',-r).attr('y',-r).attr('width',r*2).attr('height',r*2).attr('rx',1).attr('ry',1).attr('fill',nodeColor(d)).attr('fill-opacity',0.65).attr('stroke',nodeColor(d)).attr('stroke-opacity',0.25).attr('stroke-width',0.8);}});
+node.filter(function(d){return d.award;}).append('circle').attr('class','shape').attr('r',function(d){return nodeR(d)+2.5;}).attr('fill','none').attr('stroke','#9a7b3c').attr('stroke-width',1).attr('stroke-dasharray','3,2').attr('stroke-opacity',0.6);
 // Store truncated title on each node
 allNodes.forEach(function(d){var t=d.title;if(t.length<=24){d._trunc=t;}else{var w=t.split(/\s+/),l='';for(var k=0;k<w.length;k++){if(l.length>22)break;l+=(l?' ':'')+w[k];}d._trunc=l+'…';}});
-node.append('text').attr('class','title-label').text(function(d){return d._trunc;}).attr('font-family',"'Crimson Pro',serif").attr('font-size',function(d){return d.kind==='paper'?'8px':'7.5px';}).attr('font-style',function(d){return d.kind==='blog'?'italic':'normal';}).attr('fill',function(d){return nodeColor(d);}).attr('fill-opacity',0.55).attr('text-anchor','middle').attr('dy',15).attr('pointer-events','none');
+node.append('text').attr('class','title-label').text(function(d){return d._trunc;}).attr('font-family',"'Crimson Pro',serif").attr('font-size',function(d){return d.kind==='paper'?'8px':'7.5px';}).attr('font-style',function(d){return d.kind==='blog'?'italic':'normal';}).attr('fill',function(d){return nodeColor(d);}).attr('fill-opacity',0.55).attr('text-anchor','middle').attr('dy',12).attr('pointer-events','none');
 
 // Tooltip + Detail Panel + Pinning
 var tooltip=document.getElementById('tooltip'),activeFilter=null;
