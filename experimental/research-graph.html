@@ -241,6 +241,7 @@
     border:1px solid rgba(139,74,58,0.2);border-radius:4px;transition:all 0.15s;}
   .detail-link:hover{background:rgba(139,74,58,0.06);border-color:rgba(139,74,58,0.4);}
   .detail-neighbors{border-top:1px solid var(--border);margin-top:0.6em;padding-top:0.5em;}
+  .detail-neighbor-none{font-family:var(--font-serif);font-size:0.74rem;font-style:italic;color:var(--ink-faint);}
   .detail-neighbors-label{font-family:var(--font-mono);font-size:0.58rem;
     text-transform:uppercase;letter-spacing:0.08em;color:var(--ink-faint);margin-bottom:0.3em;}
   .detail-neighbor{font-family:var(--font-serif);font-size:0.76rem;color:var(--link);
@@ -329,7 +330,7 @@
     <div class="detail-themes" id="dp-themes"></div>
     <div class="detail-links" id="dp-links"></div>
     <div class="detail-neighbors" id="dp-neighbors">
-      <div class="detail-neighbors-label">Connected</div>
+      <div class="detail-neighbors-label">Most similar</div>
       <div id="dp-neighbor-list"></div>
     </div>
   </div>
@@ -532,16 +533,13 @@ var pinnedNode=null;
 var detailPanel=document.getElementById('detail-panel');
 var nodeById={}; allNodes.forEach(function(n){nodeById[n.id]=n;});
 
-function getConnected(d){
-  var conn=new Set([d.id]);
-  edges.forEach(function(l){
-    var s=typeof l.source==='object'?l.source.id:l.source;
-    var t=typeof l.target==='object'?l.target.id:l.target;
-    if(s===d.id)conn.add(t);
-    if(t===d.id)conn.add(s);
-  });
-  return conn;
-}
+// An item's most similar items: its nearest neighbours by embedding distance (closest first), at
+// most SIMILAR_MAX of them, and only those among the closest SIMILAR_PCT% of all pairs of items,
+// so an item unlike anything else gets none rather than filler. Computed per embedding model in
+// loadSteering, from the embeddings as they are (not the sliders), so the lists stay put.
+var SIMILAR_MAX = 5, SIMILAR_PCT = 5;
+function getSimilar(d) { return (STEER && STEER.similar[d.id]) || []; }
+function getConnected(d) { var s = new Set(getSimilar(d)); s.add(d.id); return s; }
 
 function highlightNode(d){
   var conn=getConnected(d);
@@ -550,9 +548,11 @@ function highlightNode(d){
     .attr('stroke-opacity',function(n){return conn.has(n.id)?0.5:0.12;});
   node.selectAll('text').transition().duration(600)
     .attr('fill-opacity',function(n){return conn.has(n.id)?0.9:0.2;});
+  // Theme links stay visible only between the item and its similar items.
+  var lit=function(l){var s=typeof l.source==='object'?l.source.id:l.source;var t=typeof l.target==='object'?l.target.id:l.target;return(s===d.id&&conn.has(t))||(t===d.id&&conn.has(s));};
   link.transition().duration(600)
-    .attr('stroke-opacity',function(l){var s=typeof l.source==='object'?l.source.id:l.source;var t=typeof l.target==='object'?l.target.id:l.target;return(s===d.id||t===d.id)?0.4+l.strength*0.1:0.04;})
-    .attr('stroke-width',function(l){var s=typeof l.source==='object'?l.source.id:l.source;var t=typeof l.target==='object'?l.target.id:l.target;return(s===d.id||t===d.id)?1.2+l.strength*0.6:0.15;});
+    .attr('stroke-opacity',function(l){return lit(l)?0.4+l.strength*0.1:0.04;})
+    .attr('stroke-width',function(l){return lit(l)?1.2+l.strength*0.6:0.15;});
 }
 
 function showDetailPanel(d){
@@ -605,16 +605,11 @@ function showDetailPanel(d){
   }
   linksEl.innerHTML=linksHtml;
 
-  // Connected neighbors
-  var conn=getConnected(d);
-  conn.delete(d.id);
-  var neighbors=allNodes.filter(function(n){return conn.has(n.id);})
-    .sort(function(a,b){return b.year-a.year||a.title.localeCompare(b.title);});
+  // Most similar items (closest first), or a short note when nothing is close.
+  var neighbors=getSimilar(d).map(function(id){return nodeById[id];});
   var nbList=document.getElementById('dp-neighbor-list');
-  var nbWrap=document.getElementById('dp-neighbors');
+  nbList.innerHTML='';
   if(neighbors.length){
-    nbWrap.style.display='';
-    nbList.innerHTML='';
     neighbors.forEach(function(nb){
       var btn=document.createElement('button');
       btn.className='detail-neighbor';
@@ -622,7 +617,9 @@ function showDetailPanel(d){
       btn.addEventListener('click',function(e){e.stopPropagation();pinNode(nb);});
       nbList.appendChild(btn);
     });
-  }else{nbWrap.style.display='none';}
+  }else{
+    nbList.innerHTML='<div class="detail-neighbor-none">Nothing closely similar.</div>';
+  }
 
   detailPanel.style.transform = '';
   detailPanel.classList.add('visible');
@@ -840,7 +837,21 @@ function loadSteering(key) {
     mem.forEach(function(row) { row[t] -= m; });
     var v = 0; mem.forEach(function(row) { v += row[t] * row[t]; }); mv += v / n;
   });
-  STEER = {X: X, D: D, C: C, n: n, r: r, a: a, textScale: 1 / Math.sqrt(tv),
+  // Most similar items (see getSimilar): pairwise distances, the SIMILAR_PCT-th percentile of all
+  // pairs as the cutoff, then each item's nearest neighbours under it.
+  var dist = X.map(function(x) { return X.map(function(y) { var s = 0; for (var k = 0; k < r; k++) { var t = x[k] - y[k]; s += t * t; } return Math.sqrt(s); }); });
+  var pairs = [];
+  for (var i = 0; i < n; i++) for (var j = i + 1; j < n; j++) pairs.push(dist[i][j]);
+  pairs.sort(function(u, v) { return u - v; });
+  var cut = pairs[Math.floor(pairs.length * SIMILAR_PCT / 100)];
+  var similar = {};
+  allNodes.forEach(function(d, i) {
+    similar[d.id] = allNodes.map(function(_, j) { return j; })
+      .filter(function(j) { return j !== i && dist[i][j] <= cut; })
+      .sort(function(u, v) { return dist[i][u] - dist[i][v]; })
+      .slice(0, SIMILAR_MAX).map(function(j) { return allNodes[j].id; });
+  });
+  STEER = {X: X, D: D, C: C, n: n, r: r, a: a, textScale: 1 / Math.sqrt(tv), similar: similar,
            tagScale: Math.sqrt(TAG_SHARE / (mv || 1)), tagAxes: tagAxes, mem: mem};
 }
 loadSteering(currentEmbedModel);

@@ -466,12 +466,31 @@ the collision force prevents overlap.
 
 ---
 
+## Most similar items
+
+The detail panel's **Most similar** list, and the highlighting on hover and pin,
+use an item's nearest neighbours by embedding distance (the model's `COORDS`,
+not the sliders, so the lists stay put), closest first: at most 5, and only
+those among the closest 5% of all pairs of items (`SIMILAR_MAX`,
+`SIMILAR_PCT`). An item with none says "Nothing closely similar." Theme links
+stay lit only between the item and its similar items.
+
+This replaced a "Connected" list of every item sharing a theme tag (median 18
+items, up to 43). Reviewing all 93 items' six nearest neighbours (Nov 2026):
+66% share a tag with the item, against 22% for six random items, and many of
+the rest are links the tags miss (the dependency-sampling paper and the
+spanning-tree papers, the KL paper and KL posts, the importance-sampling post
+and the expectations paper). But items unlike anything else (Steering Word
+Embeddings, The Wobbly Table Theorem, Multidimensional array index) got
+arbitrary filler, hence the cutoff instead of a fixed count. With it, 9 items
+list none, 20 list one or two, 18 three or four, and 46 five.
+
 ## Interaction
 
 | Action                  | Effect                                                |
 |-------------------------|-------------------------------------------------------|
-| Hover node              | Tooltip with title, authors, venue, themes            |
-| Click node              | Pin: detail panel slides in from right (or bottom on mobile) |
+| Hover node              | Tooltip with title, authors, venue, themes; highlight the item and its most similar items |
+| Click node              | Pin: detail panel slides in from right (or bottom on mobile), listing the most similar items |
 | Click pinned node       | Unpin                                                 |
 | Escape / click empty    | Unpin                                                 |
 | Click legend theme      | Filter: dim all nodes not in that theme               |
