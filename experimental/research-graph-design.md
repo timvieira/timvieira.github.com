@@ -58,7 +58,8 @@ squares with slightly rounded corners. The fill color is the node's **primary
 theme** (first entry in `themes`). Papers use `fill-opacity: 0.75`, blogs
 `0.65`. Award winners get a dashed gold ring (`#9a7b3c`) around the node. Under
 each node is an invisible disc of radius 12 px, so small nodes are still easy to
-hover and tap.
+hover and tap, and a solid backing in the page colour, so grid lines never show
+through a node.
 
 **Labels:** the title below the node (Crimson Pro, 8 px papers / 7.5 px italic
 blogs, theme color at 55% opacity). Nodes carry no year label: the year is in
@@ -361,7 +362,7 @@ item.
 |------------|-----------|
 | 1D | x from the one dimension. As in the timeline, papers are pulled above the axis and blog posts below it, with a small jitter, and collisions spread them. Behind them: the floor grid seen flat (vertical lines every 1/8 unit, fading with distance from the origin), a dashed vertical line at the origin, and the labelled axis. |
 | 2D | x and y (up is positive) through the force simulation. Behind them: the floor grid seen flat (1/8-unit cells fading out by 2.2 units), an origin cross labelled "average item", and a labelled axis through the origin for each dimension. |
-| 3D | three.js, loaded from jsDelivr (pinned 0.160.0, through an import map) the first time 3D is opened. As in the demo: an orthographic camera starting at (1.6, 1.2, 2.2), so every point is drawn the same size at any depth; OrbitControls with damping (no pan); an endless floor grid of 1/8 cells fading out by 3 units, in a horizontal plane just under the cloud (y = −1.1) rather than through the origin, with the camera kept above it, so the floor is always behind the points; the three axes through the origin, coloured by dimension and faded on the far side; one 30° turn as the view first appears (none with reduced motion); double-click returns to the starting view. The canvas fills the view and the camera is framed so the origin is at the plot box's centre. The nodes stay SVG, placed every frame at their projected positions, so hover, pin, labels and highlighting work as in 2D; nearer nodes are drawn on top and more opaque, and pressing a node does not turn the view. Points glide to new positions when a slider or an axis changes. d3.zoom is off in 3D (the wheel and pinch zoom the camera) and back on when leaving it. |
+| 3D | three.js, loaded from jsDelivr (pinned 0.160.0, through an import map) the first time 3D is opened. As in the demo: an orthographic camera starting at (1.6, 1.2, 2.2), so every point is drawn the same size at any depth; OrbitControls with damping (no pan); a faint endless floor grid of 1/8 cells fading out by 2.4 units, in a horizontal plane just under the cloud (y = −1.1) rather than through the origin, with the camera kept above it, so the floor is always behind the points; the three axes through the origin, coloured by dimension and faded on the far side; one 30° turn as the view first appears (none with reduced motion); double-click returns to the starting view. The canvas fills the view and the camera is framed so the origin is at the plot box's centre. The nodes stay SVG, placed every frame at their projected positions, so hover, pin, labels and highlighting work as in 2D; nearer nodes are drawn on top and more opaque (70% to 100%), and pressing a node does not turn the view. Points glide to new positions when a slider or an axis changes. d3.zoom is off in 3D (the wheel and pinch zoom the camera) and back on when leaving it. |
 
 **Spectrum.** Under the axis names, a collapsible **Spectrum** gives each shown
 dimension's share of the total variance (of the text and tag blocks, as steered)
