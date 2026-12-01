@@ -1247,6 +1247,8 @@ function updateAxisBar(status) {
   el.innerHTML = status ? status : !dims ? '' : dims.map(function(d, i) {
     return names[i] + ': <b style="color:' + d.color + '">' + d.label + '</b>';
   }).join(' · ') + (plotAxes.length ? '' : ' · tick a box to plot an axis');
+  var hidden = plotAxes.filter(function(a) { return shownAxes().indexOf(a) < 0; });
+  if (!status && hidden.length) el.innerHTML += '<br>also ticked: ' + hidden.map(axisLabel).join(', ') + ' (Next axes shows them)';
   if (!sem) return;
   var sp = sem.spectrum;
   document.getElementById('kept').textContent = Math.round(100 * sp.kept) + '%';
@@ -1448,11 +1450,12 @@ function buildPlot3() {
   var controls = new T3.OrbitControls(camera, svg.node());
   controls.enableDamping = true;
   controls.enablePan = false;
+  controls.maxPolarAngle = Math.PI / 2 - 0.08;   // stay above the floor, so it is always behind the points
   controls.saveState();
-  // The floor: cells of 1/8 in the x–z plane, fading out by 3 units, so no edge comes into view.
+  // The floor: cells of 1/8 in a plane under the cloud, fading out by 3 units, so no edge comes into view.
   var bg = new THREE.Color(BG), ink = new THREE.Color(INK), c = new THREE.Color(), pos = [], col = [];
   var R = 3, step = 1 / 8, seg = 1 / 16;
-  var shade = function(x, z) { var t = Math.max(0, 1 - Math.hypot(x, z) / R); c.copy(bg).lerp(ink, 0.3 * t); return [c.r, c.g, c.b]; };
+  var shade = function(x, z) { var t = Math.max(0, 1 - Math.hypot(x, z) / R); c.copy(bg).lerp(ink, 0.22 * t); return [c.r, c.g, c.b]; };
   for (var k = -R; k <= R + 1e-9; k += step) for (var u = -R; u < R - 1e-9; u += seg) {
     [[k, u, k, u + seg], [u, k, u + seg, k]].forEach(function(q) {
       pos.push(q[0], 0, q[1], q[2], 0, q[3]);
@@ -1464,6 +1467,7 @@ function buildPlot3() {
   fg.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
   var floor = new THREE.LineSegments(fg, new THREE.LineBasicMaterial({vertexColors: true, depthWrite: false}));
   floor.renderOrder = -2;
+  floor.position.y = -1.1;   // under the cloud (the farthest item is at distance 1), not through it
   scene.add(floor);
   // The axes through the origin, from -1.15 to 1.15, one line per dimension, coloured per vertex.
   var axes = [[1, 0, 0], [0, 1, 0], [0, 0, 1]].map(function(d) {
