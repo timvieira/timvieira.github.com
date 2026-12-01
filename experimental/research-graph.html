@@ -102,7 +102,10 @@
   .sp-row .sp-bar span{display:block;height:100%;background:currentColor;opacity:0.55;}
   .sp-row.off{opacity:0.45;}
   .sp-row .sp-pct{font-family:var(--font-mono);font-size:0.58rem;text-align:right;font-variant-numeric:tabular-nums;}
-  #plot3d{position:absolute;pointer-events:none;display:none;}
+  /* The 3D canvas (floor, axes) is positioned, so the svg must be too, and above it: positioned
+     elements paint over ordinary content regardless of document order. */
+  #plot3d{position:absolute;z-index:0;pointer-events:none;display:none;}
+  #graph-container>svg{position:relative;z-index:1;}
   .legend{position:fixed;bottom:0.5rem;left:0.5rem;right:0.5rem;
     display:flex;flex-wrap:wrap;justify-content:center;
     gap:0.2rem 0.8rem;z-index:30;pointer-events:auto;
@@ -1527,7 +1530,7 @@ function leave3D() {
   cancelAnimationFrame(plot3.raf); plot3.raf = 0;
   plot3.controls.enabled = false;
   plot3.canvas.style.display = 'none';
-  node.attr('opacity', null);
+  node.selectAll('.shape,.title-label').attr('opacity', null);
   svg.call(zoomBehavior);
   clearModeLabels();
 }
@@ -1538,10 +1541,22 @@ function project3(p) {
 }
 
 function draw3Labels() {
-  modeLabels.selectAll('*').remove(); semUnder.selectAll('*').remove();
-  sem.dims.forEach(function(d) {
-    modeLabels.append('text').attr('class', 'axis3-label').attr('font-family', "'Crimson Pro',serif")
-      .attr('font-size', '12px').attr('font-weight', 600).attr('fill', d.color).attr('fill-opacity', 0.85).text(d.label);
+  semUnder.selectAll('*').remove();
+  var t = modeLabels.selectAll('text.axis3-label').data(sem.dims);
+  t.exit().remove();
+  t.enter().append('text').attr('class', 'axis3-label').attr('font-family', "'Crimson Pro',serif")
+    .attr('font-size', '12px').attr('font-weight', 600).attr('fill-opacity', 0.85)
+    .merge(t).attr('fill', function(d) { return d.color; }).text(function(d) { return d.label; });
+  if (plot3 && plot3.raf) position3Labels();
+}
+
+// Each axis label just past the axis's positive end, on the side away from the origin.
+function position3Labels() {
+  var o = project3([0, 0, 0]);
+  modeLabels.selectAll('text.axis3-label').each(function(d, k) {
+    var e3 = [0, 0, 0]; e3[k] = 1.22;
+    var q = project3(e3);
+    d3.select(this).attr('x', q[0]).attr('y', q[1] + 4).attr('text-anchor', q[0] >= o[0] ? 'start' : 'end');
   });
 }
 
@@ -1566,15 +1581,29 @@ function loop3() {
   drawPositions();
   // Nearer items on top and more opaque (orthographic depth runs -1 near to 1 far).
   var z = scr.map(function(q) { return q[2]; }), zmin = Math.min.apply(null, z), zmax = Math.max.apply(null, z);
-  var order = allNodes.map(function(_, i) { return i; }).sort(function(i, j) { return z[j] - z[i]; });
-  var key = order.join(',');
-  if (key !== P3.order) {
-    P3.order = key;
-    var rank = {}; order.forEach(function(i, r) { rank[allNodes[i].id] = r; });
-    node.sort(function(a, b) { return rank[a.id] - rank[b.id]; });
+  // Re-stack only when an item has clearly passed another: depths are compared in 25 bands of
+  // the current depth range, items in the same band keep their previous order, and the stack is
+  // redone at most every 150 ms. Re-sorting on every tiny change made near-ties (and their
+  // overlapping titles) swap back and forth: flicker.
+  var now = performance.now();
+  if (!P3.rank || now - (P3.sortedAt || 0) > 150) {
+    var span = (zmax - zmin) || 1, prev = P3.rank || {};
+    var band = z.map(function(v) { return Math.round((v - zmin) / span * 25); });
+    var order = allNodes.map(function(_, i) { return i; }).sort(function(i, j) {
+      return (band[j] - band[i]) || ((prev[allNodes[i].id] || 0) - (prev[allNodes[j].id] || 0)) || (i - j);
+    });
+    var key = order.join(',');
+    if (key !== P3.order) {
+      P3.order = key;
+      var rank = {}; order.forEach(function(i, r) { rank[allNodes[i].id] = r; });
+      P3.rank = rank;
+      node.sort(function(a, b) { return rank[a.id] - rank[b.id]; });
+    }
+    P3.sortedAt = now;
   }
   var zi = {}; allNodes.forEach(function(d, i) { zi[d.id] = z[i]; });
-  node.attr('opacity', function(d) { return 0.7 + 0.3 * (zmax - zi[d.id]) / ((zmax - zmin) || 1); });
+  // On the shape and title only: the backing stays solid, so nothing behind shows through.
+  node.selectAll('.shape,.title-label').attr('opacity', function(d) { return (0.7 + 0.3 * (zmax - zi[d.id]) / ((zmax - zmin) || 1)).toFixed(2); });
   // Axis colours: the dimension's colour, faded toward the background on the far side.
   var c = new P3.THREE.Color(), bg = new P3.THREE.Color(BG), v = new P3.THREE.Vector3();
   P3.axes.forEach(function(line, k) {
@@ -1587,11 +1616,7 @@ function loop3() {
     }
     colr.needsUpdate = true;
   });
-  modeLabels.selectAll('text.axis3-label').each(function(d, k) {
-    var e3 = [0, 0, 0]; e3[k] = 1.22;
-    var q = project3(e3), o = project3([0, 0, 0]);
-    d3.select(this).attr('x', q[0]).attr('y', q[1] + 4).attr('text-anchor', q[0] >= o[0] ? 'start' : 'end');
-  });
+  position3Labels();
   P3.renderer.render(P3.scene, P3.camera);
 }
 
