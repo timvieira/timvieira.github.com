@@ -1555,17 +1555,26 @@ function draw3Labels() {
   t.exit().remove();
   t.enter().append('text').attr('class', 'axis3-label').attr('font-family', "'Crimson Pro',serif")
     .attr('font-size', '12px').attr('font-weight', 600).attr('fill-opacity', 0.85)
-    .merge(t).attr('fill', function(d) { return d.color; }).text(function(d) { return d.label; });
+    .merge(t).attr('fill', function(d) { return d.color; }).text(function(d) { return d.label; }).each(function() { this._w = 0; });
   if (plot3 && plot3.raf) position3Labels();
 }
 
-// Each axis label just past the axis's positive end, on the side away from the origin.
+// Each axis label centred just past the axis's positive end, pushed out along the axis's direction
+// on screen by half its size, so it never covers the axis. The position is a continuous function of
+// the view: no left/right switch, which flipped back and forth (flicker) when an axis pointed at
+// the viewer.
 function position3Labels() {
   var o = project3([0, 0, 0]);
   modeLabels.selectAll('text.axis3-label').each(function(d, k) {
-    var e3 = [0, 0, 0]; e3[k] = 1.22;
-    var q = project3(e3);
-    d3.select(this).attr('x', q[0]).attr('y', q[1] + 4).attr('text-anchor', q[0] >= o[0] ? 'start' : 'end');
+    var e3 = [0, 0, 0]; e3[k] = 1.15;
+    var q = project3(e3), dx = q[0] - o[0], dy = q[1] - o[1], L = Math.hypot(dx, dy);
+    var w = this._w || (this._w = this.getComputedTextLength());
+    // Unit direction on screen; an axis pointing (almost) at the viewer blends toward "up".
+    var f = Math.min(1, L / 30), ux = L ? dx / L : 0, uy = L ? dy / L : -1;
+    ux = ux * f; uy = uy * f - (1 - f);
+    var n = Math.hypot(ux, uy) || 1; ux /= n; uy /= n;
+    var push = 8 + Math.abs(ux) * w / 2 + Math.abs(uy) * 6;
+    d3.select(this).attr('text-anchor', 'middle').attr('x', q[0] + ux * push).attr('y', q[1] + uy * push + 4);
   });
 }
 
@@ -1669,10 +1678,12 @@ function scheduleLabels() {
 // A new layout: hide every label until the nodes settle, then place them afresh.
 function resetLabels() {
   labelState.shown = new Map();
-  labelSel.attr('display', 'none');
+  labelSel.filter(function() { return this.getAttribute('display') !== 'none'; }).attr('display', 'none');
   scheduleLabels();
 }
 // Called on every simulation tick and 3D frame with how far the nodes moved (px).
+// The force layouts creep for seconds at the end, so once the simulation has cooled (alpha below
+// 0.05) slow drift no longer postpones placement; the 'end' event places them once more.
 function labelsMotion(moved) { if (moved > 0.15) scheduleLabels(); }
 var lastTickPos = null;
 function tickMotion() {
@@ -1680,7 +1691,9 @@ function tickMotion() {
   if (lastTickPos) allNodes.forEach(function(d, i) { m = Math.max(m, Math.abs(d.x - lastTickPos[i][0]) + Math.abs(d.y - lastTickPos[i][1])); });
   else m = Infinity;
   lastTickPos = allNodes.map(function(d) { return [d.x, d.y]; });
-  labelsMotion(m);
+  if (simulation.alpha() < 0.05) {   // cooled: slow drift no longer holds labels back
+    if (m > 1.5 || !labelState.timer) scheduleLabels();
+  } else labelsMotion(m);
 }
 
 // Screen rectangles labels must avoid: the header, mode switcher and caption, the legend, the
@@ -1694,6 +1707,9 @@ function labelObstacles() {
       var r = el.getBoundingClientRect();
       if (r.width && r.height) out.push([r.left - 2, r.top - 2, r.right + 2, r.bottom + 2]);
     });
+  // The plot's own axis labels (1D/2D, 3D) and the "average item" note.
+  semUnder.selectAll('text').each(function() { var r = this.getBoundingClientRect(); out.push([r.left - 2, r.top - 2, r.right + 2, r.bottom + 2]); });
+  modeLabels.selectAll('text').each(function() { var r = this.getBoundingClientRect(); out.push([r.left - 2, r.top - 2, r.right + 2, r.bottom + 2]); });
   return out;
 }
 
@@ -1707,7 +1723,7 @@ function placeLabels() {
   var pts = allNodes.map(function(d) { return [t.applyX(d.x), t.applyY(d.y)]; });
   var hit = function(a, b) { return a[0] < b[2] && b[0] < a[2] && a[1] < b[3] && b[1] < a[3]; };
   var blocked = labelObstacles();
-  var nodeBox = pts.map(function(p) { return [p[0] - R - 1, p[1] - R - 1, p[0] + R + 1, p[1] + R + 1]; });
+  var nodeBox = pts.map(function(p, i) { var r = R + 1 + (allNodes[i].award ? 3 : 0); return [p[0] - r, p[1] - r, p[0] + r, p[1] + r]; });   // award rings are larger
   // Farthest-first order of the items not already labelled.
   var prev = labelState.shown, order = [], taken = [];
   allNodes.forEach(function(d, i) { if (prev.has(d.id)) { order.push(i); taken.push(i); } });
@@ -1748,10 +1764,15 @@ function placeLabels() {
       break;
     }
   });
+  // Write only what changed.
   labelSel.each(function(d) {
-    var q = placed.get(d.id), el = d3.select(this);
-    if (!q) { el.attr('display', 'none'); return; }
-    el.attr('display', null).attr('x', q.dx / k).attr('y', q.dy / k).attr('text-anchor', q.a);
+    var q = placed.get(d.id), el = this;
+    if (!q) { if (el.getAttribute('display') !== 'none') el.setAttribute('display', 'none'); return; }
+    if (el.getAttribute('display') === 'none') el.removeAttribute('display');
+    var x = String(q.dx / k), y = String(q.dy / k);
+    if (el.getAttribute('x') !== x) el.setAttribute('x', x);
+    if (el.getAttribute('y') !== y) el.setAttribute('y', y);
+    if (el.getAttribute('text-anchor') !== q.a) el.setAttribute('text-anchor', q.a);
   });
   labelState.shown = placed;
 }
@@ -1784,7 +1805,15 @@ document.querySelectorAll('.mode-btn').forEach(function(btn){
     simulation.alpha(1).restart();
   });
 });
-window.addEventListener('resize',function(){if(currentMode==='semantic'&&sem)renderSemantic(false);else simulation.alpha(0.3).restart();});
+// Phones fire resize whenever the address bar or the viewer's chrome moves; the layout uses the
+// size from page load, so a resize that keeps the width changes nothing and is ignored (re-running
+// the layout on each one made the nodes and their labels flicker).
+var lastResizeW=innerWidth;
+window.addEventListener('resize',function(){
+  if(innerWidth===lastResizeW)return;
+  lastResizeW=innerWidth;
+  if(currentMode==='semantic'&&sem)renderSemantic(false);else simulation.alpha(0.3).restart();
+});
 
 
 // ═══════════════════════════════════════════════
