@@ -171,19 +171,27 @@ scaling (MDS)** on their embeddings, steered by the sliders. See the dedicated s
 
 ### 2. Force-directed
 
-A standard force-directed layout with edges active:
+A standard force-directed layout with edges active. Its spacing was tuned for a
+desktop window, so every length is multiplied by `f = min(1, min(W, H) / 900)`
+and the repulsion by `f²`: 1 on windows at least 900 px in their shorter side,
+smaller on phones, so the whole graph fits (checked on a 390×844 phone in both
+orientations: 92–93 of 93 nodes on screen, against about 57 before).
 
 | Force       | Configuration                                                      |
 |-------------|--------------------------------------------------------------------|
-| Link        | `distance = (crossType ? 120 : 65) / √strength`; `strength = min(0.4, s × (crossType ? 0.025 : 0.05))` |
-| Charge      | Many-body, strength −110                                           |
+| Link        | `distance = f × (crossType ? 120 : 65) / √strength`; `strength = min(0.4, s × (crossType ? 0.025 : 0.05))` |
+| Charge      | Many-body, strength `−110 f²`                                      |
 | Center      | Center of canvas, strength 0.01                                    |
-| Collision   | Radius `r + 5`                                                     |
+| Collision   | Radius `r + 5f`                                                    |
 | X-position  | Papers pulled to left (`W × 0.275`), blogs to right (`W × 0.725`), strength 0.055 |
 | Y-position  | All pulled to vertical center, strength 0.025                      |
 
 A vertical dashed barrier line separates the paper and blog zones. Zone labels
-("PUBLICATIONS" / "BLOG POSTS") are shown at reduced opacity.
+("PUBLICATIONS" / "BLOG · GRADUATE DESCENT") are shown at reduced opacity, at
+`max(H × 0.12, 135)` so they clear the mode caption when it wraps on a phone.
+
+The theme links (see Edges) are drawn only in this mode, where they shape the
+layout; the other modes hide them.
 
 ### 3. Timeline
 

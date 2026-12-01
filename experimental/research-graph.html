@@ -504,11 +504,13 @@ svg.style('touch-action','none');  // one-finger drags pan the map (turn it, in 
 function nodeR(d){return 3.5;}
 function nodeColor(d){return THEMES[d.themes[0]].color;}
 
-var zoneLeft=g.append('text').attr('class','zone-label').attr('x',W*0.22).attr('y',H*0.12).attr('text-anchor','middle').text('PUBLICATIONS');
-var zoneRight=g.append('text').attr('class','zone-label').attr('x',W*0.78).attr('y',H*0.12).attr('text-anchor','middle').text('BLOG · GRADUATE DESCENT');
+var zoneLeft=g.append('text').attr('class','zone-label').attr('x',W*0.22).attr('y',Math.max(H*0.12,135)).attr('text-anchor','middle').text('PUBLICATIONS');
+var zoneRight=g.append('text').attr('class','zone-label').attr('x',W*0.78).attr('y',Math.max(H*0.12,135)).attr('text-anchor','middle').text('BLOG · GRADUATE DESCENT');
 var barrierLine=g.append('line').attr('x1',MID).attr('y1',30).attr('x2',MID).attr('y2',H-30).attr('stroke','#2c2520').attr('stroke-opacity',0).attr('stroke-width',1).attr('stroke-dasharray','6,6');
 
-var link=g.append('g').selectAll('line').data(edges).join('line')
+// Theme links are drawn only in the force layout, where they shape it (see setLinksVisible).
+var linkLayer=g.append('g').style('display','none');
+var link=linkLayer.selectAll('line').data(edges).join('line')
   .attr('stroke',function(d){return THEMES[d.shared[0]].color;})
   .attr('stroke-opacity',function(d){return d.crossType?0.07+d.strength*0.015:0.05+d.strength*0.025;})
   .attr('stroke-width',function(d){return d.crossType?0.5+d.strength*0.25:0.35+d.strength*0.3;})
@@ -724,11 +726,17 @@ Object.keys(THEMES).forEach(function(key){var theme=THEMES[key];if(!allNodes.som
 var simulation=d3.forceSimulation(allNodes).velocityDecay(0.55).alphaDecay(0.015);
 var currentMode='semantic';
 
+function setLinksVisible(on){linkLayer.style('display',on?null:'none');}
 function showZones(on){zoneLeft.transition().duration(800).style('opacity',on?0.45:0);zoneRight.transition().duration(800).style('opacity',on?0.45:0);barrierLine.transition().duration(800).attr('stroke-opacity',on?0.06:0);}
 
+// The force layout's spacing was tuned for a desktop window; on a smaller screen every length
+// (link distances, collision padding) shrinks by forceScale() and the repulsion by its square,
+// so the whole graph fits. 1 for windows at least 900 px in their shorter side.
+function forceScale(){return Math.min(1,Math.min(W,H)/900);}
 function applyForceMode(){
   clearModeLabels();
-  simulation.force('link',d3.forceLink(edges).id(function(d){return d.id;}).distance(function(d){return(d.crossType?120:65)/Math.sqrt(d.strength);}).strength(function(d){return Math.min(0.4,d.strength*(d.crossType?0.025:0.05));})).force('charge',d3.forceManyBody().strength(-110)).force('center',d3.forceCenter(W/2,H/2).strength(0.01)).force('collision',d3.forceCollide().radius(function(d){return nodeR(d)+5;})).force('x',d3.forceX(function(d){return d.kind==='paper'?MID*0.55:MID*1.45;}).strength(0.055)).force('y',d3.forceY(H/2).strength(0.025));
+  var fs=forceScale();
+  simulation.force('link',d3.forceLink(edges).id(function(d){return d.id;}).distance(function(d){return fs*(d.crossType?120:65)/Math.sqrt(d.strength);}).strength(function(d){return Math.min(0.4,d.strength*(d.crossType?0.025:0.05));})).force('charge',d3.forceManyBody().strength(-110*fs*fs)).force('center',d3.forceCenter(W/2,H/2).strength(0.01)).force('collision',d3.forceCollide().radius(function(d){return nodeR(d)+5*fs;})).force('x',d3.forceX(function(d){return d.kind==='paper'?MID*0.55:MID*1.45;}).strength(0.055)).force('y',d3.forceY(H/2).strength(0.025));
   showZones(true);
 }
 // Mode labels group (year labels, theme labels, etc.)
@@ -1812,6 +1820,7 @@ document.querySelectorAll('.mode-btn').forEach(function(btn){
     if(mode==='cards'){renderCards();simulation.stop();return;}
     allNodes.forEach(function(d){d.fx=null;d.fy=null;});
     resetLabels();
+    setLinksVisible(mode==='force');
     switch(mode){case'force':applyForceMode();break;case'timeline':applyTimelineMode();break;case'theme':applyThemeMode();break;case'semantic':applySemanticMode();break;}
     simulation.alpha(1).restart();
   });
@@ -1830,8 +1839,8 @@ window.addEventListener('resize',function(){
     W=w;H=h;MID=W/2;
     svg.attr('viewBox',[0,0,W,H]);
     bgRect.attr('width',W*3).attr('height',H*3).attr('x',-W).attr('y',-H);
-    zoneLeft.attr('x',W*0.22).attr('y',H*0.12);
-    zoneRight.attr('x',W*0.78).attr('y',H*0.12);
+    zoneLeft.attr('x',W*0.22).attr('y',Math.max(H*0.12,135));
+    zoneRight.attr('x',W*0.78).attr('y',Math.max(H*0.12,135));
     barrierLine.attr('x1',MID).attr('x2',MID).attr('y2',H-30);
     if(currentMode==='cards')return;
     resetLabels();
