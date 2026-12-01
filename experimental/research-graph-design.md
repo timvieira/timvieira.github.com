@@ -330,11 +330,11 @@ that makes that axis a plot axis.
   text block. The projection ranks a theme's own items above the rest at least
   as well as the item's coefficient $c_j$ does (ROC AUC 0.90–1.00 against
   0.82–1.00 across themes), so it is what the axis shows.
-- **With more ticked axes than dimensions**, the plot shows that many
-  consecutive ticked axes, and **Next axes** moves the window along by one,
-  wrapping around. Ticking an axis moves the window so it is shown, with the
-  axes ticked just before it; the ticked axes not shown are listed under the
-  axis names.
+- **At most as many ticked axes as dimensions.** Ticking another axis unticks
+  the oldest ticked one, and lowering the dimensions unticks the oldest until
+  they fit. The axis line names the axes that were unticked for a few seconds
+  ("Unticked Tokenization: 2D plots two axes."), so the change is not silent.
+
 - **Dimensions left over** are filled by classical MDS (top $k$ eigenvectors by
   power iteration with deflation) of what remains: the shown axes' directions
   are projected out of the text block and their themes' tag columns are
@@ -451,5 +451,4 @@ the collision force prevents overlap.
 | Slider panel header     | Desktop: drag the bar to reposition the panel. Phone: drag the bar or title to move the drawer, or tap it to open or close |
 | Plot axis checkbox      | Use that axis as a plot axis (semantic mode) |
 | Plot in 1D / 2D / 3D    | Set the semantic plot's dimensions |
-| Next axes               | Show the next ticked axes when there are more than dimensions |
 | Drag background (3D)    | Turn the plot; double-click returns to the starting view |

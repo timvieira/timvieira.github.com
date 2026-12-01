@@ -89,9 +89,8 @@
     border-right:1px solid var(--border);background:transparent;color:var(--ink-faint);cursor:pointer;}
   .dims-pick button:last-child{border-right:none;}
   .dims-pick button[aria-pressed="true"]{background:rgba(44,37,32,0.07);color:var(--ink);font-weight:500;}
-  .axis-cycle{font-family:var(--font-serif);font-size:0.62rem;padding:0.15em 0.6em;margin-left:auto;
-    border:1px solid var(--border);border-radius:3px;background:transparent;color:var(--link);cursor:pointer;}
-  .axis-cycle:disabled{color:var(--ink-faint);opacity:0.5;cursor:default;}
+  .axis-note{font-style:italic;color:var(--link);}
+
   .plot-axes{font-family:var(--font-serif);font-size:0.64rem;color:var(--ink-faint);margin:0 0 0.35rem;line-height:1.4;}
   .plot-axes b{font-weight:600;}
   .spectrum{margin:0 0 0.4rem;font-family:var(--font-serif);font-size:0.64rem;color:var(--ink-light);}
@@ -206,7 +205,7 @@
     .slider-row{grid-template-columns:1.3rem 9.4rem minmax(0,1fr);min-height:1.7rem;margin-bottom:0;}
     .slider-row input.plot-axis{width:16px;height:16px;}
     .plot-bar{font-size:0.8rem;} .dims-pick button{font-size:0.75rem;padding:0.3em 0.8em;}
-    .axis-cycle{font-size:0.78rem;padding:0.3em 0.8em;} .plot-axes{font-size:0.78rem;}
+    .plot-axes{font-size:0.78rem;}
     .spectrum{font-size:0.78rem;} .sp-row{grid-template-columns:9rem minmax(0,1fr) 3rem;} .sp-row .sp-pct{font-size:0.7rem;}
     .slider-row label{font-size:0.8rem;}
     .slider-row input[type=range]{height:26px;}
@@ -293,7 +292,7 @@
   <div class="slider-help" id="slider-help">
     <p>Each theme slider stretches or shrinks every item's embedding along that <strong>theme's direction</strong>, and weights its theme tag.</p>
     <p><strong>Slide up</strong> to spread items apart along that theme. <strong>Slide down to 0</strong> to remove the theme's direction (its items' average difference from everything else): items that differ only along it land in the same place. <strong>Theme tags</strong> sets how much the hand-assigned tags count against the text itself.</p>
-    <p><strong>Plot axes:</strong> tick the box beside an axis to plot it: each item's position is how far its embedding points along that direction. <strong>Plot in</strong> 1D, 2D or 3D; dimensions you have not ticked an axis for are filled by MDS of what is left. With more ticked axes than dimensions, <strong>Next axes</strong> cycles through them. In 3D, drag the background to turn the plot.</p>
+    <p><strong>Plot axes:</strong> tick the box beside an axis to plot it: each item's position is how far its embedding points along that direction. <strong>Plot in</strong> 1D, 2D or 3D; dimensions you have not ticked an axis for are filled by MDS of what is left. You can tick as many axes as the plot has dimensions; ticking another unticks the oldest. In 3D, drag the background to turn the plot.</p>
     <p><strong>Try it:</strong> set "Paper vs Blog" to 0 and watch publications and blog posts intermix. Or crank "Structured Prediction" to 2 and see those papers fan out.</p>
     <p><strong>Advanced</strong> reveals PCA residual dimensions (semantic structure not captured by named themes) and lets you switch between embedding models.</p>
   </div>
@@ -302,7 +301,6 @@
     <span class="dims-pick" role="group" aria-label="Plot dimensions">
       <button type="button" data-dims="1" aria-pressed="false">1D</button><button type="button" data-dims="2" aria-pressed="true">2D</button><button type="button" data-dims="3" aria-pressed="false">3D</button>
     </span>
-    <button type="button" class="axis-cycle" id="axis-cycle" title="Show the next ticked axes" disabled>Next axes &#9656;</button>
   </div>
   <div class="plot-axes" id="plot-axes"></div>
   <details class="spectrum" id="spectrum"><summary>Spectrum · <b id="kept"></b> of the variance shown</summary><div id="spectrum-rows"></div></details>
@@ -940,12 +938,6 @@ var prevCoords2D = null; // for Procrustes alignment
 document.querySelectorAll('.dims-pick button').forEach(function(b) {
   b.addEventListener('click', function() { setSemDims(+b.dataset.dims); });
 });
-document.getElementById('axis-cycle').addEventListener('click', function() {
-  if (plotAxes.length > semDims) {
-    axisOffset = (axisOffset + 1) % plotAxes.length;
-    if (currentMode === 'semantic') updateSemanticLayout();
-  }
-});
 
 document.getElementById('help-toggle').addEventListener('click', function() {
   var help = document.getElementById('slider-help');
@@ -1185,15 +1177,15 @@ function getWeightedData() {
 // Plot axes and dimensions (semantic mode)
 // ═══════════════════════════════════════════════
 // The plot has semDims (1-3) dimensions. Ticked axes fill them first, in the order ticked: an
-// item's coordinate is its projection onto the axis direction, in the steered text block. With
-// more ticked axes than dimensions, axisOffset picks which ones are shown (Next axes cycles).
+// item's coordinate is its projection onto the axis direction, in the steered text block. At most
+// semDims axes are ticked: ticking another, or lowering semDims, unticks the oldest.
 // Dimensions left over are filled by classical MDS of what remains once the shown axes'
 // directions are projected out of the text block and their themes' tag columns are dropped.
 // Every dimension is drawn to one scale, about one origin: the average item (the data are
 // centered, and the sliders and projections are linear, so it stays at 0).
 var semDims = 2;
 var plotAxes = [];
-var axisOffset = 0;
+var axisNote = '';                       // names axes just unticked to make room, shown once
 var sem = null;                          // last layout: {cols, dims, spectrum}
 var reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 var SPECTRUM_ROWS = 8;
@@ -1207,28 +1199,34 @@ function axisLabel(name) {
 function axisColor(name) { return name && THEMES[name] ? THEMES[name].color : '#5c534a'; }
 function is3D() { return currentMode === 'semantic' && semDims === 3; }
 
-function shownAxes() {
-  var L = plotAxes.length, out = [];
-  for (var t = 0; t < Math.min(L, semDims); t++) out.push(plotAxes[(axisOffset + t) % L]);
-  return out;
+function shownAxes() { return plotAxes.slice(); }
+
+// Untick the oldest axes until at most semDims are ticked, and say which ones went.
+function trimPlotAxes() {
+  var gone = [];
+  while (plotAxes.length > semDims) {
+    var a = plotAxes.shift(); gone.push(axisLabel(a));
+    var cb = document.querySelector('input.plot-axis[data-axis="' + a + '"]');
+    if (cb) cb.checked = false;
+  }
+  var dimsWord = ['', 'one axis', 'two axes', 'three axes'][semDims];
+  axisNote = gone.length ? 'Unticked ' + gone.join(' and ') + ': ' + semDims + 'D plots ' + dimsWord + '.' : '';
+  // The note stays a few seconds, then the axis line goes back to naming the axes.
+  clearTimeout(trimPlotAxes.timer);
+  if (gone.length) trimPlotAxes.timer = setTimeout(function() { axisNote = ''; updateAxisBar(); }, 6000);
 }
 
 function setPlotAxis(name, on) {
   var i = plotAxes.indexOf(name);
-  if (on && i < 0) {
-    plotAxes.push(name);
-    axisOffset = Math.max(0, plotAxes.length - semDims);   // show the axis just ticked
-  } else if (!on && i >= 0) {
-    plotAxes.splice(i, 1);
-    axisOffset = plotAxes.length ? axisOffset % plotAxes.length : 0;
-  }
+  if (on && i < 0) { plotAxes.push(name); trimPlotAxes(); }
+  else if (!on && i >= 0) { plotAxes.splice(i, 1); axisNote = ''; }
   if (currentMode === 'semantic') updateSemanticLayout(); else updateAxisBar();
 }
 
 function setSemDims(k) {
   if (k === semDims) return;
   semDims = k;
-  axisOffset = plotAxes.length > k ? axisOffset % plotAxes.length : 0;
+  trimPlotAxes();
   if (currentMode === 'semantic') updateSemanticLayout(); else updateAxisBar();
 }
 
@@ -1242,14 +1240,12 @@ function updateAxisBar(status) {
   document.querySelectorAll('.dims-pick button').forEach(function(b) {
     b.setAttribute('aria-pressed', String(+b.dataset.dims === semDims));
   });
-  document.getElementById('axis-cycle').disabled = plotAxes.length <= semDims;
   var names = ['x', 'y', 'z'], el = document.getElementById('plot-axes');
   var dims = sem ? sem.dims : null;
   el.innerHTML = status ? status : !dims ? '' : dims.map(function(d, i) {
     return names[i] + ': <b style="color:' + d.color + '">' + d.label + '</b>';
   }).join(' · ') + (plotAxes.length ? '' : ' · tick a box to plot an axis');
-  var hidden = plotAxes.filter(function(a) { return shownAxes().indexOf(a) < 0; });
-  if (!status && hidden.length) el.innerHTML += '<br>also ticked: ' + hidden.map(axisLabel).join(', ') + ' (Next axes shows them)';
+  if (!status && axisNote) el.innerHTML += '<br><span class="axis-note">' + axisNote + '</span>';
   if (!sem) return;
   var sp = sem.spectrum;
   document.getElementById('kept').textContent = Math.round(100 * sp.kept) + '%';
@@ -1787,6 +1783,7 @@ function renderCards(){
         var cb=document.querySelector('input.plot-axis[data-axis="'+a+'"]');if(cb)cb.checked=true;
       }
     });
+    trimPlotAxes();axisNote='';
     if(currentMode==='semantic')updateSemanticLayout();else updateAxisBar();
   }
 })();
