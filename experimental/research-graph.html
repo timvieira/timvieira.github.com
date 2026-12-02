@@ -1584,6 +1584,7 @@ function enter3D(animate) {
   if (first || !P3.P || reducedMotion) P3.P = P3.T.map(function(t) { return t.slice(); });
   if (first) {
     P3.morph = animate && !reducedMotion ? {from: allNodes.map(function(d) { return [d.x, d.y]; }), t0: performance.now()} : null;
+    P3.landedAt = performance.now();
     if (!P3.introDone) {
       // The opening turn, as in the dpp-lm-demo: 30° about the vertical axis, easing out over about
       // 2 s and ending at the starting view (double-click returns there); any press stops it. Once
@@ -1708,7 +1709,9 @@ function loop3() {
   P3.raf = requestAnimationFrame(loop3);
   var now3 = performance.now(), dt = Math.min(0.1, (now3 - (P3.lastFrame || now3)) / 1000);
   P3.lastFrame = now3;
-  if (P3.turn > 0) {   // the opening turn: eases out over about 2 s at any frame rate
+  // The opening turn waits until the points have landed (the glide into 3D, then a short pause), so
+  // the two motions do not blur together; it then eases out over about 2 s at any frame rate.
+  if (P3.turn > 0 && !P3.morph && now3 - P3.landedAt > 250) {
     var step = Math.min(P3.turn, Math.max(0.02 * dt, P3.turn * (1 - Math.exp(-2.5 * dt))));
     P3.camera.position.applyAxisAngle(new P3.THREE.Vector3(0, 1, 0), step);
     P3.turn -= step;
@@ -1718,7 +1721,7 @@ function loop3() {
   P3.P.forEach(function(p, i) { for (var k = 0; k < 3; k++) p[k] += (P3.T[i][k] - p[k]) * 0.18; });
   var scr = P3.P.map(project3);
   var m = P3.morph, e = 1;
-  if (m) { var u = Math.min(1, (performance.now() - m.t0) / 600); e = u * u * (3 - 2 * u); if (u >= 1) P3.morph = null; }
+  if (m) { var u = Math.min(1, (performance.now() - m.t0) / 600); e = u * u * (3 - 2 * u); if (u >= 1) { P3.morph = null; P3.landedAt = performance.now(); } }
   allNodes.forEach(function(d, i) {
     d.x = m ? m.from[i][0] + (scr[i][0] - m.from[i][0]) * e : scr[i][0];
     d.y = m ? m.from[i][1] + (scr[i][1] - m.from[i][1]) * e : scr[i][1];
