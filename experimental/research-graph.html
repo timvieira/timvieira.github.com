@@ -19,6 +19,10 @@
     pointer-events:none;z-index:0;}
   #graph-container{width:100vw;height:100vh;position:relative;cursor:grab;z-index:1;}
   #graph-container:active{cursor:grabbing;}
+  /* Nothing in the plot is selectable, and its text lets pointer events through to the plot, so a
+     drag that starts on a label pans, zooms or turns the view instead of selecting text. */
+  #graph-container,#graph-container *{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;}
+  #graph-container svg text{pointer-events:none;}
   svg{width:100%;height:100%;}
   .header{position:fixed;top:0;left:0;right:0;padding:0.7rem 1.5rem;
     display:flex;align-items:center;gap:1.5rem;z-index:55;
