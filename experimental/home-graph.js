@@ -115,7 +115,7 @@
     toggle.textContent = o ? 'Fewer publications' : 'All ' + pubs.length + ' publications';
     toggle.setAttribute('aria-expanded', o);
   }
-  setPubs(false);
+  setPubs(true);   // the full list to start with; the link folds it to the 5 most recent
   toggle.addEventListener('click', function() {
     setPubs(toggle.getAttribute('aria-expanded') !== 'true');
     if (on) relayout(true);
