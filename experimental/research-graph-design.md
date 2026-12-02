@@ -61,42 +61,9 @@ each node is an invisible disc of radius 12 px, so small nodes are still easy to
 hover and tap, and a solid backing in the page colour, so grid lines never show
 through a node.
 
-**Labels:** the truncated title (Crimson Pro, 8 px papers / 7.5 px italic
-blogs, theme color at 55% opacity), shown only where it fits:
-
-- Labels are placed one at a time, each at the first of four spots around its
-  node (below, above, right, left) whose box is inside the view and clear of
-  every placed label, every node, and the page's controls (header, mode
-  switcher and caption, legend, instructions, slider and detail panels). A label
-  that fits nowhere is hidden; the tooltip and detail panel still give the
-  title.
-- Order: labels already shown first, at their current spot if it still fits,
-  so labels stay put; then the rest farthest-first (each next item the one
-  farthest on screen from those already taken), so labels spread over the map
-  and each cluster gets a few.
-- Labels keep a constant size on screen at any zoom (font size divided by the
-  zoom scale), so zooming in makes room for more.
-- Placement runs only at rest, 200 ms after the nodes stop moving (a
-  simulation tick or 3D frame moving any node more than 0.15 px postpones it),
-  and again when the simulation ends. Once the force simulation has cooled
-  (alpha below 0.05), only moves over 1.5 px postpone it, so labels appear
-  within about 1–4 s of a mode switch instead of waiting out the slow final
-  drift. Placement writes only attributes that changed. Award rings count as
-  larger nodes. Nodes passing each other in motion would
-  otherwise make labels pop in and out. After a new layout (a slider, an axis,
-  a mode or dimension change) all labels hide until the nodes settle.
-
-Labels avoid the plot's own axis labels too. A real size change (rotating a phone,
-resizing a window: any width change, or a height change of 150 px or more)
-re-lays the map out at the new size: the svg's viewBox, the background, the
-force mode's zone labels, then the current mode, 150 ms after the last resize
-event. Smaller height-only changes are ignored: phones fire them whenever the
-address bar or the viewer's chrome moves, and re-running the layout on each made
-nodes and labels flicker.
-
-Measured (Qwen3 data, 93 items): 82 labels on a 1400×900 desktop in semantic
-2D, 31 on a phone; at 2× zoom, 56 of the 63 points on screen are labelled. Nodes carry no year label: the year is in
-the tooltip and the detail panel, and the timeline places items by year.
+**Labels:** none on the nodes. The title is in the tooltip on hover and in the
+detail panel on tap. (Until Dec 2026 the titles were drawn beside the nodes,
+placed where they fit; they were dropped as clutter.)
 
 ---
 
