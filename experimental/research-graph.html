@@ -4,7 +4,17 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Tim Vieira — Research Graph</title>
-<script>try{var t=localStorage.getItem('rg-theme');if(t==='dark'||t==='light')document.documentElement.setAttribute('data-theme',t);}catch(e){}</script>
+<script>
+// The theme, set before the page paints: dark from 19:00 to 7:00 local time (or whenever the system
+// prefers dark), unless the visitor picked one with the toggle; that choice lasts until the next
+// 7:00 or 19:00. The toggle's code (near the end) uses the same rule.
+function rgAutoTheme(d) { var h = d.getHours(); return h < 7 || h >= 19 || matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'; }
+function rgWantedTheme() {
+  try { var o = JSON.parse(localStorage.getItem('rg-theme') || 'null'); if (o && o.until > Date.now()) return o.theme; } catch (e) {}
+  return rgAutoTheme(new Date());
+}
+document.documentElement.setAttribute('data-theme', rgWantedTheme());
+</script>
 <link href="https://fonts.googleapis.com/css2?family=Crimson+Pro:ital,wght@0,300;0,400;0,500;0,600;0,700;1,300;1,400&family=Source+Code+Pro:wght@300;400;500&display=swap" rel="stylesheet">
 <style>
   :root {
@@ -29,9 +39,15 @@
   }
   @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) body::before { display:none; } }
   :root[data-theme="dark"] body::before { display:none; }
-  .theme-toggle{font-family:var(--font-serif);font-size:0.82rem;font-weight:500;color:var(--link);background:none;
-    border:none;border-bottom:1px solid rgba(var(--link-rgb),0.25);padding:0;cursor:pointer;}
-  .theme-toggle:hover{border-bottom-color:var(--link);}
+  .theme-toggle{margin-left:auto;display:flex;align-items:center;justify-content:center;width:2rem;height:2rem;
+    color:var(--ink-light);background:none;border:none;border-radius:50%;padding:0;cursor:pointer;}
+  .theme-toggle:hover{color:var(--link);background:rgba(var(--ink-rgb),0.06);}
+  .theme-toggle svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;}
+  .theme-toggle .moon{fill:currentColor;stroke:none;}
+  :root[data-theme="dark"] .theme-toggle .moon,:root:not([data-theme="dark"]) .theme-toggle .sun{display:none;}
+  /* Switching theme cross-fades the whole page (a view transition; instant where unsupported). */
+  ::view-transition-old(root),::view-transition-new(root){animation-duration:0.9s;animation-timing-function:ease-in-out;}
+  @media (prefers-reduced-motion: reduce){::view-transition-old(root),::view-transition-new(root){animation:none;}}
   *{margin:0;padding:0;box-sizing:border-box;}
   body{background:var(--bg);color:var(--ink);font-family:var(--font-serif);overflow:hidden;}
   body::before{content:'';position:fixed;top:0;left:0;right:0;bottom:0;
@@ -295,8 +311,11 @@
     <a href="https://timvieira.github.io/blog/">Blog</a>
     <a href="https://scholar.google.com/citations?user=Avtv7FkAAAAJ">Scholar</a>
     <a href="http://github.com/timvieira">GitHub</a>
-    <button type="button" class="theme-toggle" id="theme-toggle"></button>
   </nav>
+  <button type="button" class="theme-toggle" id="theme-toggle">
+    <svg class="moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.5 14.5A8.5 8.5 0 0 1 9.5 3.5a8.5 8.5 0 1 0 11 11z"/></svg>
+    <svg class="sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M5.3 18.7l1.6-1.6M17.1 6.9l1.6-1.6"/></svg>
+  </button>
 </div>
 <div class="modes">
   <button class="mode-btn active" data-mode="semantic">Semantic</button>
@@ -1875,24 +1894,38 @@ function loop3() {
 }
 
 
-// The theme toggle (header): Dark / Light, overriding the system setting, remembered in this browser.
+// The theme toggle (header, top right): a moon in light mode, a sun in dark mode. A click picks the
+// other theme until the next 7:00 or 19:00 (see rgWantedTheme in the head); otherwise the page follows
+// the time of day, checked every minute, and the system setting. Each switch cross-fades.
 (function() {
-  var btn = document.getElementById('theme-toggle');
-  function label() { btn.textContent = isDark() ? 'Light' : 'Dark'; btn.title = 'Switch to ' + (isDark() ? 'light' : 'dark') + ' mode'; }
-  function changed() {
-    label();
-    if (plot3) { plot3.bgNow = null; paintFloor(); }
-    resetHL();
+  var btn = document.getElementById('theme-toggle'), root = document.documentElement;
+  function label() { var t = 'Switch to ' + (isDark() ? 'light' : 'dark') + ' mode'; btn.title = t; btn.setAttribute('aria-label', t); }
+  function nextBoundary() {
+    var d = new Date(), b = new Date(d); b.setMinutes(0, 0, 0);
+    var h = d.getHours(); b.setHours(h < 7 ? 7 : h < 19 ? 19 : 31);   // 31: 7:00 tomorrow
+    return b.getTime();
+  }
+  function apply(theme) {
+    if (root.getAttribute('data-theme') === theme) return;
+    function swap() {
+      root.setAttribute('data-theme', theme);
+      label();
+      if (plot3) { plot3.bgNow = null; paintFloor(); }
+      resetHL();
+    }
+    if (document.startViewTransition && !reducedMotion && document.visibilityState === 'visible') document.startViewTransition(swap);
+    else swap();
   }
   btn.addEventListener('click', function() {
     var next = isDark() ? 'light' : 'dark';
-    document.documentElement.setAttribute('data-theme', next);
-    try { localStorage.setItem('rg-theme', next); } catch (e) {}
-    changed();
+    try { localStorage.setItem('rg-theme', JSON.stringify({theme: next, until: nextBoundary()})); } catch (e) {}
+    apply(next);
   });
-  window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', changed);
+  function follow() { apply(rgWantedTheme()); }
+  window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', follow);
+  setInterval(follow, 60000);
+  document.addEventListener('visibilitychange', function() { if (document.visibilityState === 'visible') follow(); });
   label();
-  window.themeChanged = changed;
 })();
 
 applySemanticMode();

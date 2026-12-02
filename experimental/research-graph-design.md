@@ -461,9 +461,14 @@ the collision force prevents overlap.
 
 ## Dark mode
 
-The page follows the system's light or dark setting; the **Dark / Light** link in
-the header overrides it, stored in `localStorage` (`rg-theme`) and applied before
-the page draws, so there is no flash of the other theme. Every colour is a CSS
+The page is dark from 19:00 to 7:00 local time, and whenever the system prefers
+dark (`rgAutoTheme`, in the head, so the right theme is set before the page
+draws). The sun/moon button at the header's right picks the other theme until
+the next 7:00 or 19:00 (stored in `localStorage` as `rg-theme`,
+`{theme, until}`); after that the page follows the clock again. An open page
+re-checks every minute and when it becomes visible. Every switch cross-fades
+the whole page over 0.9 s (a view transition; instant where unsupported or with
+reduced motion). `data-theme` on `<html>` is always set. Every colour is a CSS
 variable with a light and a dark value: the page's own tones (`--bg`, `--ink`,
 `--ink-light`, `--ink-faint`, `--link`, and `--ink-rgb`, `--paper-rgb`,
 `--link-rgb`, `--gold-rgb` for translucent tints) and the theme colours
