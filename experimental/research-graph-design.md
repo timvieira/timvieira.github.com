@@ -368,8 +368,11 @@ on a phone) stay in the window at any 3D turn; the window is usually the limit
 (`plotScale`). The plot box spans the window below the mode switcher (top
 105 px) and above the legend (bottom 60 px), and on desktop stops short of the
 slider panel's default place at the right. On a 1920×932 window the 3D cloud
-spans about 765×669 px. The 3D axes run from −1.05 to 1.05 units, and their
-labels are kept inside the plot box.
+spans about 765×669 px. Each 3D axis runs 0.12 units past the items' range along it at default
+sliders (at least ±0.3), so it does not move with the sliders and its end stays
+clear of the mode switcher and the panel; each
+label sits just past its axis's positive end, not clamped to the plot box: it
+follows the axis off-screen when a turn or pan takes the axis end out of view.
 
 MDS here is computed exactly: the Gram matrix of the (centered) rows is
 diagonalized by cyclic Jacobi rotations (`eigSym`), which gives every

@@ -1446,7 +1446,9 @@ function neutralScale() {
   var radii = C[0].map(function(_, i) { return Math.hypot.apply(null, C.map(function(c) { return c[i]; })); })
     .sort(function(a, b) { return a - b; });
   var n = radii.length;
-  return (semScaleCache[key] = {p95: radii[Math.floor(0.95 * (n - 1))] || 1, p98: radii[Math.floor(0.98 * (n - 1))] || 1, max: radii[n - 1] || 1});
+  // ext: each column's range at default sliders, so the 3D axes span the data without moving with the sliders.
+  var ext = C.map(function(c) { return [Math.min.apply(null, c), Math.max.apply(null, c)]; });
+  return (semScaleCache[key] = {p95: radii[Math.floor(0.95 * (n - 1))] || 1, p98: radii[Math.floor(0.98 * (n - 1))] || 1, max: radii[n - 1] || 1, ext: ext});
 }
 
 // Pixels per unit for the plot (unit: the 95th-percentile distance at default sliders, see
@@ -1589,7 +1591,8 @@ function buildPlot3() {
   floor.renderOrder = -2;
   floor.position.y = -1.1;   // under the cloud, not through it (lowered to the lowest item in enter3D)
   scene.add(floor);
-  // The axes through the origin, from -1.05 to 1.05, one line per dimension, coloured per vertex.
+  // The axes through the origin, one line per dimension, coloured per vertex; their ends are set to
+  // the data's range in loop3 (P3.ext).
   var axes = [[1, 0, 0], [0, 1, 0], [0, 0, 1]].map(function(d) {
     var pts = [];
     for (var t = -1.05; t <= 1.0501; t += 0.05) pts.push(new THREE.Vector3(d[0] * t, d[1] * t, d[2] * t));
@@ -1659,6 +1662,11 @@ function enter3D(animate) {
   P3.k = k;
   frame3();
   P3.T = allNodes.map(function(d, i) { return [C[0][i] / M, C[1][i] / M, C[2][i] / M]; });
+  // Each axis runs just past the items at default sliders (not the fixed ±1.05 it used to, whose
+  // ends, and so their labels, reached under the mode switcher and the slider panel).
+  P3.extT = [0, 1, 2].map(function(k) { var e = sc.ext[k] || [-M, M];
+    return [Math.min(-0.3, e[0] / M - 0.12), Math.max(0.3, e[1] / M + 0.12)]; });
+  if (!P3.ext || reducedMotion) { P3.ext = P3.extT.map(function(e) { return e.slice(); }); P3.extDrawn = null; }
   // The floor sits just under the lowest item.
   var lowest = Math.min.apply(null, P3.T.map(function(t) { return t[1]; }));
   P3.floor.position.y = Math.min(-1.1, lowest - 0.1);
@@ -1770,7 +1778,7 @@ function draw3Labels() {
 function position3Labels() {
   var o = project3([0, 0, 0]);
   modeLabels.selectAll('text.axis3-label').each(function(d, k) {
-    var e3 = [0, 0, 0]; e3[k] = 1.12;   // just past the arrowhead
+    var e3 = [0, 0, 0]; e3[k] = (plot3.ext ? plot3.ext[k][1] : 1.05) + 0.07;   // just past the arrowhead
     var q = project3(e3), dx = q[0] - o[0], dy = q[1] - o[1], L = Math.hypot(dx, dy);
     var w = this._w || (this._w = this.getComputedTextLength());
     // Unit direction on screen; an axis pointing (almost) at the viewer blends toward "up".
@@ -1778,9 +1786,9 @@ function position3Labels() {
     ux = ux * f; uy = uy * f - (1 - f);
     var n = Math.hypot(ux, uy) || 1; ux /= n; uy /= n;
     var push = 8 + Math.abs(ux) * w / 2 + Math.abs(uy) * 6;
-    // Kept inside the plot box, clear of the header and the mode switcher.
-    var B = semBox, hw = w / 2 + 4;
-    var lx = Math.max(B.left + hw, Math.min(B.right - hw, q[0] + ux * push)), ly = Math.max(B.top + 12, Math.min(B.bottom - 4, q[1] + uy * push + 4));
+    // Not clamped to the plot box: a clamped label left its axis and slid along the edge once the
+    // axis end went out of view; now it stays with the axis, off-screen if need be.
+    var lx = q[0] + ux * push, ly = q[1] + uy * push + 4;
     d3.select(this).attr('text-anchor', 'middle').attr('x', lx).attr('y', ly);
   });
 }
@@ -1803,6 +1811,19 @@ function loop3() {
   P3.camera.updateMatrixWorld();
   // Ease the points toward their targets (a slider move or a new axis glides instead of jumping).
   P3.P.forEach(function(p, i) { for (var k = 0; k < 3; k++) p[k] += (P3.T[i][k] - p[k]) * 0.18; });
+  // The axis ends glide with the points when the layout changes.
+  P3.ext.forEach(function(e, k) { e[0] += (P3.extT[k][0] - e[0]) * 0.18; e[1] += (P3.extT[k][1] - e[1]) * 0.18; });
+  var extKey = P3.ext.map(function(e) { return e[0].toFixed(4) + ',' + e[1].toFixed(4); }).join(';');
+  if (extKey !== P3.extDrawn) {
+    P3.extDrawn = extKey;
+    P3.axes.forEach(function(line, k) {
+      var pos = line.geometry.attributes.position, lo = P3.ext[k][0], hi = P3.ext[k][1];
+      for (var i = 0; i < pos.count; i++) { var t = lo + (hi - lo) * i / (pos.count - 1), q = [0, 0, 0]; q[k] = t; pos.setXYZ(i, q[0], q[1], q[2]); }
+      pos.needsUpdate = true;
+      line.geometry.computeBoundingSphere();
+      var h = [0, 0, 0]; h[k] = hi + 0.03; P3.heads[k].position.set(h[0], h[1], h[2]);
+    });
+  }
   var scr = P3.P.map(project3);
   var m = P3.morph, e = 1;
   if (m) { var u = Math.min(1, (performance.now() - m.t0) / 600); e = u * u * (3 - 2 * u); if (u >= 1) { P3.morph = null; P3.landedAt = performance.now(); } }
