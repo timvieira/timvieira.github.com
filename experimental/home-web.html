@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<!-- Prototype: the home page as a web to explore. It opens on a small portrait (who, what, where
+     to next); each click grows the web around what was clicked, and wherever a visitor stops, what
+     is on screen is a whole picture. Paths resolve from the site's root. -->
+<base href="../">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Tim Vieira</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css?family=EB+Garamond:400,400i,600">
+<style>
+  :root {
+    --bg: #f6f1ea; --card: #fdfcfa; --ink: #333; --ink-light: #666; --ink-faint: #999;
+    --link: #8b4a3a; --edge: #8a8078;
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html, body { height: 100%; }
+  body { background: var(--bg); color: var(--ink); font-family: 'EB Garamond', Georgia, serif; font-size: 15px;
+    line-height: 1.3; overflow: hidden; }
+  a { color: var(--ink); }
+  #stage { position: fixed; inset: 0; overflow: hidden; cursor: grab; touch-action: none; }
+  #stage.dragging { cursor: grabbing; }
+  #world { position: absolute; left: 0; top: 0; transform-origin: 0 0; }
+  #edges { position: absolute; left: 0; top: 0; width: 1px; height: 1px; overflow: visible; pointer-events: none; }
+  #edges path { fill: none; stroke: var(--edge); stroke-opacity: 0.35; stroke-width: 1.1; transition: stroke-opacity 0.25s, stroke-width 0.25s; }
+  #edges path.lit { stroke-opacity: 0.85; stroke-width: 1.6; }
+  #edges path.out { stroke-opacity: 0; }
+  #edges path.cross { stroke-dasharray: 2 4; stroke-opacity: 0.3; }
+  #edges path.cross.lit { stroke-opacity: 0.7; }
+  .more { }
+  .node.more { padding: 5px 12px; border-radius: 14px; font-size: 13.5px; color: var(--link); white-space: nowrap; }
+
+  .node { position: absolute; left: 0; top: 0; background: var(--card); border-radius: 3px; cursor: pointer;
+    box-shadow: 2px 4px 14px rgba(0,0,0,.10), -1px -1px 0 rgba(0,0,0,.03);
+    transition: opacity 0.4s ease, box-shadow 0.25s ease; text-align: left; }
+  .node:hover { box-shadow: 3px 6px 20px rgba(0,0,0,.15), -1px -1px 0 rgba(0,0,0,.03); }
+  .node.entering, .node.leaving { opacity: 0; }
+  .node.leaving { pointer-events: none; }
+  .node .more { color: var(--ink-faint); font-size: 12px; }
+  .node.open > .more::before { content: '−'; }
+  .node:not(.open) > .more::before { content: '+'; }
+  .node > .more { position: absolute; right: 8px; top: 6px; }
+
+  /* The hub: who */
+  .hub { width: 460px; padding: 16px 18px; cursor: default; display: grid; grid-template-columns: 112px 1fr; gap: 0 16px; }
+  .hub img.mug { width: 112px; height: 112px; object-fit: cover; border-radius: 3px; grid-row: span 3; cursor: pointer; }
+  .hub h1 { font-size: 32px; font-weight: 600; line-height: 1.1; }
+  .hub .tag { font-size: 15px; margin-top: 6px; color: #444; }
+  .hub .links { margin-top: 8px; font-size: 14px; }
+  .hub .links a { text-decoration: none; color: var(--ink-light); margin-right: 8px; }
+  .hub .links a:hover { color: var(--link); text-decoration: underline; }
+  .hub .about { grid-column: 1 / -1; font-size: 14.5px; text-align: justify; hyphens: auto; display: none; margin-top: 12px; }
+  .hub.open .about { display: block; }
+  .hub .about p { margin-bottom: 8px; }
+  .hub .about-toggle { grid-column: 2; justify-self: start; font: inherit; font-size: 13px; color: var(--link); background: none;
+    border: none; border-bottom: 1px solid rgba(139,74,58,.3); cursor: pointer; margin-top: 8px; }
+
+  /* Sections: what */
+  .section { width: 250px; padding: 12px 14px 12px 14px; }
+  .section h2 { font-size: 21px; font-weight: 600; }
+  .section .sum { font-size: 14px; color: var(--ink-light); margin-top: 3px; }
+  .section .thumbs { display: flex; gap: 4px; margin-top: 8px; }
+  .section .thumbs img { width: 40px; height: 30px; object-fit: cover; border-radius: 2px; }
+
+  /* Topics */
+  .theme { padding: 6px 12px 6px 10px; border-radius: 16px; white-space: nowrap; font-size: 15px; }
+  .theme .dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 6px; vertical-align: 1px; }
+  .theme .n { color: var(--ink-faint); font-size: 13px; margin-left: 4px; }
+  .theme > .more { position: static; margin-left: 6px; }
+
+  /* Papers and posts */
+  .item { width: 230px; padding: 8px 10px 9px 12px; border-left: 3px solid #ccc; font-size: 14px; }
+  .item .kind { font-size: 12px; font-style: italic; color: var(--ink-faint); }
+  .item .title { font-size: 14.5px; line-height: 1.25; margin-top: 1px; }
+  .item.post { background: #fbf8f2; }
+  .item .detail { display: none; margin-top: 6px; font-size: 13px; color: var(--ink-light); }
+  .item.open .detail { display: block; }
+  .item.open { width: 300px; }
+  .item .detail .authors { margin-bottom: 5px; }
+  .item .detail a { display: inline-block; background: #999; color: #fff; text-decoration: none; border-radius: 6px; padding: 0 5px 1px;
+    margin: 2px 2px 0 0; font-size: 12.5px; }
+  .item .detail a:hover { background: #73AD21; }
+  .item .award { color: #9a7b3c; }
+
+  /* Places and photos */
+  .inst { width: 300px; padding: 9px 12px 10px 56px; font-size: 14px; position: relative; }
+  .inst img { position: absolute; left: 10px; top: 50%; transform: translateY(-50%); width: 34px; opacity: 0.6; }
+  .photo { padding: 5px; }
+  .photo img { display: block; width: 180px; height: 120px; object-fit: cover; }
+
+  /* Controls */
+  #controls { position: fixed; left: 12px; bottom: 10px; font-size: 13.5px; color: var(--ink-faint); z-index: 5;
+    background: rgba(246,241,234,0.92); padding: 5px 10px; border-radius: 4px; }
+  #controls button { font: inherit; color: var(--link); background: none; border: none; border-bottom: 1px solid rgba(139,74,58,.3); cursor: pointer; margin-right: 14px; }
+  #controls a { color: var(--link); text-decoration: none; border-bottom: 1px solid rgba(139,74,58,.3); margin-right: 14px; }
+  #controls .hint { margin-left: 4px; }
+</style>
+</head>
+<body>
+<div id="stage"><div id="world"><svg id="edges"></svg></div></div>
+<div id="controls">
+  <button id="home" type="button">Home</button>
+  <a href="index.html">Classic page</a>
+  <span class="hint">click a box to grow the web · drag to move · scroll or pinch to zoom</span>
+</div>
+
+<template id="hub-tpl">
+  <img class="mug" src="img/tim-maia.jpg" alt="Tim Vieira (with Maia)">
+  <h1>Tim Vieira</h1>
+  <div class="tag">I make language models more controllable and programmable, using probabilistic inference.</div>
+  <div class="links">
+    <a href="blog/">Blog</a><a href="http://github.com/timvieira">GitHub</a><a href="https://scholar.google.com/citations?user=Avtv7FkAAAAJ&amp;hl=en">Scholar</a><a href="http://twitter.com/xtimv">X</a><a href="https://www.linkedin.com/in/tim-vieira-608b0396/">LinkedIn</a><a href="https://www.instagram.com/tim.vieira/">Instagram</a>
+  </div>
+  <div class="about">
+    <p>I am a computer scientist driven by an allergy to inefficiency and a love of elegant solutions to
+      tough problems. I believe that investing in the right theoretical foundations leads to solutions that
+      are more general, more interpretable, and longer-lasting.</p>
+    <p>My current work focuses on making language models more controllable and programmable using
+      probabilistic inference techniques. I publish on many of the topics around me here, and explore them
+      in a more tutorial style on my blog, <a href="blog/">Graduate Descent</a>.</p>
+  </div>
+</template>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.8.5/d3.min.js"></script>
+<script src="experimental/home-web-data.js"></script>
+<script src="experimental/home-web.js"></script>
+</body>
+</html>

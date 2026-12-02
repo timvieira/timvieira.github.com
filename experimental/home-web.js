@@ -1,0 +1,386 @@
+// The home page as a web (prototype). See home-web.html for the idea.
+//
+// Every box is a node. The page opens on the hub (who) and four sections (what): a whole portrait.
+// Clicking a node opens it: its children grow out of it and the camera follows. Research and Writing
+// lead to the same topics, so the web closes up where the papers and the posts meet; a topic leads to
+// its papers and posts, which open to their details. Clicking an open node folds it again (children
+// that another open node still holds stay).
+(function() {
+  var D = window.HOME_WEB, THEMES = D.themes;
+  var stage = document.getElementById('stage'), world = document.getElementById('world'), svg = document.getElementById('edges');
+  var reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  // ---- What each node is, and what it opens to ----
+  var items = {};
+  D.papers.forEach(function(p) { p.kind = 'paper'; items[p.id] = p; });
+  D.posts.forEach(function(p) { p.kind = 'post'; items[p.id] = p; });
+  function itemsOf(theme) {
+    return Object.keys(items).map(function(k) { return items[k]; })
+      .filter(function(it) { return it.themes.indexOf(theme) >= 0; })
+      .sort(function(a, b) { return (b.year || 0) - (a.year || 0) || (a.kind === 'paper' ? -1 : 1); });
+  }
+  function count(theme, kind) { return itemsOf(theme).filter(function(it) { return it.kind === kind; }).length; }
+  function themesWith(kind) {
+    return Object.keys(THEMES).filter(function(t) { return count(t, kind) > 0; })
+      .sort(function(a, b) { return count(b, kind) - count(a, kind); });
+  }
+  var INSTITUTIONS = [
+    {logo: 'img/logos/eth.png', html: 'Consulting research scientist with <a href="http://rycolab.io">Ryan Cotterell</a> at ETH Zürich (remote from NYC).'},
+    {logo: 'img/logos/jhu.png', html: 'PhD with <a href="http://cs.jhu.edu/~jason">Jason Eisner</a> at Johns Hopkins. Built <a href="https://github.com/timvieira/dyna-pi"><code>dyna-pi</code></a>, a system that analyzes and improves dynamic programs.'},
+    {logo: 'img/logos/umass.png', html: 'Research programmer with <a href="http://www.cs.umass.edu/~mccallum/">Andrew McCallum</a> at UMass: Rexa (paper search) and <a href="http://factorie.cs.umass.edu/">Factorie</a> (probabilistic programming).'},
+    {logo: 'img/logos/uiuc.png', html: 'BS in computer science at UIUC. Research with <a href="https://www.cis.upenn.edu/~danroth/">Dan Roth</a> on textual entailment.'}
+  ];
+  var PHOTOS = [
+    {img: 'img/climb-kneepit.png', gif: 'img/double-kong.gif', href: 'https://www.instagram.com/tim.vieira/', title: 'Climbing'},
+    {img: 'img/rambo-v-cider.jpg', gif: 'img/derby-pwnd.gif', href: null, title: 'Roller derby (as Mr. Sprinkles)'},
+    {img: 'img/skate-and-break/TIM_bonertobs180.jpg', gif: 'img/table-bail.gif', href: 'http://www.youtube.com/watch?v=BFVBQBDtxUw', title: 'Snakeboarding'},
+    {img: 'img/fifth-avenue.jpg', gif: 'img/lowrider1.gif', href: 'http://www.youtube.com/watch?v=iIXSJnfQK68', title: "My bouncing '84 Fifth Ave."},
+    {img: 'img/rimz0rz.jpg', gif: 'img/spinnerz.gif', href: 'http://www.youtube.com/watch?v=HDZezucXcZg', title: 'The Big Bad Baby Blue Buick'}
+  ];
+  var SECTIONS = [
+    {id: 'research', title: 'Research', sum: D.papers.length + ' papers on ' +
+       themesWith('paper').slice(0, 4).map(function(t) { return THEMES[t].label.toLowerCase(); }).join(', ') + ', and more',
+     dir: [1, -0.35]},
+    {id: 'writing', title: 'Writing', sum: '<em>Graduate Descent</em>, a blog: ' + D.posts.length + ' tutorial-style posts', dir: [1, 0.75]},
+    {id: 'path', title: 'Path', sum: 'ETH Zürich · Johns Hopkins · UMass · UIUC', dir: [-1, 0.75]},
+    {id: 'fun', title: 'Fun', sum: 'Climbing, walking on my hands, roller derby, lowriders, and family', dir: [-1, -0.35]}
+  ];
+
+  // Each click adds a handful of nodes: past LIMIT, the rest wait behind a "more" node.
+  var LIMIT = 6;
+  function childrenOf(n) {
+    var all = allChildrenOf(n);
+    if (n.type === 'hub' || n.showAll || all.length <= LIMIT + 1) return all;
+    return all.slice(0, LIMIT).concat(['more:' + n.id]);
+  }
+  function allChildrenOf(n) {
+    switch (n.type) {
+      case 'hub': return SECTIONS.map(function(s) { return 'sec:' + s.id; });
+      case 'section':
+        if (n.key === 'research') return themesWith('paper').map(function(t) { return 'theme:' + t; });
+        if (n.key === 'writing') return themesWith('post').map(function(t) { return 'theme:' + t; });
+        if (n.key === 'path') return INSTITUTIONS.map(function(_, i) { return 'inst:' + i; });
+        if (n.key === 'fun') return PHOTOS.map(function(_, i) { return 'photo:' + i; });
+        return [];
+      case 'theme': return itemsOf(n.key).map(function(it) { return 'item:' + it.id; });
+      default: return [];
+    }
+  }
+
+  // ---- Making the boxes ----
+  function esc(s) { return String(s).replace(/[&<>"]/g, function(c) { return {'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c]; }); }
+  function makeEl(id) {
+    var el = document.createElement('div'), kind = id.split(':')[0], key = id.slice(kind.length + 1), n = {id: id, type: kind, key: key};
+    el.className = 'node ' + kind;
+    if (kind === 'hub') {
+      el.className = 'node hub';
+      el.appendChild(document.getElementById('hub-tpl').content.cloneNode(true));
+      var b = document.createElement('button');
+      b.className = 'about-toggle'; b.type = 'button'; b.textContent = 'About me';
+      el.querySelector('.links').after(b);
+      b.addEventListener('click', function(e) {
+        e.stopPropagation();
+        el.classList.toggle('open');
+        b.textContent = el.classList.contains('open') ? 'Less' : 'About me';
+        resized(n);
+      });
+    } else if (kind === 'sec') {
+      var s = SECTIONS.filter(function(x) { return x.id === key; })[0];
+      n.type = 'section'; n.sec = s;
+      el.className = 'node section';
+      el.innerHTML = '<span class="more"></span><h2>' + s.title + '</h2><div class="sum">' + s.sum + '</div>' +
+        (key === 'fun' ? '<div class="thumbs">' + PHOTOS.map(function(p) { return '<img src="' + p.img + '" alt="">'; }).join('') + '</div>' : '');
+    } else if (kind === 'theme') {
+      var T = THEMES[key];
+      el.innerHTML = '<span class="dot" style="background:' + T.color + '"></span>' + esc(T.label) +
+        '<span class="n">' + itemsOf(key).length + '</span><span class="more"></span>';
+      n.color = T.color;
+    } else if (kind === 'item') {
+      var it = items[key], c = THEMES[it.themes[0]] ? THEMES[it.themes[0]].color : '#ccc';
+      el.className = 'node item ' + it.kind;
+      el.style.borderLeftColor = c;
+      n.color = c;
+      var kindLine = it.kind === 'paper' ? (it.venue || 'Paper') : 'Blog post · ' + it.year;
+      var detail = it.kind === 'paper'
+        ? '<div class="authors">' + esc(it.authors.join(', ')) + '</div>' + (it.note ? '<div class="award">' + esc(it.note) + '</div>' : '') +
+          '<a href="' + esc(it.url) + '">paper</a>' + it.links.filter(function(l) { return l.url !== it.url; })
+            .map(function(l) { return '<a href="' + esc(l.url) + '">' + esc(l.label) + '</a>'; }).join('')
+        : '<a href="' + esc(it.url) + '">read the post</a>';
+      el.innerHTML = '<div class="kind">' + esc(kindLine) + '</div><div class="title">' + esc(it.title) + '</div><div class="detail">' + detail + '</div>';
+    } else if (kind === 'more') {
+      var parent = nodes[key], rest = allChildrenOf(parent).length - LIMIT;
+      el.innerHTML = '+ ' + rest + ' more' + (parent.type === 'section' ? ' topics' : '');
+      n.parentId = key;
+    } else if (kind === 'inst') {
+      var I = INSTITUTIONS[+key];
+      el.innerHTML = '<img src="' + I.logo + '" alt="">' + I.html;
+      el.style.cursor = 'default';
+    } else if (kind === 'photo') {
+      var P = PHOTOS[+key];
+      el.innerHTML = (P.href ? '<a href="' + P.href + '" title="' + esc(P.title) + '">' : '') + '<img src="' + P.img + '" alt="' + esc(P.title) + '">' + (P.href ? '</a>' : '');
+      var img = el.querySelector('img');
+      el.addEventListener('mouseenter', function() { img.src = P.gif; });
+      el.addEventListener('mouseleave', function() { img.src = P.img; });
+      new Image().src = P.gif;
+    }
+    n.el = el;
+    return n;
+  }
+
+  // ---- The web: nodes, edges, and the forces that place them ----
+  var nodes = {}, edges = {}, sim, paths = {};
+  function nodeList() { return Object.keys(nodes).map(function(k) { return nodes[k]; }); }
+  function edgeList() { return Object.keys(edges).map(function(k) { return edges[k]; }); }
+  function measure(n) { n.w = n.el.offsetWidth; n.h = n.el.offsetHeight; }
+
+  function addNode(id, from) {
+    if (nodes[id]) { nodes[id].el.classList.remove('leaving'); delete nodes[id].leaving; return nodes[id]; }
+    var n = makeEl(id);
+    n.el.classList.add('entering');
+    world.appendChild(n.el);
+    measure(n);
+    // Start at the parent; the layout fans it out (see fan()).
+    n.x = from.x + (hash(id) - 0.5) * 10; n.y = from.y + (hash(id + '.') - 0.5) * 10;
+    nodes[id] = n;
+    n.el.addEventListener('click', function(e) {
+      if (moved || e.target.closest('a, button')) return;
+      toggle(n);
+    });
+    n.el.addEventListener('mouseenter', function() { light(n.id); });
+    n.el.addEventListener('mouseleave', function() { light(null); });
+    requestAnimationFrame(function() { requestAnimationFrame(function() { n.el.classList.remove('entering'); }); });
+    return n;
+  }
+  function addEdge(a, b, cross) {
+    var k = a.id + '>' + b.id;
+    if (!edges[k]) {
+      edges[k] = {id: k, source: a, target: b, cross: !!cross};
+      var p = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+      if (cross) p.setAttribute('class', 'cross');
+      if (b.color) p.style.stroke = b.type === 'item' ? (a.color || b.color) : b.color;
+      svg.appendChild(p);
+      paths[k] = p;
+    }
+  }
+  function removeEdge(k) { if (paths[k]) paths[k].remove(); delete paths[k]; delete edges[k]; }
+
+  function hash(s) { var h = 2166136261; for (var i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return ((h >>> 0) % 1000) / 1000; }
+
+  // Boxes keep clear of each other as rectangles (d3's own collision is for circles).
+  function rectCollide(pad) {
+    var list;
+    function force(alpha) {
+      for (var i = 0; i < list.length; i++) for (var j = i + 1; j < list.length; j++) {
+        var a = list[i], b = list[j];
+        if (a.leaving || b.leaving) continue;
+        var dx = b.x - a.x, dy = b.y - a.y;
+        var ox = (a.w + b.w) / 2 + pad - Math.abs(dx), oy = (a.h + b.h) / 2 + pad - Math.abs(dy);
+        if (ox <= 0 || oy <= 0) continue;
+        var wa = a.fx != null ? 0 : 1, wb = b.fx != null ? 0 : 1, s = wa + wb;
+        if (!s) continue;
+        if (ox < oy) { var sx = dx >= 0 ? 1 : -1; a.x -= sx * ox * wa / s; b.x += sx * ox * wb / s; }
+        else { var sy = dy >= 0 ? 1 : -1; a.y -= sy * oy * wa / s; b.y += sy * oy * wb / s; }
+      }
+    }
+    force.initialize = function(ns) { list = ns; };
+    return force;
+  }
+  function radius(n) { return Math.hypot(n.w, n.h) / 2; }
+
+  // Children fan out from their parent, away from where the parent itself came from (the hub, for a
+  // section), over an arc that widens with their number. Each child gets a home there that it is
+  // loosely held to, so the web keeps its shape as it grows.
+  function fan(n, kids) {
+    var up = edgeList().filter(function(e) { return e.target === n && !e.cross; })[0];
+    var src = up ? up.source : {x: n.x - 1, y: n.y};
+    var base = Math.atan2(n.y - src.y, n.x - src.x);
+    var m = kids.length, spread = Math.min(Math.PI * 1.15, 0.42 * m);
+    var R = radius(n) + 50 + kids.reduce(function(r, c) { return Math.max(r, radius(c)); }, 0);
+    kids.forEach(function(c, i) {
+      var a = base + (m > 1 ? (i / (m - 1) - 0.5) * spread : 0), r = R * (1 + 0.25 * (i % 2));
+      c.hx = n.x + Math.cos(a) * r; c.hy = n.y + Math.sin(a) * r;
+      if (!c.placed) { c.x = n.x + Math.cos(a) * 20; c.y = n.y + Math.sin(a) * 20; c.placed = true; }
+    });
+  }
+
+  sim = d3.forceSimulation()
+    .velocityDecay(0.45)
+    .alphaDecay(0.035)
+    .force('link', d3.forceLink().id(function(d) { return d.id; })
+      .distance(function(e) { return (radius(e.source) + radius(e.target)) * 0.75 + 36; })
+      .strength(function(e) { return e.cross ? 0.02 : e.source.type === 'hub' ? 0.6 : 0.25; }))
+    .force('charge', d3.forceManyBody().strength(function(n) { return n.leaving ? 0 : -160; }).distanceMax(500))
+    .force('collide', rectCollide(18))
+    .force('homeX', d3.forceX(function(n) { return n.hx != null ? n.hx : n.x; }).strength(function(n) { return n.hx != null ? 0.12 : 0; }))
+    .force('homeY', d3.forceY(function(n) { return n.hy != null ? n.hy : n.y; }).strength(function(n) { return n.hx != null ? 0.12 : 0; }))
+    .on('tick', draw);
+
+  function restart(alpha) {
+    sim.nodes(nodeList());
+    sim.force('link').links(edgeList());
+    sim.force('collide').initialize(nodeList());
+    sim.force('homeX').initialize(nodeList()); sim.force('homeY').initialize(nodeList());
+    sim.alpha(alpha).restart();
+  }
+
+  // A child's box sits where its centre is; edges run between the nearest points of two boxes' edges.
+  function edgePoint(n, tx, ty) {
+    var dx = tx - n.x, dy = ty - n.y;
+    var t = Math.min(n.w / 2 / (Math.abs(dx) || 1e-9), n.h / 2 / (Math.abs(dy) || 1e-9), 1);
+    return [n.x + dx * t, n.y + dy * t];
+  }
+  function draw() {
+    nodeList().forEach(function(n) {
+      n.el.style.transform = 'translate(' + (n.x - n.w / 2).toFixed(1) + 'px,' + (n.y - n.h / 2).toFixed(1) + 'px)';
+    });
+    edgeList().forEach(function(e) {
+      var a = e.source, b = e.target, p = edgePoint(a, b.x, b.y), q = edgePoint(b, a.x, a.y);
+      var dx = q[0] - p[0], dy = q[1] - p[1], L = Math.hypot(dx, dy) || 1, bend = (hash(e.id) - 0.5) * Math.min(50, L * 0.3);
+      var mx = (p[0] + q[0]) / 2 - dy / L * bend, my = (p[1] + q[1]) / 2 + dx / L * bend;
+      paths[e.id].setAttribute('d', 'M' + p[0].toFixed(1) + ',' + p[1].toFixed(1) + 'Q' + mx.toFixed(1) + ',' + my.toFixed(1) + ' ' + q[0].toFixed(1) + ',' + q[1].toFixed(1));
+      paths[e.id].classList.toggle('out', !!(a.leaving || b.leaving));
+    });
+    follow();
+  }
+
+  // ---- Opening and folding ----
+  function open(n, again) {
+    // One topic open at a time, and one paper or post: the screen stays a picture, not a pile.
+    if (!again && (n.type === 'theme' || n.type === 'item'))
+      nodeList().forEach(function(o) { if (o !== n && o.type === n.type && o.open) close(o, true); });
+    n.open = true;
+    n.el.classList.add('open');
+    if (n.type === 'item') { resized(n); return; }
+    var kids = childrenOf(n).map(function(id) { var c = addNode(id, n); addEdge(n, c); return c; });
+    fan(n, kids);
+    // A paper or post also joins every other topic of its own that is on screen (a fainter edge):
+    // that is where the web closes up.
+    if (n.type === 'theme') kids.forEach(function(c) {
+      if (c.type !== 'item') return;
+      items[c.key].themes.forEach(function(t) { var o = nodes['theme:' + t]; if (o && o !== n && !o.leaving) addEdge(o, c, true); });
+    });
+    focusOn([n].concat(kids));
+    restart(0.8);
+  }
+  // Fold: drop this node's edges to its children; a child that nothing open still holds folds too
+  // and fades out.
+  function close(n, quiet) {
+    n.open = false; n.showAll = false;
+    n.el.classList.remove('open');
+    if (n.type === 'item') { if (!quiet) resized(n); else measure(n); return; }
+    Object.keys(edges).forEach(function(k) { if (edges[k].source === n && !edges[k].cross) removeEdge(k); });
+    sweep();
+    if (!quiet) { focusOn([n]); restart(0.5); }
+  }
+  function sweep() {
+    var held = true;
+    while (held) {
+      held = false;
+      nodeList().forEach(function(c) {
+        if (c.type === 'hub' || c.type === 'section' || c.leaving) return;
+        var parents = edgeList().filter(function(e) { return e.target === c && !e.cross && e.source.open && !e.source.leaving; });
+        if (!parents.length) {
+          held = true;
+          c.leaving = true; c.open = false;
+          c.el.classList.add('leaving');
+          Object.keys(edges).forEach(function(k) { if (edges[k].source === c || edges[k].target === c) removeEdge(k); });
+          setTimeout(function() { if (c.leaving) { c.el.remove(); delete nodes[c.id]; restart(0.1); } }, 420);
+        }
+      });
+    }
+  }
+  function toggle(n) {
+    if (n.type === 'hub' || n.type === 'inst' || n.type === 'photo') return;
+    if (n.type === 'more') {   // show the rest of its parent's children
+      var parent = nodes[n.parentId];
+      parent.showAll = true;
+      removeNodeNow(n);
+      open(parent, true);
+      return;
+    }
+    n.open ? close(n) : open(n);
+  }
+  function removeNodeNow(n) {
+    Object.keys(edges).forEach(function(k) { if (edges[k].source === n || edges[k].target === n) removeEdge(k); });
+    n.el.remove(); delete nodes[n.id];
+  }
+  function resized(n) { measure(n); focusOn([n]); restart(0.3); }
+
+  function light(id) {
+    Object.keys(paths).forEach(function(k) { var e = edges[k]; paths[k].classList.toggle('lit', !!id && (e.source.id === id || e.target.id === id)); });
+  }
+
+  // ---- The camera: follows what was just opened, until the visitor moves it ----
+  var cam = {x: 0, y: 0, k: 1}, goal = null, followUntil = 0, moved = false;
+  function applyCam() { world.style.transform = 'translate(' + cam.x.toFixed(1) + 'px,' + cam.y.toFixed(1) + 'px) scale(' + cam.k.toFixed(4) + ')'; }
+  function focusOn(list) { goal = list; followUntil = performance.now() + 1600; if (!sim || sim.alpha() < sim.alphaMin()) follow(); }
+  function frameFor(list) {
+    var x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+    list.forEach(function(n) { if (!n.leaving) { x0 = Math.min(x0, n.x - n.w / 2); x1 = Math.max(x1, n.x + n.w / 2); y0 = Math.min(y0, n.y - n.h / 2); y1 = Math.max(y1, n.y + n.h / 2); } });
+    var W = window.innerWidth, H = window.innerHeight - 40;
+    var k = Math.max(0.42, Math.min(1, (W - 120) / (x1 - x0), (H - 120) / (y1 - y0)));
+    return {k: k, x: W / 2 - (x0 + x1) / 2 * k, y: H / 2 - (y0 + y1) / 2 * k};
+  }
+  function follow() {
+    if (!goal || performance.now() > followUntil) return;
+    var f = frameFor(goal), t = reduce ? 1 : 0.09;
+    cam.k += (f.k - cam.k) * t; cam.x += (f.x - cam.x) * t; cam.y += (f.y - cam.y) * t;
+    applyCam();
+    if (sim.alpha() < sim.alphaMin()) requestAnimationFrame(follow);
+  }
+  // A follow that keeps going after the layout has come to rest.
+  (function tickCam() { if (goal && performance.now() <= followUntil && sim.alpha() < sim.alphaMin()) follow(); requestAnimationFrame(tickCam); })();
+
+  // Drag to pan; scroll (two fingers) to pan; pinch or ctrl-scroll to zoom about the pointer.
+  var drag = null;
+  stage.addEventListener('pointerdown', function(e) {
+    moved = false;
+    if (e.button !== 0) return;
+    drag = {x: e.clientX, y: e.clientY, cx: cam.x, cy: cam.y, id: e.pointerId};
+  });
+  window.addEventListener('pointermove', function(e) {
+    if (!drag) return;
+    var dx = e.clientX - drag.x, dy = e.clientY - drag.y;
+    if (!moved && Math.hypot(dx, dy) < 4) return;
+    if (!moved) { moved = true; stage.classList.add('dragging'); goal = null; }
+    cam.x = drag.cx + dx; cam.y = drag.cy + dy; applyCam();
+  });
+  window.addEventListener('pointerup', function() { drag = null; stage.classList.remove('dragging'); setTimeout(function() { moved = false; }, 0); });
+  stage.addEventListener('wheel', function(e) {
+    e.preventDefault();
+    goal = null;
+    if (e.ctrlKey) {
+      var k = Math.max(0.3, Math.min(1.6, cam.k * Math.exp(-e.deltaY * 0.01)));
+      cam.x = e.clientX - (e.clientX - cam.x) * k / cam.k; cam.y = e.clientY - (e.clientY - cam.y) * k / cam.k; cam.k = k;
+    } else { cam.x -= e.deltaX; cam.y -= e.deltaY; }
+    applyCam();
+  }, {passive: false});
+
+  // ---- Home: the portrait ----
+  var hub;
+  function home() {
+    nodeList().forEach(function(n) { if (n.type === 'section' && n.open) { n.open = false; n.el.classList.remove('open'); Object.keys(edges).forEach(function(k) { if (edges[k].source === n) removeEdge(k); }); } });
+    sweep();
+    focusOn(nodeList().filter(function(n) { return n.type === 'hub' || n.type === 'section'; }));
+    restart(0.5);
+  }
+  document.getElementById('home').addEventListener('click', home);
+  window.addEventListener('keydown', function(e) { if (e.key === 'Escape') home(); });
+
+  function start() {
+    hub = addNode('hub', {x: 0, y: 0});
+    hub.x = 0; hub.y = 0; hub.fx = 0; hub.fy = 0;
+    hub.el.classList.remove('entering');
+    SECTIONS.forEach(function(s) {
+      var c = addNode('sec:' + s.id, {x: 0, y: 0});
+      c.x = s.dir[0] * 420; c.y = s.dir[1] * 220; c.hx = c.x; c.hy = c.y; c.placed = true;
+      addEdge(hub, c);
+    });
+    var first = frameFor(nodeList().map(function(n) { return {x: n.x, y: n.y, w: n.w, h: n.h}; }));
+    cam = {x: first.x, y: first.y, k: first.k}; applyCam();
+    focusOn(nodeList());
+    restart(1);
+  }
+  window.addEventListener('resize', function() { focusOn(goal || nodeList()); });
+  if (document.readyState === 'complete') start(); else window.addEventListener('load', start);
+})();
