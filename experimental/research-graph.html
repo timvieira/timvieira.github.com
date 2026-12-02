@@ -1451,7 +1451,7 @@ function drawFlat(s, X, Y) {
   var B = semBox, dims = sem.dims, R = 2.2;   // the grid fades out by 2.2 units from the origin
   d3.select('#sem-fade').attr('cx', B.cx).attr('cy', B.cy).attr('r', R * s);
   d3.select('#sem-mask rect').attr('x', B.cx - R * s).attr('y', B.cy - R * s).attr('width', 2 * R * s).attr('height', 2 * R * s);
-  var grid = semUnder.append('g').attr('mask', 'url(#sem-mask)').attr('stroke', '#2c2520').attr('stroke-opacity', 0.07);
+  var grid = semUnder.append('g').attr('mask', 'url(#sem-mask)').attr('stroke', '#2c2520').attr('stroke-opacity', 0.1);
   for (var k = -R; k <= R + 1e-9; k += 1 / 8) {
     grid.append('line').attr('x1', X(k)).attr('x2', X(k)).attr('y1', Y(-R)).attr('y2', Y(R));
     if (semDims === 2) grid.append('line').attr('y1', Y(k)).attr('y2', Y(k)).attr('x1', X(-R)).attr('x2', X(R));
@@ -1519,7 +1519,7 @@ function buildPlot3() {
   // The floor: faint cells of 1/8 in a plane under the cloud, fading out by 2.4 units, so no edge comes into view.
   var bg = new THREE.Color(BG), ink = new THREE.Color(INK), c = new THREE.Color(), pos = [], col = [];
   var R = 2.4, step = 1 / 8, seg = 1 / 16;
-  var shade = function(x, z) { var t = Math.max(0, 1 - Math.hypot(x, z) / R); c.copy(bg).lerp(ink, 0.13 * t); return [c.r, c.g, c.b]; };
+  var shade = function(x, z) { var t = Math.max(0, 1 - Math.hypot(x, z) / R); c.copy(bg).lerp(ink, 0.2 * t); return [c.r, c.g, c.b]; };
   for (var k = -R; k <= R + 1e-9; k += step) for (var u = -R; u < R - 1e-9; u += seg) {
     [[k, u, k, u + seg], [u, k, u + seg, k]].forEach(function(q) {
       pos.push(q[0], 0, q[1], q[2], 0, q[3]);
@@ -1544,9 +1544,20 @@ function buildPlot3() {
     scene.add(line);
     return line;
   });
+  // An arrowhead (a small cone) at each axis's positive end, as in the dpp-lm-demo, coloured with its
+  // axis (see loop3).
+  var heads = [[1, 0, 0], [0, 1, 0], [0, 0, 1]].map(function(d) {
+    var dir = new THREE.Vector3(d[0], d[1], d[2]);
+    var head = new THREE.Mesh(new THREE.ConeGeometry(0.018, 0.06, 14), new THREE.MeshBasicMaterial({color: INK, depthWrite: false}));
+    head.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir);
+    head.position.copy(dir).multiplyScalar(1.05 + 0.03);   // the cone's base at the axis's end
+    head.renderOrder = -1;
+    scene.add(head);
+    return head;
+  });
   svg.node().addEventListener('dblclick', function(e) { if (is3D()) { e.stopPropagation(); controls.reset(); plot3.pan = [0, 0]; frame3(); } }, true);
   plot3 = {THREE: THREE, canvas: canvas, renderer: renderer, scene: scene, camera: camera, controls: controls,
-           axes: axes, floor: floor, P: null, T: null, raf: 0, morph: null, turn: 0, order: '', pan: [0, 0], k: 1};
+           axes: axes, heads: heads, floor: floor, P: null, T: null, raf: 0, morph: null, turn: 0, order: '', pan: [0, 0], k: 1};
 }
 
 function enter3D(animate) {
@@ -1689,7 +1700,7 @@ function draw3Labels() {
 function position3Labels() {
   var o = project3([0, 0, 0]);
   modeLabels.selectAll('text.axis3-label').each(function(d, k) {
-    var e3 = [0, 0, 0]; e3[k] = 1.05;
+    var e3 = [0, 0, 0]; e3[k] = 1.12;   // just past the arrowhead
     var q = project3(e3), dx = q[0] - o[0], dy = q[1] - o[1], L = Math.hypot(dx, dy);
     var w = this._w || (this._w = this.getComputedTextLength());
     // Unit direction on screen; an axis pointing (almost) at the viewer blends toward "up".
@@ -1717,6 +1728,9 @@ function loop3() {
     P3.turn -= step;
   }
   P3.controls.update();
+  // Bring the camera's matrices up to date now: three.js would only do it inside render(), so the
+  // SVG nodes and labels, projected below, would trail the drawn axes and floor by a frame.
+  P3.camera.updateMatrixWorld();
   // Ease the points toward their targets (a slider move or a new axis glides instead of jumping).
   P3.P.forEach(function(p, i) { for (var k = 0; k < 3; k++) p[k] += (P3.T[i][k] - p[k]) * 0.18; });
   var scr = P3.P.map(project3);
@@ -1763,6 +1777,7 @@ function loop3() {
       colr.setXYZ(i, c.r, c.g, c.b);
     }
     colr.needsUpdate = true;
+    P3.heads[k].material.color.copy(bg).lerp(dc, 0.8);
   });
   position3Labels();
   P3.renderer.render(P3.scene, P3.camera);
