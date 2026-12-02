@@ -10,7 +10,7 @@ editing locally.
 To regenerate by hand instead:
 
 ```
-python build.py                                  # -> cv/cv.bib, generated_index.html
+python build.py                                  # -> cv/cv.bib, cv/blog-count.tex, generated_index.html
 cp generated_index.html index.html               # promote regenerated publications list
 cd experimental && python build_graph_data.py    # -> experimental/research-graph.html
 BLOG_CONTENT=<blog repo>/content python precompute_embeddings.py   # -> semantic embeddings
