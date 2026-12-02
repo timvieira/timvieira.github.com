@@ -355,9 +355,21 @@ distances are drawn true. The origin is the **average item**: the coordinates
 are centered, and the sliders, the projections and classical MDS are all linear
 or centered, so the mean stays at 0 on every dimension. A coordinate on a
 ticked axis therefore reads "more (or less) like that theme's items than the
-average item", on a linear scale. In 1D and 2D the unit is the largest
-coordinate shown; in 3D the farthest item is at distance 1. On desktop the plot
-box stops short of the slider panel's default place at the right.
+average item", on a linear scale.
+
+The scale is fixed by the layout **at default slider settings** (every slider at
+1) for the current model, dimensions and ticked axes, and cached, so moving a
+slider (or Reset) never re-zooms the plot or resizes its axes: shrinking a topic
+visibly pulls its items in. It changes only with the model, the dimensions, the
+ticked axes or the window size. The unit is the 95th-percentile distance from
+the origin at default sliders, and the plot is as large as possible: that
+sphere overfills the plot box by up to 25%, while 98% of the items (all of them
+on a phone) stay in the window at any 3D turn; the window is usually the limit
+(`plotScale`). The plot box spans the window below the mode switcher (top
+105 px) and above the legend (bottom 60 px), and on desktop stops short of the
+slider panel's default place at the right. On a 1920×932 window the 3D cloud
+spans about 765×669 px. The 3D axes run from −1.05 to 1.05 units, and their
+labels are kept inside the plot box.
 
 MDS here is computed exactly: the Gram matrix of the (centered) rows is
 diagonalized by cyclic Jacobi rotations (`eigSym`), which gives every

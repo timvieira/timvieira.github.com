@@ -1363,13 +1363,44 @@ function updateSemBox() {
   var phone = window.matchMedia('(max-width:800px)').matches;
   semBox.left = phone ? 40 : 80;
   semBox.right = phone ? W - 40 : W - 380;
-  semBox.top = 120;
+  semBox.top = 105;
   semBox.bottom = H - 60;
   semBox.cx = (semBox.left + semBox.right) / 2;
   semBox.cy = (semBox.top + semBox.bottom) / 2;
 }
 updateSemBox();
 function maxAbs(col) { var m = 0; col.forEach(function(v) { m = Math.max(m, Math.abs(v)); }); return m || 1; }
+
+// The plot's scale comes from the layout with every slider at 1, for the current model, dimensions
+// and ticked axes (cached), so moving a slider never re-zooms the plot or resizes its axes: shrinking
+// a topic visibly pulls its items in. Returns the 95th- and 98th-percentile and largest distances of
+// an item from the origin (the average item), over the shown dimensions.
+var semScaleCache = {};
+function neutralScale() {
+  var key = currentEmbedModel + '|' + semDims + '|' + shownAxes().join(',');
+  if (semScaleCache[key]) return semScaleCache[key];
+  var saved = {}, savedPrev = prevCoords2D;
+  Object.keys(sliderWeights).forEach(function(n) { saved[n] = sliderWeights[n]; sliderWeights[n] = 1; });
+  var C = semanticColumns().cols;
+  Object.keys(saved).forEach(function(n) { sliderWeights[n] = saved[n]; });
+  prevCoords2D = savedPrev;
+  var radii = C[0].map(function(_, i) { return Math.hypot.apply(null, C.map(function(c) { return c[i]; })); })
+    .sort(function(a, b) { return a - b; });
+  var n = radii.length;
+  return (semScaleCache[key] = {p95: radii[Math.floor(0.95 * (n - 1))] || 1, p98: radii[Math.floor(0.98 * (n - 1))] || 1, max: radii[n - 1] || 1});
+}
+
+// Pixels per unit for the plot (unit: the 95th-percentile distance at default sliders, see
+// neutralScale): as large as possible, so that sphere overfills the plot box by up to 25%, while
+// 98% of the items (at default sliders) stay in the window at any 3D turn. The window, not the box,
+// is usually the limit; on a large screen the farthest one or two items may reach past its edge at
+// some angles. On a phone, where the narrow width is the limit, every item stays in.
+function plotScale(sc) {
+  var phone = window.matchMedia('(max-width:800px)').matches;
+  var B = semBox, rmax = (phone ? sc.max : sc.p98) / sc.p95, over = 0.8;
+  return Math.min((B.right - B.left) / (2 * over), (B.bottom - B.top) / (2 * over),
+                  B.cx / rmax, (W - B.cx) / rmax, B.cy / rmax, (H - B.cy) / rmax);
+}
 
 function updateSemanticLayout() {
   sem = semanticColumns();
@@ -1388,9 +1419,9 @@ function renderSemantic(animate) {
   var C = sem.cols, B = semBox, oneD = semDims === 1;
   // One scale for every dimension, so distances are drawn true. Units: the largest coordinate
   // shown is 1 (as in 3D, where the farthest item is at 1); s is pixels per unit.
-  var U = oneD ? maxAbs(C[0]) : Math.max(maxAbs(C[0]), maxAbs(C[1]));
-  var s = oneD ? (B.right - B.cx) / (maxAbs(C[0]) / U)
-               : Math.min((B.right - B.cx) / (maxAbs(C[0]) / U), (B.bottom - B.cy) / (maxAbs(C[1]) / U));
+  // Units and scale as in 3D (plotScale): fixed by the default slider settings, so the sliders
+  // never change them.
+  var sc = neutralScale(), U = sc.p95, s = plotScale(sc);
   var X = function(v) { return B.cx + s * v; }, Y = function(v) { return B.cy - s * v; };
   C = C.map(function(col) { return col.map(function(v) { return v / U; }); });
   simulation
@@ -1502,10 +1533,10 @@ function buildPlot3() {
   floor.renderOrder = -2;
   floor.position.y = -1.1;   // under the cloud, not through it (lowered to the lowest item in enter3D)
   scene.add(floor);
-  // The axes through the origin, from -1.15 to 1.15, one line per dimension, coloured per vertex.
+  // The axes through the origin, from -1.05 to 1.05, one line per dimension, coloured per vertex.
   var axes = [[1, 0, 0], [0, 1, 0], [0, 0, 1]].map(function(d) {
     var pts = [];
-    for (var t = -1.15; t <= 1.1501; t += 0.05) pts.push(new THREE.Vector3(d[0] * t, d[1] * t, d[2] * t));
+    for (var t = -1.05; t <= 1.0501; t += 0.05) pts.push(new THREE.Vector3(d[0] * t, d[1] * t, d[2] * t));
     var geo = new THREE.BufferGeometry().setFromPoints(pts);
     geo.setAttribute('color', new THREE.BufferAttribute(new Float32Array(pts.length * 3), 3));
     var line = new THREE.Line(geo, new THREE.LineBasicMaterial({vertexColors: true, depthWrite: false}));
@@ -1538,16 +1569,12 @@ function enter3D(animate) {
   P3.canvas.style.display = 'block';
   P3.canvas.style.left = '0px'; P3.canvas.style.top = '0px';
   P3.renderer.setSize(W, H);
-  // One scale: 95% of the items lie within distance 1 of the origin (the farthest few, about 16%
-  // farther out, reach into the margins), so a single outlier does not shrink the whole cloud.
-  var radii = allNodes.map(function(d, i) { return Math.hypot(C[0][i], C[1][i], C[2][i]); }).sort(function(a, b) { return a - b; });
-  var M = radii[Math.floor(0.95 * (radii.length - 1))] || 1;
-  // Pixels per unit: the unit ball (where 95% of the items are, see below) slightly overfills the
-  // plot box, so the cloud feels large; the farthest item (radius rmax) still stays in the window
-  // at any turn.
-  var rmax = radii[radii.length - 1] / M;
-  var k = Math.min((B.right - B.left) / (2 * 0.92), (B.bottom - B.top) / (2 * 0.92),
-                   B.cx / rmax, (W - B.cx) / rmax, B.cy / rmax, (H - B.cy) / rmax);
+  // One scale: at default slider settings 95% of the items lie within distance 1 of the origin (the
+  // farthest few, about 16% farther out, reach into the margins), so one outlier does not shrink the cloud.
+  // Measured at default slider settings (neutralScale), so the sliders never change the scale.
+  var sc = neutralScale(), M = sc.p95;
+  // Pixels per unit: see plotScale.
+  var k = plotScale(sc);
   P3.k = k;
   frame3();
   P3.T = allNodes.map(function(d, i) { return [C[0][i] / M, C[1][i] / M, C[2][i] / M]; });
@@ -1661,7 +1688,7 @@ function draw3Labels() {
 function position3Labels() {
   var o = project3([0, 0, 0]);
   modeLabels.selectAll('text.axis3-label').each(function(d, k) {
-    var e3 = [0, 0, 0]; e3[k] = 1.15;
+    var e3 = [0, 0, 0]; e3[k] = 1.05;
     var q = project3(e3), dx = q[0] - o[0], dy = q[1] - o[1], L = Math.hypot(dx, dy);
     var w = this._w || (this._w = this.getComputedTextLength());
     // Unit direction on screen; an axis pointing (almost) at the viewer blends toward "up".
@@ -1669,7 +1696,10 @@ function position3Labels() {
     ux = ux * f; uy = uy * f - (1 - f);
     var n = Math.hypot(ux, uy) || 1; ux /= n; uy /= n;
     var push = 8 + Math.abs(ux) * w / 2 + Math.abs(uy) * 6;
-    d3.select(this).attr('text-anchor', 'middle').attr('x', q[0] + ux * push).attr('y', q[1] + uy * push + 4);
+    // Kept inside the plot box, clear of the header and the mode switcher.
+    var B = semBox, hw = w / 2 + 4;
+    var lx = Math.max(B.left + hw, Math.min(B.right - hw, q[0] + ux * push)), ly = Math.max(B.top + 12, Math.min(B.bottom - 4, q[1] + uy * push + 4));
+    d3.select(this).attr('text-anchor', 'middle').attr('x', lx).attr('y', ly);
   });
 }
 
