@@ -56,7 +56,7 @@ Each theme has a human-readable label and a fixed color:
 All nodes have a uniform radius of **3.5 px**: papers are circles, blog posts are
 squares with slightly rounded corners. The fill color is the node's **primary
 theme** (first entry in `themes`). Papers use `fill-opacity: 0.75`, blogs
-`0.65`. Award winners get a dashed gold ring (`#9a7b3c`) around the node. Under
+`0.65` (both 0.92 in dark mode, `baseFill`). Award winners get a dashed gold ring (`#9a7b3c`) around the node. Under
 each node is an invisible disc of radius 12 px, so small nodes are still easy to
 hover and tap, and a solid backing in the page colour, so grid lines never show
 through a node.
@@ -464,8 +464,9 @@ the page draws, so there is no flash of the other theme. Every colour is a CSS
 variable with a light and a dark value: the page's own tones (`--bg`, `--ink`,
 `--ink-light`, `--ink-faint`, `--link`, and `--ink-rgb`, `--paper-rgb`,
 `--link-rgb`, `--gold-rgb` for translucent tints) and the theme colours
-(`--t-<theme>`, generated from `THEMES`, mixed 35% toward white in dark mode so
-they read on the dark ground; theme chips with white text keep the original
+(`--t-<theme>`, generated from `THEMES`, in dark mode the same hue with saturation
+raised (×1.5 + 10%, at most 85%) and lightness 62%, so they read vividly on the
+dark ground; theme chips with white text keep the original
 colour). The plot's nodes, links, axes and text take their colours as CSS
 styles (SVG presentation attributes cannot read variables), so switching theme
 recolours them at once; the 3D view resolves the variables when it draws, and

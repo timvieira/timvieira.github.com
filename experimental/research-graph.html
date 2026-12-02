@@ -404,19 +404,25 @@ var THEMES={
   rl:{label:'Reinforcement Learning',color:'#a04870'},
 };
 
-// Theme colours become CSS variables (--t-<key>), lighter in dark mode so they read on the dark
+// Theme colours become CSS variables (--t-<key>), brighter in dark mode so they read on the dark
 // background; THEMES[k].color is the variable, THEMES[k].hex the original (for chips with white text).
 (function() {
-  function lighten(hex, t) {
-    var n = parseInt(hex.slice(1), 16), rgb = [n >> 16, (n >> 8) & 255, n & 255];
-    return 'rgb(' + rgb.map(function(c) { return Math.round(c + (255 - c) * t); }).join(',') + ')';
+  // Dark mode: keep the hue, raise the saturation and set a lightness that reads on dark.
+  function forDark(hex) {
+    var n = parseInt(hex.slice(1), 16), r = (n >> 16) / 255, g = ((n >> 8) & 255) / 255, b = (n & 255) / 255;
+    var mx = Math.max(r, g, b), mn = Math.min(r, g, b), l = (mx + mn) / 2, d = mx - mn, h = 0, sat = 0;
+    if (d) {
+      sat = d / (1 - Math.abs(2 * l - 1));
+      h = mx === r ? ((g - b) / d + 6) % 6 : mx === g ? (b - r) / d + 2 : (r - g) / d + 4;
+    }
+    return 'hsl(' + Math.round(h * 60) + ',' + Math.round(Math.min(0.85, sat * 1.5 + 0.1) * 100) + '%,62%)';
   }
   var light = [], dark = [];
   Object.keys(THEMES).forEach(function(k) {
     var hex = THEMES[k].color;
     THEMES[k].hex = hex;
     light.push('--t-' + k + ':' + hex);
-    dark.push('--t-' + k + ':' + lighten(hex, 0.35));
+    dark.push('--t-' + k + ':' + forDark(hex));
     THEMES[k].color = 'var(--t-' + k + ')';
   });
   var st = document.createElement('style');
@@ -579,7 +585,7 @@ var node=g.append('g').selectAll('g').data(allNodes).join('g').attr('cursor','po
 node.append('circle').attr('class','hit').attr('r',12).attr('fill','transparent').attr('stroke','none');
 // A solid backing in the page colour under each node, so grid lines never show through it.
 node.each(function(d){var el=d3.select(this),r=nodeR(d);if(d.kind==='paper')el.append('circle').attr('class','backing').attr('r',r+0.75).style('fill','var(--bg)');else el.append('rect').attr('class','backing').attr('x',-r-0.75).attr('y',-r-0.75).attr('width',2*r+1.5).attr('height',2*r+1.5).attr('rx',1.5).style('fill','var(--bg)');});
-node.each(function(d){var el=d3.select(this);if(d.kind==='paper'){el.append('circle').attr('class','shape').attr('r',nodeR(d)).style('fill',nodeColor(d)).attr('fill-opacity',0.75).style('stroke',nodeColor(d)).attr('stroke-opacity',0.3).attr('stroke-width',1);}else{var r=nodeR(d);el.append('rect').attr('class','shape').attr('x',-r).attr('y',-r).attr('width',r*2).attr('height',r*2).attr('rx',1).attr('ry',1).style('fill',nodeColor(d)).attr('fill-opacity',0.65).style('stroke',nodeColor(d)).attr('stroke-opacity',0.25).attr('stroke-width',0.8);}});
+node.each(function(d){var el=d3.select(this);if(d.kind==='paper'){el.append('circle').attr('class','shape').attr('r',nodeR(d)).style('fill',nodeColor(d)).attr('fill-opacity',baseFill(d)).style('stroke',nodeColor(d)).attr('stroke-opacity',0.3).attr('stroke-width',1);}else{var r=nodeR(d);el.append('rect').attr('class','shape').attr('x',-r).attr('y',-r).attr('width',r*2).attr('height',r*2).attr('rx',1).attr('ry',1).style('fill',nodeColor(d)).attr('fill-opacity',baseFill(d)).style('stroke',nodeColor(d)).attr('stroke-opacity',0.25).attr('stroke-width',0.8);}});
 node.filter(function(d){return d.award;}).append('circle').attr('class','shape').attr('r',function(d){return nodeR(d)+2.5;}).attr('fill','none').attr('stroke','#9a7b3c').attr('stroke-width',1).attr('stroke-dasharray','3,2').attr('stroke-opacity',0.6);
 
 // Tooltip + Detail Panel + Pinning
@@ -752,7 +758,8 @@ node.on('pointerdown.no-orbit',function(e){if(is3D())e.stopPropagation();});
 document.getElementById('detail-close').addEventListener('click',function(){unpinNode();});
 document.addEventListener('keydown',function(e){if(e.key==='Escape'){unpinNode();var hadFilter=activeFilter||activeKindFilter;activeFilter=null;activeKindFilter=null;if(hadFilter){document.querySelectorAll('.legend-item').forEach(function(el){el.classList.remove('dimmed');});document.querySelectorAll('.shape-filter').forEach(function(el){el.style.opacity='0.7';});resetHL();}}});
 
-function resetHL(){if(activeFilter||activeKindFilter)return;node.selectAll('.shape').transition().duration(600).attr('fill-opacity',function(d){return d.kind==='paper'?0.75:0.65;}).attr('stroke-opacity',function(d){return d.kind==='paper'?0.3:0.25;});node.selectAll('text').transition().duration(600).attr('fill-opacity',function(d,i,nodes){var fs=d3.select(nodes[i]).attr('font-size');return(fs==='8px'||fs==='7.5px')?0.55:0.9;});link.transition().duration(600).attr('stroke-opacity',function(d){return d.crossType?0.07+d.strength*0.015:0.05+d.strength*0.025;}).attr('stroke-width',function(d){return d.crossType?0.5+d.strength*0.25:0.35+d.strength*0.3;});}
+function baseFill(d){return isDark()?0.92:d.kind==='paper'?0.75:0.65;}
+function resetHL(){if(activeFilter||activeKindFilter)return;node.selectAll('.shape').transition().duration(600).attr('fill-opacity',baseFill).attr('stroke-opacity',function(d){return d.kind==='paper'?0.3:0.25;});node.selectAll('text').transition().duration(600).attr('fill-opacity',function(d,i,nodes){var fs=d3.select(nodes[i]).attr('font-size');return(fs==='8px'||fs==='7.5px')?0.55:0.9;});link.transition().duration(600).attr('stroke-opacity',function(d){return d.crossType?0.07+d.strength*0.015:0.05+d.strength*0.025;}).attr('stroke-width',function(d){return d.crossType?0.5+d.strength*0.25:0.35+d.strength*0.3;});}
 
 // Legend
 var legendEl=document.getElementById('legend');
@@ -1854,6 +1861,7 @@ function loop3() {
   function changed() {
     label();
     if (plot3) { plot3.bgNow = null; paintFloor(); }
+    resetHL();
   }
   btn.addEventListener('click', function() {
     var next = isDark() ? 'light' : 'dark';
