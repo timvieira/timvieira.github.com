@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Generate BibTeX and HTML publications list from papers.yaml."""
 
+import re
 import yaml
 from pathlib import Path
 
@@ -73,6 +74,15 @@ def latex_escape(s):
     return s
 
 
+def arxiv_identifier(links):
+    """The arXiv identifier (e.g. 2610.11399) from a paper's arXiv or main link, or None."""
+    for key in ("arXiv", "url"):
+        m = re.search(r"arxiv\.org/(?:abs|pdf)/(\d{4}\.\d{4,5})", links.get(key) or "")
+        if m:
+            return m.group(1)
+    return None
+
+
 def generate_bibtex_entry(paper):
     """Generate a single BibTeX entry from a paper dict."""
     pid = paper["id"]
@@ -108,6 +118,12 @@ def generate_bibtex_entry(paper):
     for key in ["volume", "pages", "doi", "issn", "isbn"]:
         if key in extra:
             lines.append(f"  {key} = {{{extra[key]}}},")
+
+    # A preprint has no venue to print, so give its arXiv identifier.
+    if ptype == "misc":
+        arxiv_id = arxiv_identifier(links)
+        if arxiv_id:
+            lines.append(f"  howpublished = {{arXiv:{arxiv_id}}},")
 
     if "note" in paper:
         # Strip emojis for BibTeX (they break pdflatex)
