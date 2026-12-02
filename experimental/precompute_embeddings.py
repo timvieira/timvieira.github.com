@@ -203,19 +203,6 @@ def get_paper_content(item, papers_by_id):
 # ---------------------------------------------------------------------------
 # Blog content extraction
 # ---------------------------------------------------------------------------
-# blog_posts.yaml titles that differ from the post's own title
-TITLE_ALIASES = {
-    "the restart acceleration trick":
-        "the restart acceleration trick: a cure for the heavy tail of wasted time",
-    "evaluating nabla f(x) is as fast as f(x)":
-        "evaluating \u2207f(x) is as fast as f(x)",
-    "gradient-based hyperparameter optimization":
-        "gradient-based hyperparameter optimization and the implicit function theorem",
-    "multiclass logistic regression and crfs are the same thing":
-        "multiclass logistic regression and conditional random fields are the same thing",
-}
-
-
 def read_frontmatter(md_file):
     """Return the post's metadata (the `key: value` lines before the first blank line)."""
     meta = {}
@@ -236,10 +223,6 @@ def build_blog_title_map():
         title = read_frontmatter(md_file).get("title")
         if title:
             title_to_file[title.lower()] = md_file
-
-    for alias, canonical in TITLE_ALIASES.items():
-        if canonical in title_to_file:
-            title_to_file[alias] = title_to_file[canonical]
 
     return title_to_file
 
