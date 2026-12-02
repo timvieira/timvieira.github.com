@@ -36,7 +36,7 @@
     // arc: the directions (degrees; 0 = right, 90 = down) the children fan out over.
     fun: {w: 210, arc: [-10, 120], wrap: '<div class="project"></div>', items: function() { return [].slice.call(document.querySelectorAll('#fun .project .thumbnail')); },
           hint: 'Photos'},
-    interests: {w: 330, arc: [150, 250], wrap: '<ul class="trajectory"></ul>', items: function() { return [].slice.call(document.querySelectorAll('#interests .trajectory li')); },
+    interests: {w: 330, arc: [250, 150], wrap: '<ul class="trajectory"></ul>', items: function() { return [].slice.call(document.querySelectorAll('#interests .trajectory li')); },
                 hint: null}   // its summary line is the hint
   };
   Object.keys(SPROUTS).forEach(function(pid) {
@@ -150,6 +150,9 @@
   function solve(start, Wl) {
     var ids = shown().filter(function(id) { return !leaving[id]; }), es = edges().filter(function(e) { return !leaving[e[1]]; });
     var p = {}; ids.forEach(function(id) { p[id] = start[id].slice(); });
+    // Children start at their spots on the ring, not on top of their parent (where pushing them
+    // out of it would send them all the same way).
+    ids.forEach(function(id) { if (nodes[id].parent) p[id] = ringSpot(id, p); });
     for (var it = 0; it < 500; it++) {
       var a = 1 - it / 500;
       // A weak pull toward each main box's target. Each child is pulled to its own spot on a ring
@@ -157,10 +160,9 @@
       ids.forEach(function(id) {
         var n = nodes[id];
         if (n.parent) {
-          var P = p[n.parent], ps = size[n.parent], cs = size[id], R = 60;
-          var tx = P[0] + Math.cos(n.angle) * (ps[0] / 2 + cs[0] / 2 + R), ty = P[1] + Math.sin(n.angle) * (ps[1] / 2 + cs[1] / 2 + R);
-          p[id][0] += (tx - p[id][0]) * 0.08 * a;
-          p[id][1] += (ty - p[id][1]) * 0.08 * a;
+          var t = ringSpot(id, p);
+          p[id][0] += (t[0] - p[id][0]) * 0.08 * a;
+          p[id][1] += (t[1] - p[id][1]) * 0.08 * a;
           return;
         }
         p[id][0] += (n.tx * Wl - p[id][0]) * 0.02 * a;
@@ -203,6 +205,12 @@
     }
     Object.keys(leaving).forEach(function(id) { p[id] = p[nodes[id].parent].slice(); });
     return p;
+  }
+
+  // A child's spot: on an ellipse around its parent, in the child's direction (its place on the arc).
+  function ringSpot(id, p) {
+    var n = nodes[id], P = p[n.parent], ps = size[n.parent], cs = size[id], R = 50;
+    return [P[0] + Math.cos(n.angle) * (ps[0] / 2 + cs[0] / 2 + R), P[1] + Math.sin(n.angle) * (ps[1] / 2 + cs[1] / 2 + R)];
   }
 
   function layoutWidth() { return Math.min(1320, window.innerWidth - 80); }
