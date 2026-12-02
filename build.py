@@ -113,6 +113,7 @@ def generate_bibtex_entry(paper):
         # Strip emojis for BibTeX (they break pdflatex)
         import re
         note_clean = re.sub(r'[\U0001F300-\U0001FFFF]', '', paper["note"]).strip()
+        note_clean = re.sub(r'\s+([;,.])', r'\1', note_clean)  # space an emoji left before punctuation
         if note_clean:
             lines.append(f'  note = "{note_clean}",')
 
