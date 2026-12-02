@@ -456,6 +456,22 @@ the collision force prevents overlap.
 
 ---
 
+## Dark mode
+
+The page follows the system's light or dark setting; the **Dark / Light** link in
+the header overrides it, stored in `localStorage` (`rg-theme`) and applied before
+the page draws, so there is no flash of the other theme. Every colour is a CSS
+variable with a light and a dark value: the page's own tones (`--bg`, `--ink`,
+`--ink-light`, `--ink-faint`, `--link`, and `--ink-rgb`, `--paper-rgb`,
+`--link-rgb`, `--gold-rgb` for translucent tints) and the theme colours
+(`--t-<theme>`, generated from `THEMES`, mixed 35% toward white in dark mode so
+they read on the dark ground; theme chips with white text keep the original
+colour). The plot's nodes, links, axes and text take their colours as CSS
+styles (SVG presentation attributes cannot read variables), so switching theme
+recolours them at once; the 3D view resolves the variables when it draws, and
+the floor is repainted on a theme change (its ink at 11% in dark mode, 20% in
+light). The paper texture behind the page is hidden in dark mode.
+
 ## Text in the plot
 
 Nothing in the plot can be selected (`user-select: none`, and no long-press

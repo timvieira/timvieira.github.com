@@ -29,7 +29,6 @@ Open `research-graph.html` in a browser. Click the "Semantic" button in the mode
 Ideas for the research graph, not started (Dec 2026):
 
 - **3D force-directed layout**: Force mode in 3D, with the same orbiting three.js view as the semantic 3D plot.
-- **Dark mode** for the research graph.
 - **Similarity-matrix view**: items ordered by greedy volume (pivoted Cholesky), as in the dpp-lm-demo's `docs/matrix-views.md`.
 - **Slider explainer page** (a claude.ai artifact, "Why the topic sliders don't remove a topic"): update or retire. It still calls the fix a proposal and says the tags sit behind one slider; each theme slider now also scales its own tag.
 - **Coauthors as tags**: treat each coauthor like a theme tag, so the graph and the cards can be filtered to the papers with a given coauthor.
