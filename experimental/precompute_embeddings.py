@@ -401,6 +401,20 @@ def parse_node_themes():
     return node_themes[:n]
 
 
+def canonical_signs(V):
+    """Flip each row of V so its largest-magnitude entry is positive.
+
+    SVD returns singular vectors with arbitrary signs, and with close singular values the
+    sign can change from run to run (threading in the linear algebra library), which made
+    every build commit a changed research-graph.html. This fixes a sign per vector.
+    """
+    V = np.array(V, dtype=np.float64)
+    idx = np.argmax(np.abs(V), axis=1)
+    signs = np.sign(V[np.arange(len(V)), idx])
+    signs[signs == 0] = 1
+    return V * signs[:, None]
+
+
 def compute_steering_data(raw_embeddings):
     """Compute the data the page steers: item coordinates and axis directions.
 
@@ -421,7 +435,7 @@ def compute_steering_data(raw_embeddings):
     # Orthonormal basis of the centered items' span.
     _, S, Vt = np.linalg.svd(centered, full_matrices=False)
     r = int((S > 1e-8 * S[0]).sum())
-    basis = Vt[:r]                                   # (r, D)
+    basis = canonical_signs(Vt[:r])                  # (r, D)
     coords = centered @ basis.T                      # (n, r)
 
     # Style direction from raw embeddings
@@ -453,6 +467,7 @@ def compute_steering_data(raw_embeddings):
     Q, _ = np.linalg.qr(np.array(dirs).T)            # (D, k) orthonormal
     residual = debiased - debiased @ Q @ Q.T
     _, _, Vr = np.linalg.svd(residual - residual.mean(axis=0), full_matrices=False)
+    Vr = canonical_signs(Vr)
     for i in range(min(n_residual, len(Vr))):
         names.append(f"dim{i+1}")
         dirs.append(Vr[i])
