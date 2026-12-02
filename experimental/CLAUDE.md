@@ -35,3 +35,9 @@ Ideas for the research graph, not started (Dec 2026):
 - **Pinch zoom about the fingers** in 3D: it zooms about the screen's centre, so the picture also drifts.
 
 Decided against: outlines around a theme's items when it is picked in the legend.
+
+Home page as a graph (`home-graph.html`, `home-graph.js`): a prototype, kept for reference, not
+linked. The page's boxes placed by a force layout with edges between them; set aside (Dec 2026)
+because the edges carry no meaning and the layout loses the page's reading order. Ideas that remain
+open for `index.html`: a small topic map in About, a preview of the research graph, photos that
+sprout from the Fun box.
