@@ -461,11 +461,16 @@ the collision force prevents overlap.
 
 ## Dark mode
 
-The page is dark from 19:00 to 7:00 local time, and whenever the system prefers
+The page is dark between sunset and sunrise, and whenever the system prefers
 dark (`rgAutoTheme`, in the head, so the right theme is set before the page
-draws). The sun/moon button at the header's right picks the other theme until
-the next 7:00 or 19:00 (stored in `localStorage` as `rg-theme`,
-`{theme, until}`); after that the page follows the clock again. An open page
+draws). Sunrise and sunset come from the standard sunrise equation for the
+day's date (`rgSun`), without the visitor's location: latitude 40° north, or
+south when the time zone's summer time falls in January, 25° in a zone with no
+summer time; solar noon at 12:00 standard time. For New York that gives about
+7:20–16:40 in late December and 5:30–20:30 in late June. The sun/moon button
+at the header's right picks the other theme until the next sunrise or sunset
+(stored in `localStorage` as `rg-theme`, `{theme, until}`); after that the page
+follows the sun again. An open page
 re-checks every minute and when it becomes visible. Every switch cross-fades
 the whole page over 0.9 s (a view transition; instant where unsupported or with
 reduced motion). `data-theme` on `<html>` is always set. Every colour is a CSS

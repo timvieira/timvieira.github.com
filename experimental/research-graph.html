@@ -5,10 +5,25 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Tim Vieira — Research Graph</title>
 <script>
-// The theme, set before the page paints: dark from 19:00 to 7:00 local time (or whenever the system
+// The theme, set before the page paints: dark between sunset and sunrise (or whenever the system
 // prefers dark), unless the visitor picked one with the toggle; that choice lasts until the next
-// 7:00 or 19:00. The toggle's code (near the end) uses the same rule.
-function rgAutoTheme(d) { var h = d.getHours(); return h < 7 || h >= 19 || matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'; }
+// sunrise or sunset. The toggle's code (near the end) uses the same rule.
+// Sunrise and sunset, in local clock hours, for d's date, estimated without the visitor's location:
+// latitude 40° north (south if the time zone's summer time falls in January; 25° in a zone with no
+// summer time, mostly nearer the equator), and solar noon at 12:00 standard time.
+function rgSun(d) {
+  var y = d.getFullYear(), jan = new Date(y, 0, 1).getTimezoneOffset(), jul = new Date(y, 6, 1).getTimezoneOffset();
+  var lat = jan === jul ? 25 : jan < jul ? -40 : 40, dst = (Math.max(jan, jul) - d.getTimezoneOffset()) / 60;
+  var n = Math.round((new Date(y, d.getMonth(), d.getDate()) - new Date(y, 0, 0)) / 864e5);
+  var r = Math.PI / 180, dec = 23.44 * r * Math.sin(2 * Math.PI * (284 + n) / 365), phi = lat * r;
+  var c = (Math.sin(-0.83 * r) - Math.sin(phi) * Math.sin(dec)) / (Math.cos(phi) * Math.cos(dec));
+  var half = Math.acos(Math.max(-1, Math.min(1, c))) / r / 15, noon = 12 + dst;
+  return [noon - half, noon + half];
+}
+function rgAutoTheme(d) {
+  var s = rgSun(d), h = d.getHours() + d.getMinutes() / 60;
+  return h < s[0] || h >= s[1] || matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+}
 function rgWantedTheme() {
   try { var o = JSON.parse(localStorage.getItem('rg-theme') || 'null'); if (o && o.until > Date.now()) return o.theme; } catch (e) {}
   return rgAutoTheme(new Date());
@@ -1895,15 +1910,18 @@ function loop3() {
 
 
 // The theme toggle (header, top right): a moon in light mode, a sun in dark mode. A click picks the
-// other theme until the next 7:00 or 19:00 (see rgWantedTheme in the head); otherwise the page follows
-// the time of day, checked every minute, and the system setting. Each switch cross-fades.
+// other theme until the next sunrise or sunset (see rgWantedTheme in the head); otherwise the page
+// follows the time of day, checked every minute, and the system setting. Each switch cross-fades.
 (function() {
   var btn = document.getElementById('theme-toggle'), root = document.documentElement;
   function label() { var t = 'Switch to ' + (isDark() ? 'light' : 'dark') + ' mode'; btn.title = t; btn.setAttribute('aria-label', t); }
   function nextBoundary() {
-    var d = new Date(), b = new Date(d); b.setMinutes(0, 0, 0);
-    var h = d.getHours(); b.setHours(h < 7 ? 7 : h < 19 ? 19 : 31);   // 31: 7:00 tomorrow
-    return b.getTime();
+    var d = new Date(), s = rgSun(d), h = d.getHours() + d.getMinutes() / 60, b = new Date(d);
+    b.setHours(0, 0, 0, 0);
+    if (h < s[0]) return b.getTime() + s[0] * 36e5;
+    if (h < s[1]) return b.getTime() + s[1] * 36e5;
+    b.setDate(b.getDate() + 1);
+    return b.getTime() + rgSun(b)[0] * 36e5;   // tomorrow's sunrise
   }
   function apply(theme) {
     if (root.getAttribute('data-theme') === theme) return;
