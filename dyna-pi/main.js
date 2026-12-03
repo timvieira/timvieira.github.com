@@ -46,10 +46,28 @@
     }
     return out + esc(text.slice(last));
   }
+  // Wrap each source line in <span class="ln"> so long lines wrap with a
+  // hanging indent instead of forcing a horizontal scrollbar.  Tags that are
+  // open across a line break are closed and reopened around it.
+  function lineify(html) {
+    const open = [];
+    return html.split('\n').map((line) => {
+      const prefix = open.map((t) => t.tag).join('');
+      line.replace(/<(\/?)([a-z]+)([^>]*)>/gi, (tag, close, name) => {
+        if (close) open.pop(); else open.push({ tag, name });
+        return tag;
+      });
+      const suffix = open.slice().reverse().map((t) => `</${t.name}>`).join('');
+      const body = prefix + line + suffix;
+      return `<span class="ln">${body.replace(/<[^>]*>/g, '') ? body : body + ' '}</span>`;
+    }).join('');
+  }
+  const wrapLines = (el) => { el.innerHTML = lineify(el.innerHTML.replace(/\n$/, '')); };
   const words = (el, attr) => (el.getAttribute(attr) || '').split(/\s+/).filter(Boolean);
   document.querySelectorAll('pre.dyna[data-outputs], pre.dyna[data-inputs], .dyna-inline').forEach((el) => {
     el.innerHTML = highlight(el.textContent, words(el, 'data-inputs'), words(el, 'data-outputs'));
   });
+  document.querySelectorAll('pre.py, pre.dyna[data-outputs], pre.bib').forEach(wrapLines);
 
   // ------------------------------------------------------------ copy / nav
   function copyText(text, btn) {
@@ -136,8 +154,8 @@ tmp(X,I,J,Z) += rewrite(X,Y,Z) * phrase(Y,I,J).`,
         const bar = $('.bar', b);
         bar.style.transition = 'none'; bar.style.width = '0';
       });
-      $('[data-slot=before]', card).innerHTML = highlight(d.before, d.inputs, d.outputs);
-      $('[data-slot=after]', card).innerHTML = highlight(d.after, d.inputs, d.outputs);
+      $('[data-slot=before]', card).innerHTML = lineify(highlight(d.before, d.inputs, d.outputs));
+      $('[data-slot=after]', card).innerHTML = lineify(highlight(d.after, d.inputs, d.outputs));
       $('.before .cost', card).textContent = d.costBefore;
       $('.after .cost', card).textContent = d.costAfter;
       $('.call', card).textContent = d.call;
@@ -267,7 +285,7 @@ tmp(X,I,J,Z) += rewrite(X,Y,Z) * phrase(Y,I,J).`,
       [...tabs.children].forEach((b, j) => b.setAttribute('aria-selected', String(i === j)));
       $('#pg-lift').textContent = `program.lift_semiring(dyna.${S.lift})`;
       $('#pg-name').textContent = `${S.name.toLowerCase()} · ${S.ops}`;
-      $('#pg-program').innerHTML = highlight(programText(S), ['start', 'stop', 'w'], ['goal']);
+      $('#pg-program').innerHTML = lineify(highlight(programText(S), ['start', 'stop', 'w'], ['goal']));
       EDGES.forEach((e) => (e.label.textContent = S.ewfmt(e)));
       reset();
     }
@@ -420,12 +438,12 @@ startpath(K) += start(K).`,
       const s = STEPS[cur], prev = cur ? STEPS[cur - 1].prog.split('\n') : null;
       const lines = s.prog.split('\n');
       let html = lines.map((l) => {
-        const h = highlight(l, P_IN, P_OUT);
-        return prev && !prev.includes(l) ? `<span class="rule-new">${h}</span>` : h;
-      }).join('\n');
+        const cls = prev && !prev.includes(l) ? 'ln rule-new' : 'ln';
+        return `<span class="${cls}">${highlight(l, P_IN, P_OUT)}</span>`;
+      }).join('');
       if (prev) {
-        const gone = prev.filter((l) => !lines.includes(l));
-        if (gone.length) html += '\n' + gone.map((l) => `<span class="rule-gone">${highlight(l, P_IN, P_OUT)}</span>`).join('\n');
+        html += prev.filter((l) => !lines.includes(l))
+          .map((l) => `<span class="ln rule-gone">${highlight(l, P_IN, P_OUT)}</span>`).join('');
       }
       $('#step-program').innerHTML = html;
       $('#step-call').textContent = s.call;
