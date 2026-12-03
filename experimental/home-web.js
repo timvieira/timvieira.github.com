@@ -40,10 +40,10 @@
   var SECTIONS = [
     {id: 'research', title: 'Research', sum: D.papers.length + ' papers on ' +
        themesWith('paper').slice(0, 4).map(function(t) { return THEMES[t].label.toLowerCase(); }).join(', ') + ', and more',
-     dir: [1, -0.35]},
-    {id: 'writing', title: 'Writing', sum: '<em>Graduate Descent</em>, a blog: ' + D.posts.length + ' tutorial-style posts', dir: [1, 0.75]},
-    {id: 'path', title: 'Path', sum: 'ETH Zürich · Johns Hopkins · UMass · UIUC', dir: [-1, 0.75]},
-    {id: 'fun', title: 'Personal', sum: 'Climbing, walking on my hands, roller derby, lowriders, and family', dir: [-1, -0.35]}
+     dir: [1, -0.6]},
+    {id: 'writing', title: 'Writing', sum: '<em>Graduate Descent</em>, a blog: ' + D.posts.length + ' tutorial-style posts', dir: [1, 0.6]},
+    {id: 'path', title: 'Path', sum: 'ETH Zürich · Johns Hopkins · UMass · UIUC', dir: [-1, 0.6]},
+    {id: 'fun', title: 'Personal', sum: 'Climbing, walking on my hands, roller derby, lowriders, and family', dir: [-1, -0.6]}
   ];
 
   // Each click adds a handful of nodes: past LIMIT, the rest wait behind a "more" node.
@@ -131,7 +131,7 @@
   var nodes = {}, edges = {}, sim, paths = {};
   function nodeList() { return Object.keys(nodes).map(function(k) { return nodes[k]; }); }
   function edgeList() { return Object.keys(edges).map(function(k) { return edges[k]; }); }
-  function measure(n) { n.w = n.el.offsetWidth; n.h = n.el.offsetHeight; }
+  function measure(n) { n.w = n.el.offsetWidth; n.h = n.el.offsetHeight; bounds(n); }
 
   function addNode(id, from) {
     if (nodes[id]) { nodes[id].el.classList.remove('leaving'); delete nodes[id].leaving; return nodes[id]; }
@@ -174,7 +174,7 @@
         var a = list[i], b = list[j];
         if (a.leaving || b.leaving) continue;
         var dx = b.x - a.x, dy = b.y - a.y;
-        var ox = (a.w + b.w) / 2 + pad - Math.abs(dx), oy = (a.h + b.h) / 2 + pad - Math.abs(dy);
+        var ox = (a.bw + b.bw) / 2 + pad - Math.abs(dx), oy = (a.bh + b.bh) / 2 + pad - Math.abs(dy);
         if (ox <= 0 || oy <= 0) continue;
         var wa = a.fx != null ? 0 : 1, wb = b.fx != null ? 0 : 1, s = wa + wb;
         if (!s) continue;
@@ -187,21 +187,64 @@
   }
   function radius(n) { return Math.hypot(n.w, n.h) / 2; }
 
-  // Children fan out from their parent, away from where the parent itself came from (the hub, for a
-  // section), over an arc that widens with their number. Each child gets a home there that it is
-  // loosely held to, so the web keeps its shape as it grows.
+  // Children fan out from their parent, symmetrically about the direction away from where the parent
+  // came from (the hub, for a section): the first child (the biggest topic, the newest paper) in the
+  // middle, the rest alternating to either side, all at one distance, evenly spaced. Each keeps a
+  // home at its offset from the parent, held loosely, so the fan moves with its parent.
+  // Topic labels tilt partway toward their edge (TILT of the way, at most MAXTILT): a tilted label
+  // takes less room across the fan than a level one, so neighbours need not stack up.
+  var TILT = 0.45, MAXTILT = 32 * Math.PI / 180;
+  function tilts(c) { return c.type === 'theme' || c.type === 'more'; }
+  function setTilt(c, a) {
+    if (!tilts(c)) { c.rot = 0; } else {
+      var r = a;
+      while (r > Math.PI / 2) r -= Math.PI;   // keep the text the right way up
+      while (r < -Math.PI / 2) r += Math.PI;
+      c.rot = Math.max(-MAXTILT, Math.min(MAXTILT, r * TILT));
+    }
+    bounds(c);
+  }
+  // The box a node takes up on screen, tilted or not.
+  function bounds(c) {
+    var co = Math.abs(Math.cos(c.rot || 0)), si = Math.abs(Math.sin(c.rot || 0));
+    c.bw = c.w * co + c.h * si; c.bh = c.w * si + c.h * co;
+  }
   function fan(n, kids) {
     var up = edgeList().filter(function(e) { return e.target === n && !e.cross; })[0];
     var src = up ? up.source : {x: n.x - 1, y: n.y};
     var base = Math.atan2(n.y - src.y, n.x - src.x);
-    var m = kids.length, spread = Math.min(Math.PI * 1.15, 0.42 * m);
-    var R = radius(n) + 50 + kids.reduce(function(r, c) { return Math.max(r, radius(c)); }, 0);
+    var m = kids.length;
+    // Slots by distance from the middle: 0, +1, -1, +2, -2, ...
+    var slot = kids.map(function(_, i) { return i === 0 ? 0 : (i % 2 ? 1 : -1) * Math.ceil(i / 2); });
+    var lo = Math.min.apply(null, slot), hi = Math.max.apply(null, slot), mid = (lo + hi) / 2;
+    // Room: far enough out that neighbours, a step apart on the arc, clear each other.
+    var foot = kids.reduce(function(f, c) { return Math.max(f, tilts(c) ? c.h + 22 : Math.min(c.w, c.h) + 26); }, 0);
+    var step = Math.min(0.36, (Math.PI * 1.1) / Math.max(1, m - 1));
+    var R = Math.max(radius(n) + 40 + kids.reduce(function(r, c) { return Math.max(r, tilts(c) ? c.w / 2 : radius(c)); }, 0),
+                     m > 1 ? foot / step : 0);
     kids.forEach(function(c, i) {
-      var a = base + (m > 1 ? (i / (m - 1) - 0.5) * spread : 0), r = R * (1 + 0.25 * (i % 2));
-      c.hx = n.x + Math.cos(a) * r; c.hy = n.y + Math.sin(a) * r;
+      if (c.par && c.par !== n) return;   // already placed by another open node (a shared topic)
+      var a = base + (slot[i] - mid) * step;
+      setTilt(c, a);
+      c.par = n; c.hdx = Math.cos(a) * R; c.hdy = Math.sin(a) * R;
       if (!c.placed) { c.x = n.x + Math.cos(a) * 20; c.y = n.y + Math.sin(a) * 20; c.placed = true; }
     });
   }
+  // A pull toward each node's home, read afresh every tick (d3.forceX would cache it).
+  function homeForce(k) {
+    var list;
+    function force(alpha) {
+      list.forEach(function(n) {
+        if (!homed(n) || n.fx != null) return;
+        n.vx += (homeX(n) - n.x) * k * alpha; n.vy += (homeY(n) - n.y) * k * alpha;
+      });
+    }
+    force.initialize = function(ns) { list = ns; };
+    return force;
+  }
+  function homeX(c) { return c.par ? c.par.x + c.hdx : c.hx; }
+  function homeY(c) { return c.par ? c.par.y + c.hdy : c.hy; }
+  function homed(c) { return c.par || c.hx != null; }
 
   sim = d3.forceSimulation()
     .velocityDecay(0.45)
@@ -209,29 +252,31 @@
     .force('link', d3.forceLink().id(function(d) { return d.id; })
       .distance(function(e) { return (radius(e.source) + radius(e.target)) * 0.75 + 36; })
       .strength(function(e) { return e.cross ? 0.02 : e.source.type === 'hub' ? 0.6 : 0.25; }))
-    .force('charge', d3.forceManyBody().strength(function(n) { return n.leaving ? 0 : -160; }).distanceMax(500))
+    .force('charge', d3.forceManyBody().strength(function(n) { return n.leaving ? 0 : -60; }).distanceMax(400))
     .force('collide', rectCollide(18))
-    .force('homeX', d3.forceX(function(n) { return n.hx != null ? n.hx : n.x; }).strength(function(n) { return n.hx != null ? 0.12 : 0; }))
-    .force('homeY', d3.forceY(function(n) { return n.hy != null ? n.hy : n.y; }).strength(function(n) { return n.hx != null ? 0.12 : 0; }))
+    .force('home', homeForce(0.3))
     .on('tick', draw);
 
   function restart(alpha) {
     sim.nodes(nodeList());
     sim.force('link').links(edgeList());
     sim.force('collide').initialize(nodeList());
-    sim.force('homeX').initialize(nodeList()); sim.force('homeY').initialize(nodeList());
+    sim.force('home').initialize(nodeList());
     sim.alpha(alpha).restart();
   }
 
   // A child's box sits where its centre is; edges run between the nearest points of two boxes' edges.
   function edgePoint(n, tx, ty) {
-    var dx = tx - n.x, dy = ty - n.y;
+    var c = Math.cos(-(n.rot || 0)), s = Math.sin(-(n.rot || 0)), gx = tx - n.x, gy = ty - n.y;
+    var dx = gx * c - gy * s, dy = gx * s + gy * c;   // the target in the node's own frame
     var t = Math.min(n.w / 2 / (Math.abs(dx) || 1e-9), n.h / 2 / (Math.abs(dy) || 1e-9), 1);
-    return [n.x + dx * t, n.y + dy * t];
+    var lx = dx * t, ly = dy * t, c2 = Math.cos(n.rot || 0), s2 = Math.sin(n.rot || 0);
+    return [n.x + lx * c2 - ly * s2, n.y + lx * s2 + ly * c2];
   }
   function draw() {
     nodeList().forEach(function(n) {
-      n.el.style.transform = 'translate(' + (n.x - n.w / 2).toFixed(1) + 'px,' + (n.y - n.h / 2).toFixed(1) + 'px)';
+      n.el.style.transform = 'translate(' + (n.x - n.w / 2).toFixed(1) + 'px,' + (n.y - n.h / 2).toFixed(1) + 'px)' +
+        (n.rot ? ' rotate(' + (n.rot * 180 / Math.PI).toFixed(2) + 'deg)' : '');
     });
     edgeList().forEach(function(e) {
       var a = e.source, b = e.target, p = edgePoint(a, b.x, b.y), q = edgePoint(b, a.x, a.y);
@@ -319,7 +364,7 @@
   function focusOn(list) { goal = list; followUntil = performance.now() + 1600; vel = null; }
   function frameFor(list, kmin) {
     var x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
-    list.forEach(function(n) { if (!n.leaving) { x0 = Math.min(x0, n.x - n.w / 2); x1 = Math.max(x1, n.x + n.w / 2); y0 = Math.min(y0, n.y - n.h / 2); y1 = Math.max(y1, n.y + n.h / 2); } });
+    list.forEach(function(n) { if (!n.leaving) { var bw = n.bw || n.w, bh = n.bh || n.h; x0 = Math.min(x0, n.x - bw / 2); x1 = Math.max(x1, n.x + bw / 2); y0 = Math.min(y0, n.y - bh / 2); y1 = Math.max(y1, n.y + bh / 2); } });
     var W = window.innerWidth, H = window.innerHeight - 40;
     var k = Math.max(kmin || 0.35, Math.min(1, (W - 120) / (x1 - x0), (H - 120) / (y1 - y0)));
     return {k: k, x: W / 2 - (x0 + x1) / 2 * k, y: H / 2 - (y0 + y1) / 2 * k};
