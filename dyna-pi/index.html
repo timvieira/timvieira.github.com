@@ -155,7 +155,7 @@ sol.user_query(<span class="s">'total'</span>)</pre>
     <p class="kicker">02 · semirings</p>
     <h2>One program, many algorithms</h2>
     <p class="section-lede">
-      Keep the rules and swap the meaning of <code>⊕</code> and <code>⊗</code>. The same three-line program over a
+      Keep the rules and change what <code>+</code> and <code>*</code> mean. The same three-line program over a
       graph becomes shortest path, Viterbi, path counting, reachability, or the set of all paths
       written as strings. Pick a semiring, then press <em>step</em> to watch forward chaining fill in the
       values the way dyna-pi's solver does.
@@ -175,8 +175,12 @@ sol.user_query(<span class="s">'total'</span>)</pre>
         </div>
         <div class="pg-side">
           <div class="code-card tight">
-            <div class="code-head"><span class="file" id="pg-name"></span></div>
+            <div class="code-head"><span class="file">the program: identical in every semiring</span></div>
             <pre class="dyna" id="pg-program"></pre>
+            <div class="pg-meaning">
+              <div><span class="out-label">+ means</span><span id="pg-plus"></span><span class="out-label sep">* means</span><span id="pg-times"></span><span class="out-label sep">w(I,J) is</span><span id="pg-w"></span></div>
+              <pre class="py" id="pg-call"></pre>
+            </div>
           </div>
           <div class="pg-result">
             <div class="label">value of <span class="tok-out">goal</span></div>
@@ -184,9 +188,9 @@ sol.user_query(<span class="s">'total'</span>)</pre>
             <p class="explain" id="pg-explain"></p>
           </div>
           <p class="fineprint">
-            Rules are written in Dyna's aggregator notation (<code>min=</code>, <code>max=</code>, …).
-            In dyna-pi you write the program once with <code>+=</code> and <code>*</code> and choose the
-            semiring in Python: <code id="pg-lift">program.lift_semiring(dyna.MinPlus)</code>.
+            The graph is solved in your browser by the same forward-chaining idea dyna-pi uses, and every
+            answer matches what dyna-pi returns for this graph. In dyna-pi, rules are always written
+            with <code>+=</code> and <code>*</code>, and the semiring decides what they mean.
           </p>
         </div>
       </div>
@@ -244,10 +248,10 @@ sol.user_query(<span class="s">'total'</span>)</pre>
         <div class="code-head"><span class="file">hook trick</span></div>
 <pre class="py">fast = cky.define(<span class="s">'tmp(X,I,J,Z) += rewrite(X,Y,Z) * phrase(Y,I,J).'</span>).megafolds()[<span class="n">0</span>]
 
-cky.type_analysis(types).runtime().x.expand()
+cky.type_analysis(types).runtime(fast_mode=1).x.expand()
 <span class="c"># <b>k³n³</b> + k³n² + k³ + kn²w + n²w + 2n + 7</span>
 
-fast.type_analysis(types).runtime().x.expand()
+fast.type_analysis(types).runtime(fast_mode=1).x.expand()
 <span class="c"># <b>k³n² + k²n³</b> + k³ + kn²w + kn² + n²w + 2n + 8</span></pre>
       </div>
     </div>

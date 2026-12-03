@@ -19,7 +19,7 @@
   // ------------------------------------------------------------ highlighter
   // Colors follow dyna-pi's own pretty-printer: variables green, inputs
   // purple, outputs gold, aggregators blue, values magenta.
-  const TOKEN = /(%.*$)|("[^"\n]*")|(`[^`\n]*`)|(\+=|min=|max=|\|=|&=|:-)|(\$gen\d+)|(\d+(?:\.\d+)?)|([A-Za-z_][A-Za-z0-9_₀-₉]*)/gm;
+  const TOKEN = /(%.*$)|("[^"\n]*")|(`[^`\n]*`)|(\+=|:-)|(\$gen\d+)|(\d+(?:\.\d+)?)|([A-Za-z_][A-Za-z0-9_₀-₉]*)/gm;
   const KEYWORDS = new Set(['inputs', 'input', 'outputs', 'output', 'params']);
   function highlight(text, inputs = [], outputs = []) {
     const ins = new Set(inputs), outs = new Set(outputs);
@@ -193,44 +193,52 @@ tmp(X,I,J,Z) += rewrite(X,Y,Z) * phrase(Y,I,J).`,
   const START = 'A', STOP = 'E';
   const fmtNum = (x) => (Number.isInteger(x) ? String(x) : String(+x.toFixed(4)));
   const setOf = (xs) => [...new Set(xs)].sort((a, b) => a.length - b.length || a.localeCompare(b));
+  // `call` is the exact dyna-pi code for each tab; `p` is the program above
+  // plus the graph's edges.  Every answer below was checked against dyna-pi.
   const SEMIRINGS = [
     {
-      key: 'minplus', lift: 'MinPlus', name: 'Shortest path', ops: '(min, +)', agg: 'min=', times: '+',
+      key: 'minplus', name: 'Shortest path', ops: '(min, +)', plusMeans: 'min', timesMeans: '+', wIs: 'edge cost',
+      call: 'p.lift_semiring(dyna.MinPlus).sol()',
       zero: Infinity, one: 0, plus: Math.min, mul: (a, b) => a + b, w: (e) => e.cost,
       fmt: fmtNum, ewfmt: (e) => String(e.cost), best: (a, b) => a < b,
-      explain: (g) => `Edge weights are costs. The cheapest route costs ${fmtNum(g)} (highlighted). This is the Bellman–Ford recurrence, and Dijkstra's algorithm is the same program run with a priority-ordered agenda.`
+      explain: (g) => `Edge weights are costs. The cheapest route costs ${fmtNum(g)} (highlighted), and dyna-pi returns that route along with the cost. This is the Bellman–Ford recurrence; Dijkstra's algorithm is the same program run with a priority-ordered agenda.`
     },
     {
-      key: 'viterbi', lift: 'MaxTimes', name: 'Most probable path', ops: '(max, ×)', agg: 'max=', times: '*',
+      key: 'viterbi', name: 'Most probable path', ops: '(max, ×)', plusMeans: 'max', timesMeans: '×', wIs: 'edge probability',
+      call: 'p.lift_semiring(dyna.MaxTimes).sol()',
       zero: 0, one: 1, plus: Math.max, mul: (a, b) => a * b, w: (e) => e.p,
       fmt: fmtNum, ewfmt: (e) => String(e.p), best: (a, b) => a > b,
-      explain: (g) => `Edge weights are probabilities. The single most probable path has probability ${fmtNum(g)} (highlighted). This is the Viterbi algorithm.`
+      explain: (g) => `Edge weights are probabilities. The single most probable path has probability ${fmtNum(g)} (highlighted), and dyna-pi returns the path with it. This is the Viterbi algorithm.`
     },
     {
-      key: 'sum', lift: 'Float', name: 'Total probability', ops: '(+, ×)', agg: '+=', times: '*',
+      key: 'sum', name: 'Total probability', ops: '(+, ×)', plusMeans: '+', timesMeans: '×', wIs: 'edge probability',
+      call: 'p.sol()          # ordinary numbers: no lifting needed',
       zero: 0, one: 1, plus: (a, b) => a + b, mul: (a, b) => a * b, w: (e) => e.p,
       fmt: fmtNum, ewfmt: (e) => String(e.p),
       explain: (g) => `Summing over all paths gives ${fmtNum(g)}. The probabilities leaving every node sum to one, so a random walk from A is certain to reach E. This is the pattern behind the forward and inside algorithms.`
     },
     {
-      key: 'count', lift: 'Count', name: 'Count paths', ops: '(+, ×)', agg: '+=', times: '*',
+      key: 'count', name: 'Count paths', ops: '(+, ×)', plusMeans: '+', timesMeans: '×', wIs: '1',
+      call: 'p.sol()          # with every w(I,J) += 1.',
       zero: 0, one: 1, plus: (a, b) => a + b, mul: (a, b) => a * b, w: () => 1,
       fmt: fmtNum, ewfmt: () => '1',
       explain: (g) => `Give every edge weight 1 and the same program counts paths. There are ${g} paths from A to E. This is also how the CKY program above counts parses.`
     },
     {
-      key: 'bool', lift: 'Boolean', name: 'Reachability', ops: '(∨, ∧)', agg: '|=', times: '&',
+      key: 'bool', name: 'Reachability', ops: '(∨, ∧)', plusMeans: 'or', timesMeans: 'and', wIs: 'true',
+      call: 'p.lift_semiring(dyna.Boolean).sol()',
       zero: false, one: true, plus: (a, b) => a || b, mul: (a, b) => a && b, w: () => true,
       fmt: (x) => String(x), ewfmt: () => '',
-      explain: (g) => `Can we get from A to E? ${g ? 'Yes.' : 'No.'} In the Boolean semiring Dyna is Datalog, and this program computes reachability (transitive closure).`
+      explain: (g) => `Can we get from A to E? ${g ? 'Yes.' : 'No.'} In the Boolean semiring a Dyna program is a Datalog program, and this one computes reachability (transitive closure).`
     },
     {
-      key: 'lang', lift: 'Symbol', name: 'All paths as strings', ops: '(∪, ·)', agg: '+=', times: '*',
+      key: 'lang', name: 'All paths as strings', ops: '(∪, ·)', plusMeans: 'union', timesMeans: 'concatenation', wIs: 'a letter',
+      call: "dyna.Program(rules + edges, semiring=dyna.Symbol).sol()\n# edges written as  w(a,b) += `a`.",
       zero: [], one: [''], w: (e) => [e.sym],
       plus: (a, b) => setOf(a.concat(b)),
       mul: (a, b) => setOf(a.flatMap((x) => b.map((y) => x + y))),
       fmt: (x) => (x.length ? x.map((s) => s || 'ε').join(' + ') : '∅'), ewfmt: (e) => e.sym,
-      explain: (g) => `Each edge is a letter, + is union, and * is concatenation, so the value is the set of all ${g.length} paths, spelled out. dyna-pi's Symbol and RegularLanguage semirings do this symbolically, even on cyclic graphs, where the answer is a regular expression.`
+      explain: (g) => `Each edge is a letter, so the value is the set of all ${g.length} paths, spelled out. dyna-pi's Symbol semiring returns the same set in factored form, b⋅f + a⋅(c⋅f + d⋅g) + b⋅e⋅g + a⋅c⋅e⋅g, and on cyclic graphs the answer is a regular expression.`
     }
   ];
   const isZero = (S, x) => (Array.isArray(x) ? x.length === 0 : x === S.zero);
@@ -277,15 +285,15 @@ tmp(X,I,J,Z) += rewrite(X,Y,Z) * phrase(Y,I,J).`,
       tabs.appendChild(b);
     });
 
-    function programText(s) {
-      return `goal ${s.agg} start(I) ${s.times} beta(I).\nbeta(J) ${s.agg} stop(J).\nbeta(I) ${s.agg} w(I,J) ${s.times} beta(J).`;
-    }
+    const PROGRAM = 'goal += start(I) * beta(I).\nbeta(J) += stop(J).\nbeta(I) += w(I,J) * beta(J).';
+    $('#pg-program').innerHTML = lineify(highlight(PROGRAM, ['start', 'stop', 'w'], ['goal']));
     function select(i) {
       S = SEMIRINGS[i];
       [...tabs.children].forEach((b, j) => b.setAttribute('aria-selected', String(i === j)));
-      $('#pg-lift').textContent = `program.lift_semiring(dyna.${S.lift})`;
-      $('#pg-name').textContent = `${S.name.toLowerCase()} · ${S.ops}`;
-      $('#pg-program').innerHTML = lineify(highlight(programText(S), ['start', 'stop', 'w'], ['goal']));
+      $('#pg-plus').textContent = S.plusMeans;
+      $('#pg-times').textContent = S.timesMeans;
+      $('#pg-w').textContent = S.wIs;
+      $('#pg-call').innerHTML = lineify(esc(S.call).replace(/(#.*)/g, '<span class="c">$1</span>'));
       EDGES.forEach((e) => (e.label.textContent = S.ewfmt(e)));
       reset();
     }
