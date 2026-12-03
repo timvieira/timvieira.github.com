@@ -128,7 +128,8 @@
   }
 
   // ---- The web: nodes, edges, and the forces that place them ----
-  var nodes = {}, edges = {}, sim, paths = {};
+  var nodes = {}, edges = {}, sim, paths = {}, list = [];
+  if (/[?&]debug/.test(location.search)) window.__hw = {nodes: nodes, homeX: function(c) { return homeX(c); }, homeY: function(c) { return homeY(c); }};
   function nodeList() { return Object.keys(nodes).map(function(k) { return nodes[k]; }); }
   function edgeList() { return Object.keys(edges).map(function(k) { return edges[k]; }); }
   function measure(n) { n.w = n.el.offsetWidth; n.h = n.el.offsetHeight; bounds(n); }
@@ -168,21 +169,39 @@
 
   function hash(s) { var h = 2166136261; for (var i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return ((h >>> 0) % 1000) / 1000; }
 
-  // Boxes keep clear of each other as rectangles (d3's own collision is for circles).
+  // Boxes keep clear of each other as rectangles, turned as they are drawn (d3's own collision is
+  // for circles): by separating axes, each pair is pushed apart along the axis it overlaps least on.
+  function mover(n) { return tilts(n) && n.par && nodes[n.par.id] ? n.par : n; }
+  // Move a node, and the labels of its fan with it, so they stay where the fan puts them.
+  function shift(n, dx, dy) {
+    n.x += dx; n.y += dy;
+    list.forEach(function(c) { if (c.par === n && tilts(c) && !c.leaving) { c.x += dx; c.y += dy; } });
+  }
   function rectCollide(pad) {
-    var list;
-    function force(alpha) {
+    function axes(n) { var c = Math.cos(n.rot || 0), s = Math.sin(n.rot || 0); return [[c, s], [-s, c]]; }
+    function half(n, u, ax) { return (n.w / 2) * Math.abs(u[0] * ax[0][0] + u[1] * ax[0][1]) + (n.h / 2) * Math.abs(u[0] * ax[1][0] + u[1] * ax[1][1]); }
+    function force() {
       for (var i = 0; i < list.length; i++) for (var j = i + 1; j < list.length; j++) {
         var a = list[i], b = list[j];
         if (a.leaving || b.leaving) continue;
         if ((a.par && a.par === b.par && tilts(a) && tilts(b)) || (tilts(a) && a.par === b) || (tilts(b) && b.par === a)) continue;
         var dx = b.x - a.x, dy = b.y - a.y;
-        var ox = (a.bw + b.bw) / 2 + pad - Math.abs(dx), oy = (a.bh + b.bh) / 2 + pad - Math.abs(dy);
-        if (ox <= 0 || oy <= 0) continue;
-        var wa = a.fx != null ? 0 : 1, wb = b.fx != null ? 0 : 1, s = wa + wb;
+        if (Math.abs(dx) > (a.bw + b.bw) / 2 + pad || Math.abs(dy) > (a.bh + b.bh) / 2 + pad) continue;   // quick reject
+        var aa = axes(a), ab = axes(b), cand = aa.concat(ab), best = Infinity, bu = null;
+        for (var k = 0; k < cand.length; k++) {
+          var u = cand[k], d = dx * u[0] + dy * u[1];
+          var o = half(a, u, aa) + half(b, u, ab) + pad - Math.abs(d);
+          if (o <= 0) { bu = null; break; }
+          if (o < best) { best = o; bu = d >= 0 ? u : [-u[0], -u[1]]; }
+        }
+        if (!bu) continue;
+        // A label is rigid in its parent's fan: what knocks it moves the parent, and the fan with it.
+        var ma = mover(a), mb = mover(b);
+        if (ma === mb) continue;
+        var wa = ma.fx != null ? 0 : 1, wb = mb.fx != null ? 0 : 1, s = wa + wb;
         if (!s) continue;
-        if (ox < oy) { var sx = dx >= 0 ? 1 : -1; a.x -= sx * ox * wa / s; b.x += sx * ox * wb / s; }
-        else { var sy = dy >= 0 ? 1 : -1; a.y -= sy * oy * wa / s; b.y += sy * oy * wb / s; }
+        shift(ma, -bu[0] * best * wa / s, -bu[1] * best * wa / s);
+        shift(mb, bu[0] * best * wb / s, bu[1] * best * wb / s);
       }
     }
     force.initialize = function(ns) { list = ns; };
@@ -201,8 +220,9 @@
   // the label runs on outward from it. On the left of its parent the dot moves to the label's right
   // end (`flip`), so the label still runs outward and stays the right way up.
   function setTilt(c, a) {
-    c.side = Math.cos(a) >= 0 ? 1 : -1;
-    if (tilts(c)) c.el.classList.toggle('flip', c.side < 0);
+    var side = Math.cos(a) >= 0 ? 1 : -1;
+    if (tilts(c) && side !== c.side) c.el.classList.toggle('flip', side < 0);
+    c.side = side;
     if (!tilts(c)) { c.rot = 0; } else {
       var r = a;
       while (r > Math.PI / 2) r -= Math.PI;   // keep the text the right way up
@@ -268,6 +288,27 @@
   function held(n) {   // children on screen through a tree edge
     return edgeList().filter(function(e) { return e.source === n && !e.cross && !e.target.leaving; }).length;
   }
+  // Repulsion acts only between the nodes that hold the web's shape (the hub, the sections, and any
+  // node with children on screen), the more the more children each holds; it moves them, and their
+  // fans move with them. A leaf is placed by its parent's fan alone, so it never gets shoved along
+  // its ray or off it.
+  function repel(dmax) {
+    var list;
+    function q(n) { return !n.leaving && (!n.par || n.kids > 0); }
+    function strength(n) { return n.par ? 30 * n.kids : 60 * (1 + 0.5 * (n.kids || 0)); }
+    function force(alpha) {
+      var big = list.filter(q);
+      for (var i = 0; i < big.length; i++) for (var j = i + 1; j < big.length; j++) {
+        var a = big[i], b = big[j], dx = b.x - a.x, dy = b.y - a.y, d2 = dx * dx + dy * dy;
+        if (d2 > dmax * dmax) continue;
+        if (d2 < 1) { dx = 1; dy = 0; d2 = 1; }
+        var fa = strength(b) * alpha / d2, fb = strength(a) * alpha / d2;
+        a.vx -= dx * fa; a.vy -= dy * fa; b.vx += dx * fb; b.vy += dy * fb;
+      }
+    }
+    force.initialize = function(ns) { list = ns; };
+    return force;
+  }
   // A pull toward each node's home, read afresh every tick (d3.forceX would cache it).
   function homeForce(k) {
     var list;
@@ -299,10 +340,7 @@
   sim = d3.forceSimulation()
     .velocityDecay(0.45)
     .alphaDecay(0.035)
-    .force('link', d3.forceLink().id(function(d) { return d.id; })
-      .distance(function(e) { return (radius(e.source) + radius(e.target)) * 0.75 + 36; })
-      .strength(function(e) { return e.cross ? 0.02 : 0; }))
-    .force('charge', d3.forceManyBody().strength(function(n) { return n.leaving ? 0 : n.par ? -30 * (n.kids || 0) : -60 * (1 + 0.5 * (n.kids || 0)); }).distanceMax(400))
+    .force('charge', repel(400))
     .force('collide', rectCollide(18))
     .force('home', homeForce(0.5))
     .on('tick', draw);
@@ -310,9 +348,9 @@
   function restart(alpha) {
     nodeList().forEach(function(n) { n.kids = held(n); });   // read by the charge strength
     sim.nodes(nodeList());
-    sim.force('link').links(edgeList());
     sim.force('collide').initialize(nodeList());
     sim.force('home').initialize(nodeList());
+    sim.force('charge').initialize(nodeList());
     sim.alpha(alpha).restart();
   }
 
@@ -350,6 +388,11 @@
   }
   var drawPending = false;
   function paint() {
+    // A label lies on the line from its parent's centre through its own: wherever the layout has
+    // nudged it, it points along its edge, which runs on that same line to its dot.
+    nodeList().forEach(function(n) {
+      if (tilts(n) && n.par && nodes[n.par.id]) setTilt(n, Math.atan2(n.y - n.par.y, n.x - n.par.x));
+    });
     nodeList().forEach(function(n) {
       n.el.style.transform = 'translate(' + (n.x - n.w / (n.sc || 1) / 2).toFixed(1) + 'px,' + (n.y - n.h / (n.sc || 1) / 2).toFixed(1) + 'px)' +
         (n.rot ? ' rotate(' + (n.rot * 180 / Math.PI).toFixed(2) + 'deg)' : '') +
