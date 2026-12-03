@@ -247,7 +247,7 @@ tmp(X,I,J,Z) += rewrite(X,Y,Z) * phrase(Y,I,J).`,
   (function playground() {
     const g = $('#graph');
     if (!g) return;
-    let S = SEMIRINGS[0], beta = {}, iter = 0, converged = false, runTimer = null;
+    let S = SEMIRINGS[0], beta = {};
 
     // draw static graph
     const defs = svg('defs', {}, g);
@@ -295,27 +295,19 @@ tmp(X,I,J,Z) += rewrite(X,Y,Z) * phrase(Y,I,J).`,
       $('#pg-w').textContent = S.wIs;
       $('#pg-call').innerHTML = lineify(esc(S.call).replace(/(#.*)/g, '<span class="c">$1</span>'));
       EDGES.forEach((e) => (e.label.textContent = S.ewfmt(e)));
-      reset();
+      solve(); render();
     }
-    function reset() {
-      stopRun();
-      beta = {}; for (const k in NODES) beta[k] = S.zero;
-      iter = 0; converged = false;
-      render(new Set());
-    }
-    // One round of (Jacobi) forward chaining: apply every rule to the old chart.
-    function step() {
-      if (converged) return;
-      const nb = {};
-      for (const k in NODES) {
+    // The solution, directly: beta(I) is the ⊕-sum over paths from I to the
+    // stop node (the graph is acyclic, so a memoized recursion suffices).
+    function solve() {
+      beta = {};
+      const visit = (k) => {
+        if (k in beta) return beta[k];
         let v = k === STOP ? S.one : S.zero;
-        for (const e of EDGES) if (e.u === k) v = S.plus(v, S.mul(S.w(e), beta[e.v]));
-        nb[k] = v;
-      }
-      const changed = new Set(Object.keys(NODES).filter((k) => !same(nb[k], beta[k])));
-      beta = nb; iter++;
-      if (changed.size === 0) converged = true;
-      render(changed);
+        for (const e of EDGES) if (e.u === k) v = S.plus(v, S.mul(S.w(e), visit(e.v)));
+        return (beta[k] = v);
+      };
+      for (const k in NODES) visit(k);
     }
     function goalValue() { return S.mul(S.one, beta[START]); }
     function bestPath() {
@@ -332,7 +324,7 @@ tmp(X,I,J,Z) += rewrite(X,Y,Z) * phrase(Y,I,J).`,
       }
       return path;
     }
-    function render(changed) {
+    function render() {
       for (const k in NODES) {
         const n = NODES[k], v = beta[k];
         const z = isZero(S, v);
@@ -341,32 +333,18 @@ tmp(X,I,J,Z) += rewrite(X,Y,Z) * phrase(Y,I,J).`,
         n.v.setAttribute('text-anchor', shift ? 'start' : 'middle');
         n.v.setAttribute('x', shift ? n.x - 70 : n.x);
         n.g.classList.toggle('filled', !z);
-        if (changed.has(k)) { n.v.classList.remove('fresh'); void n.v.getBBox(); n.v.classList.add('fresh'); }
       }
-      const hot = new Set(converged ? bestPath() : []);
+      const hot = new Set(bestPath());
       EDGES.forEach((e) => {
         e.el.classList.toggle('hot', hot.has(e));
         e.el.setAttribute('marker-end', hot.has(e) ? 'url(#arr-hot)' : 'url(#arr)');
       });
       const gv = goalValue();
       const goalEl = $('#pg-goal');
-      goalEl.textContent = isZero(S, gv) ? (iter ? '—  (not derived yet)' : '—') : S.fmt(gv);
+      goalEl.textContent = S.fmt(gv);
       goalEl.classList.toggle('long', S.key === 'lang');
-      $('#pg-iter').textContent = converged ? `converged after ${iter - 1} iterations` : `iteration ${iter}`;
-      $('#pg-explain').textContent = converged ? S.explain(gv) : (iter === 0
-        ? 'All items start at the semiring zero, so nothing exists yet. Press step to apply every rule once.'
-        : 'Each step applies every rule to the current chart. Values flow backwards from the stop node. Keep stepping until nothing changes.');
-      $('#pg-step').disabled = converged;
-      $('#pg-run').disabled = converged;
+      $('#pg-explain').textContent = S.explain(gv);
     }
-    function stopRun() { clearInterval(runTimer); runTimer = null; }
-    $('#pg-step').addEventListener('click', () => { stopRun(); step(); });
-    $('#pg-reset').addEventListener('click', reset);
-    $('#pg-run').addEventListener('click', () => {
-      stopRun();
-      if (reduced) { while (!converged) step(); return; }
-      runTimer = setInterval(() => { step(); if (converged) stopRun(); }, 450);
-    });
     select(0);
   })();
 

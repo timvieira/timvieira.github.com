@@ -157,8 +157,7 @@ sol.user_query(<span class="s">'total'</span>)</pre>
     <p class="section-lede">
       Keep the rules and change what <code>+</code> and <code>*</code> mean. The same three-line program over a
       graph becomes shortest path, Viterbi, path counting, reachability, or the set of all paths
-      written as strings. Pick a semiring, then press <em>step</em> to watch forward chaining fill in the
-      values the way dyna-pi's solver does.
+      written as strings. Pick a semiring to see the solution and what it means.
     </p>
 
     <div class="playground">
@@ -166,12 +165,6 @@ sol.user_query(<span class="s">'total'</span>)</pre>
       <div class="pg-grid">
         <div class="pg-graph">
           <svg id="graph" viewBox="0 0 560 300" role="img" aria-label="A small weighted graph from a start node A to a stop node E"></svg>
-          <div class="pg-controls">
-            <button type="button" class="btn small" id="pg-reset">reset</button>
-            <button type="button" class="btn small" id="pg-step">step</button>
-            <button type="button" class="btn small primary" id="pg-run">solve</button>
-            <span class="iter" id="pg-iter">iteration 0</span>
-          </div>
         </div>
         <div class="pg-side">
           <div class="code-card tight">
@@ -188,9 +181,10 @@ sol.user_query(<span class="s">'total'</span>)</pre>
             <p class="explain" id="pg-explain"></p>
           </div>
           <p class="fineprint">
-            The graph is solved in your browser by the same forward-chaining idea dyna-pi uses, and every
-            answer matches what dyna-pi returns for this graph. In dyna-pi, rules are always written
-            with <code>+=</code> and <code>*</code>, and the semiring decides what they mean.
+            The number under each node is the value of <code>beta</code> there: the combined value of
+            all paths from that node to E. Every answer matches what dyna-pi returns for this graph. In
+            dyna-pi, rules are always written with <code>+=</code> and <code>*</code>, and the semiring
+            decides what they mean.
           </p>
         </div>
       </div>
