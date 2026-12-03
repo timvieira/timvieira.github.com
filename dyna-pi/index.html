@@ -1,0 +1,438 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>dyna-pi · Dynamic Program Improvement</title>
+<meta name="description" content="dyna-pi is a declarative language and toolkit for dynamic programming. Write the recurrence; dyna-pi runs it, analyzes its complexity, and searches for a faster program.">
+<meta property="og:title" content="dyna-pi · Dynamic Program Improvement">
+<meta property="og:description" content="Write the recurrence. Get the fast algorithm. A declarative language and toolkit for analyzing and improving dynamic programs.">
+<link rel="icon" href="logo.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,600;9..144,700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;600&family=Permanent+Marker&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<header class="nav">
+  <div class="wrap nav-inner">
+    <a class="brand" href="#top"><img src="logo.svg" alt="" width="30" height="30"><span>dyna-pi</span></a>
+    <nav>
+      <a href="#tour">Tour</a>
+      <a href="#semirings">Semirings</a>
+      <a href="#transform">Transformations</a>
+      <a href="#learn">Learn</a>
+      <a href="#install">Install</a>
+      <a class="gh" href="https://github.com/timvieira/dyna-pi" aria-label="dyna-pi on GitHub"><svg viewBox="0 0 16 16" width="20" height="20" aria-hidden="true"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg></a>
+    </nav>
+  </div>
+</header>
+
+<main id="top">
+
+<!-- ============================== HERO ============================== -->
+<section class="hero">
+  <div class="wrap hero-grid">
+    <div class="hero-copy">
+      <p class="eyebrow">dyna-pi · <em>dynamic program improvement</em></p>
+      <h1>Write the recurrence.<br><span class="hl">Get the fast algorithm.</span></h1>
+      <p class="lede">
+        <strong>dyna-pi</strong> is a declarative language and toolkit for dynamic programming.
+        You state your algorithm as a few weighted rules. dyna-pi <strong>runs</strong> them,
+        <strong>analyzes</strong> their time and space complexity, and <strong>searches</strong> over
+        meaning-preserving rewrites for a faster program.
+      </p>
+      <div class="cta-row">
+        <a class="btn primary" href="https://colab.research.google.com/github/timvieira/dyna-pi/blob/main/docs/Demo.ipynb">Try it in Colab <span aria-hidden="true">→</span></a>
+        <a class="btn" href="#tour">Take the tour</a>
+      </div>
+      <div class="install-chip" data-copy='pip install -U "git+https://github.com/timvieira/dyna-pi"'>
+        <code><span class="prompt">$</span> pip install -U "git+https://github.com/timvieira/dyna-pi"</code>
+        <button type="button" class="copy" aria-label="Copy install command">copy</button>
+      </div>
+    </div>
+
+    <div class="hero-demo" aria-label="Examples of programs that dyna-pi improved automatically">
+      <div class="demo-tabs" role="tablist"></div>
+      <div class="demo-card">
+        <div class="demo-pane before">
+          <div class="pane-head"><span>you write</span><span class="cost bad"></span></div>
+          <pre class="dyna" data-slot="before"></pre>
+        </div>
+        <div class="demo-arrow">
+          <code class="call"></code>
+        </div>
+        <div class="demo-pane after">
+          <div class="pane-head"><span>dyna-pi finds</span><span class="cost good"></span></div>
+          <pre class="dyna" data-slot="after"></pre>
+        </div>
+        <p class="demo-note"></p>
+      </div>
+      <p class="hand-note">real output, not a mock-up ↑</p>
+    </div>
+  </div>
+</section>
+
+<!-- ============================== WHY ============================== -->
+<section class="why">
+  <div class="wrap narrow">
+    <h2>Why dyna-pi?</h2>
+    <p>
+      Dynamic programming is everywhere: parsing, shortest paths, sequence alignment, inference in
+      graphical models, and much of classical NLP. The <em>recurrence</em> is usually easy to write down.
+      The hard part is the next step: reorganizing it, without breaking it, into a version with the best
+      asymptotic runtime. That work is unintuitive, slow, and error-prone, and the same tricks get
+      rediscovered paper after paper.
+    </p>
+    <p>
+      dyna-pi turns those tricks into <strong>program transformations</strong> with correctness
+      guarantees, adds <strong>static analysis</strong> that reads off a program's complexity, and lets a
+      <strong>search algorithm</strong> chain the transformations together. You keep the clear, correct
+      program and let the machine find the fast one.
+    </p>
+  </div>
+</section>
+
+<!-- ============================== TOUR ============================== -->
+<section id="tour" class="tour">
+  <div class="wrap">
+    <p class="kicker">01 · the language</p>
+    <h2>A parser in three lines</h2>
+    <div class="split">
+      <div>
+        <p>
+          A Dyna program defines the <strong>values</strong> of <strong>items</strong> through rules. Here is
+          the CKY algorithm, more precisely the <em>inside algorithm</em>, a workhorse of NLP. Read
+          <code>+=</code> as "sum over every way of satisfying the right-hand side."
+        </p>
+        <ul class="legend-list">
+          <li><span class="tok-var">X, I, J, K</span> are <strong>variables</strong>. One rule stands for all of its instantiations.</li>
+          <li><span class="tok-in">rewrite</span>, <span class="tok-in">word</span>, <span class="tok-in">length</span> are <strong>inputs</strong>: the grammar and the sentence.</li>
+          <li><span class="tok-out">total</span> is the <strong>output</strong>: the total weight of all parses.</li>
+          <li><span class="tok-agg">+=</span> <strong>aggregates</strong>, and <code>*</code> combines. Together they form a <a href="#semirings">semiring</a>.</li>
+        </ul>
+        <p>
+          The program says <em>what</em> to compute, not <em>how</em>. Loop order, memoization, and
+          the agenda are left to the solver. That separation of logic and control is what makes the
+          rest of this page possible.
+        </p>
+      </div>
+      <div>
+        <div class="code-card">
+          <div class="code-head"><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="file">cky.py</span></div>
+<pre class="py"><span class="k">import</span> dyna
+
+cky = dyna.Program(<span class="s">"""</span>
+<span class="dyna-inline" data-inputs="rewrite word length" data-outputs="total">phrase(X,I,K) += rewrite(X,W) * word(W,I,K).
+phrase(X,I,K) += rewrite(X,Y,Z) * phrase(Y,I,J) * phrase(Z,J,K).
+total += phrase(s,0,N) * length(N).
+
+inputs: rewrite(_,_,_); rewrite(_,_); word(_,_,_); length(_).
+output: total.</span>
+<span class="s">"""</span>)
+
+sol = cky(grammar + sentence).sol()
+sol.user_query(<span class="s">'total'</span>)</pre>
+          <div class="code-out"><span class="out-label">out</span><span class="dyna-inline" data-outputs="total">total += 2.0.</span></div>
+        </div>
+        <p class="caption">
+          With a toy grammar and the sentence <em>"Papa ate the caviar with the spoon"</em>, the total is
+          <strong>2</strong>, because the sentence has two parses. Who has the spoon?
+        </p>
+        <div class="parses">
+          <div class="parse"><span class="tag">the caviar has it</span>[<sub>S</sub> Papa [<sub>VP</sub> ate [<sub>NP</sub> [<sub>NP</sub> the caviar] [<sub>PP</sub> with the spoon]]]]</div>
+          <div class="parse"><span class="tag">Papa eats with it</span>[<sub>S</sub> Papa [<sub>VP</sub> [<sub>VP</sub> ate [<sub>NP</sub> the caviar]] [<sub>PP</sub> with the spoon]]]</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============================== SEMIRINGS ============================== -->
+<section id="semirings" class="semirings">
+  <div class="wrap">
+    <p class="kicker">02 · semirings</p>
+    <h2>One program, many algorithms</h2>
+    <p class="section-lede">
+      Keep the rules and swap the meaning of <code>⊕</code> and <code>⊗</code>. The same three-line program over a
+      graph becomes shortest path, Viterbi, path counting, reachability, or the set of all paths
+      written as strings. Pick a semiring, then press <em>step</em> to watch forward chaining fill in the
+      values the way dyna-pi's solver does.
+    </p>
+
+    <div class="playground">
+      <div class="sr-tabs" role="tablist" aria-label="Semiring"></div>
+      <div class="pg-grid">
+        <div class="pg-graph">
+          <svg id="graph" viewBox="0 0 560 300" role="img" aria-label="A small weighted graph from a start node A to a stop node E"></svg>
+          <div class="pg-controls">
+            <button type="button" class="btn small" id="pg-reset">reset</button>
+            <button type="button" class="btn small" id="pg-step">step</button>
+            <button type="button" class="btn small primary" id="pg-run">solve</button>
+            <span class="iter" id="pg-iter">iteration 0</span>
+          </div>
+        </div>
+        <div class="pg-side">
+          <div class="code-card tight">
+            <div class="code-head"><span class="file" id="pg-name"></span></div>
+            <pre class="dyna" id="pg-program"></pre>
+          </div>
+          <div class="pg-result">
+            <div class="label">value of <span class="tok-out">goal</span></div>
+            <div class="val" id="pg-goal">—</div>
+            <p class="explain" id="pg-explain"></p>
+          </div>
+          <p class="fineprint">
+            Rules are written in Dyna's aggregator notation (<code>min=</code>, <code>max=</code>, …).
+            In dyna-pi you write the program once with <code>+=</code> and <code>*</code> and choose the
+            semiring in Python: <code id="pg-lift">program.lift_semiring(dyna.MinPlus)</code>.
+          </p>
+        </div>
+      </div>
+    </div>
+
+    <div class="zoo">
+      <span class="zoo-label">semirings that ship with dyna-pi:</span>
+      <span>Boolean</span><span>Count</span><span>Float</span><span>LogVal</span><span>MinPlus</span><span>MaxPlus</span>
+      <span>MaxTimes</span><span>LazySort</span><span>Expectation</span><span>SecondOrderExpectation</span>
+      <span>Entropy</span><span>Interval</span><span>Pareto</span><span>ConvexHull</span><span>RegularLanguage</span>
+      <span>Symbol</span><span>Lineage</span><span>Why</span><span>CutSets</span><span>Bottleneck</span>
+      <span>ThreeValuedLogic</span><span>Lukasiewicz</span><span>…</span>
+    </div>
+  </div>
+</section>
+
+<!-- ============================== TRANSFORMATIONS ============================== -->
+<section id="transform" class="transform">
+  <div class="wrap">
+    <p class="kicker">03 · program transformations</p>
+    <h2>Correct by construction, faster by search</h2>
+    <p class="section-lede">
+      Every step below is a <strong>meaning-preserving</strong> rewrite: the derivations of the old
+      program map one-to-one onto those of the new one, so the values cannot change. Strung together,
+      the steps turn the sum over <em>all-pairs</em> paths into a <em>single-source</em> recurrence. dyna-pi's
+      optimizer can find a sequence like this by itself. Here you drive.
+    </p>
+
+    <div class="stepper">
+      <ol class="steps" id="steps"></ol>
+      <div class="step-view">
+        <div class="code-card">
+          <div class="code-head"><span class="file" id="step-call"></span><span class="cost" id="step-cost"></span></div>
+          <pre class="dyna" id="step-program"></pre>
+        </div>
+        <p class="step-explain" id="step-explain"></p>
+        <div class="step-nav">
+          <button type="button" class="btn small" id="step-prev">← back</button>
+          <button type="button" class="btn small primary" id="step-next">next step →</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="analysis">
+      <div class="analysis-copy">
+        <h3>Static analysis tells you what you bought</h3>
+        <p>
+          Describe your inputs by their sizes, for example <em>k</em> grammar symbols, <em>w</em> words, and
+          <em>n</em> sentence positions. dyna-pi's type analysis then derives a worst-case runtime polynomial
+          for any program. Below, folding in a new item <code>tmp</code> (the "hook trick")
+          turns CKY's <span class="math">k³n³</span> term into <span class="math">k³n² + k²n³</span>.
+        </p>
+      </div>
+      <div class="code-card">
+        <div class="code-head"><span class="file">hook trick</span></div>
+<pre class="py">fast = cky.define(<span class="s">'tmp(X,I,J,Z) += rewrite(X,Y,Z) * phrase(Y,I,J).'</span>).megafolds()[<span class="n">0</span>]
+
+cky.type_analysis(types).runtime().x.expand()
+<span class="c"># <b>k³n³</b> + k³n² + k³ + kn²w + n²w + 2n + 7</span>
+
+fast.type_analysis(types).runtime().x.expand()
+<span class="c"># <b>k³n² + k²n³</b> + k³ + kn²w + kn² + n²w + 2n + 8</span></pre>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============================== NEWTON ============================== -->
+<section id="cyclic" class="cyclic">
+  <div class="wrap">
+    <p class="kicker">04 · solvers</p>
+    <h2>Cycles welcome</h2>
+    <div class="split">
+      <div>
+        <p>
+          Recursive programs can define <em>infinitely many</em> derivations. Fixpoint iteration
+          adds them up a layer at a time and only converges in the limit, sometimes painfully
+          slowly. Take this one-liner, a branching process due to Etessami &amp; Yannakakis:
+        </p>
+        <div class="code-card tight">
+<pre class="dyna" data-outputs="x">x += 0.5 * x * x.
+x += 0.5.</pre>
+        </div>
+        <p>
+          The answer is <span class="math">x = 1</span>. After 1,000 rounds, forward chaining is still at
+          0.998. dyna-pi also ships a <strong>semiring generalization of Newton's method</strong>, which
+          gains a bit of precision every iteration here and solves linear recurrences in a single step. It works
+          beyond the reals too. On the symbolic semiring it returns the answer as a
+          <em>regular expression</em>:
+        </p>
+        <div class="code-card tight">
+<pre class="py">geom = dyna.Program(<span class="s">"x += `b`.  x += `a` * x."</span>, semiring=dyna.Symbol)
+geom.newton()
+<span class="c"># x += (a + a⋅(a)*⋅a + ε)⋅b.      i.e.  x = a*b</span></pre>
+        </div>
+      </div>
+      <figure class="chart-fig">
+        <figcaption>
+          <strong>Error vs. iterations</strong> for <code>x = ½x² + ½</code>, on log–log axes
+        </figcaption>
+        <div class="chart-legend">
+          <span><i class="sw fc"></i>fixpoint iteration</span>
+          <span><i class="sw nt"></i>Newton's method</span>
+        </div>
+        <div class="chart-wrap">
+          <svg id="conv" viewBox="0 0 560 360" role="img" aria-label="Log-log plot: fixpoint iteration error decreases like 2 over t, while Newton's method error halves every iteration"></svg>
+          <div class="tip" id="conv-tip" hidden></div>
+        </div>
+        <details class="table-view">
+          <summary>Show as a table</summary>
+          <table id="conv-table"><thead><tr><th>iteration</th><th>fixpoint error</th><th>Newton error</th></tr></thead><tbody></tbody></table>
+        </details>
+      </figure>
+    </div>
+  </div>
+</section>
+
+<!-- ============================== FEATURES ============================== -->
+<section class="features">
+  <div class="wrap">
+    <p class="kicker">05 · what's inside</p>
+    <h2>A workbench for dynamic programs</h2>
+    <div class="grid6">
+      <article><div class="ico">λ</div><h3>The Dyna language</h3><p>A high-level language for stating dynamic programs as weighted recurrences: variables, structured terms, lists, and built-ins.</p></article>
+      <article><div class="ico">⟳</div><h3>Solvers</h3><p>Agenda-based forward chaining (semi-naive and prioritized), semiring Newton's method, exact solvers for linear programs, and an SCC-ordered solver for cyclic programs.</p></article>
+      <article><div class="ico">O(·)</div><h3>Static analysis</h3><p>Type and mode analysis, plus worst-case time and space bounds as symbolic polynomials in your input sizes.</p></article>
+      <article><div class="ico">⇄</div><h3>Transformations</h3><p>Fold, unfold, speculation, the generalized left-corner transform, rule elimination, and abbreviation, each proven to preserve meaning.</p></article>
+      <article><div class="ico">⌕</div><h3>Optimizer</h3><p>Beam and stochastic search over sequences of transformations, plus proof-assistant-style <em>tactics</em> for semi-automated exploration.</p></article>
+      <article><div class="ico">◉</div><h3>Visualization</h3><p>Computation hypergraphs, derivation trees, and step-by-step solver replays, rendered inline in Jupyter.</p></article>
+    </div>
+  </div>
+</section>
+
+<!-- ============================== LEARN ============================== -->
+<section id="learn" class="learn">
+  <div class="wrap">
+    <p class="kicker">06 · learn</p>
+    <h2>Go deeper</h2>
+
+    <div class="learn-grid">
+      <a class="card feature-card" href="https://colab.research.google.com/github/timvieira/dyna-pi/blob/main/docs/Demo.ipynb">
+        <span class="badge">start here</span>
+        <h3>The tutorial notebook</h3>
+        <p>CKY, solvers, cyclic programs, semirings, fold/unfold, specialization, left-corner transforms, and automated search, all runnable in your browser.</p>
+        <span class="go">Open in Colab →</span>
+      </a>
+      <a class="card" href="https://youtu.be/SUOvgaxFxP4">
+        <span class="badge">video</span>
+        <h3>Thesis defense talk</h3>
+        <p>The big picture in an hour: why automate the improvement of dynamic programs, and how.</p>
+        <span class="go">Watch →</span>
+      </a>
+      <a class="card" href="https://timvieira.github.io/doc/2023-timv-dissertation.pdf">
+        <span class="badge">the book</span>
+        <h3>The dissertation</h3>
+        <p><em>Automating the Analysis and Improvement of Dynamic Programming Algorithms with Applications to NLP</em> (JHU, 2023).</p>
+        <span class="go">Read the PDF →</span>
+      </a>
+    </div>
+
+    <h3 class="sub">A blog series <span class="pill">draft</span></h3>
+    <p class="sub-lede">An approachable path from semirings to Newton's method to Dyna, adapted from the dissertation.</p>
+    <ol class="series">
+      <li><a href="https://timvieira.github.io/semiring-newton/semirings-a-powerful-abstraction-for-dynamic-programming/"><span class="n">bg</span>Semirings: a powerful abstraction for dynamic programming</a></li>
+      <li><a href="https://timvieira.github.io/semiring-newton/weighted-context-free-grammars/"><span class="n">bg</span>Weighted context-free grammars</a></li>
+      <li><a href="https://timvieira.github.io/semiring-newton/weighted-grammars-as-algebraic-systems/"><span class="n">1</span>Weighted grammars as algebraic systems</a></li>
+      <li><a href="https://timvieira.github.io/semiring-newton/solving-linear-grammars-exactly/"><span class="n">2</span>Solving linear grammars exactly</a></li>
+      <li><a href="https://timvieira.github.io/semiring-newton/newtons-method-for-weighted-grammars/"><span class="n">3</span>Newton's method for weighted grammars</a></li>
+      <li><a href="https://timvieira.github.io/semiring-newton/from-weighted-grammars-to-dyna-programs/"><span class="n">★</span>From weighted grammars to Dyna programs: a tour of dyna-pi</a></li>
+    </ol>
+
+    <h3 class="sub">Papers</h3>
+    <ul class="papers">
+      <li><a href="https://arxiv.org/abs/2603.13242">Automating the Analysis and Improvement of Dynamic Programming Algorithms with Applications to Natural Language Processing</a><span>Tim Vieira. PhD dissertation, Johns Hopkins University, 2023.</span></li>
+      <li><a href="https://aclanthology.org/2021.findings-emnlp.322/">Searching for More Efficient Dynamic Programs</a><span>Tim Vieira, Ryan Cotterell, Jason Eisner. Findings of EMNLP 2021.</span></li>
+      <li><a href="https://arxiv.org/abs/2512.23665">Automating the Analysis of Parsing Algorithms (and other Dynamic Programs)</a><span>Tim Vieira, Ryan Cotterell, Jason Eisner. Manuscript.</span></li>
+      <li><a href="https://aclanthology.org/2023.emnlp-main.827">An Exploration of Left-Corner Transformations</a><span>Andreas Opedal, Eleftheria Tsipidi, Tiago Pimentel, Ryan Cotterell, Tim Vieira. EMNLP 2023.</span></li>
+      <li><a href="https://doi.org/10.1145/3088525.3088562">Dyna: Toward a Self-Optimizing Declarative Language for Machine Learning Applications</a><span>Tim Vieira, Matthew Francis-Landau, Nathaniel Wesley Filardo, Farzad Khorasani, Jason Eisner. MAPL 2017.</span></li>
+    </ul>
+  </div>
+</section>
+
+<!-- ============================== FAMILY ============================== -->
+<section class="family">
+  <div class="wrap">
+    <p class="kicker">07 · lineage</p>
+    <h2>Part of the Dyna family</h2>
+    <p class="section-lede">
+      dyna-pi is one branch of the long-running <a href="https://dyna.org/">Dyna project</a>, which asks
+      how far a declarative language for weighted recurrences can go.
+    </p>
+    <ol class="timeline">
+      <li><span class="yr">2005</span><a href="https://aclanthology.org/H05-1036/">Dyna 1</a><p>Eisner, Goldlust &amp; Smith compile weighted logic programs for tagging, parsing, and translation.</p></li>
+      <li><span class="yr">2011</span><a href="https://www.cs.jhu.edu/~jason/papers/">Dyna 2 design</a><p>Eisner &amp; Filardo extend Datalog for modern AI with general aggregation and dynamic updates.</p></li>
+      <li><span class="yr">2017</span><a href="https://doi.org/10.1145/3088525.3088562">Self-optimizing Dyna</a><p>The vision of a Dyna that learns to execute itself efficiently.</p></li>
+      <li><span class="yr">2020</span><a href="https://github.com/matthewfl/dyna-R">dyna-R</a><p>Francis-Landau, Vieira &amp; Eisner give a rewriting-based calculus for bag relations.</p></li>
+      <li class="now"><span class="yr">2023</span><a href="https://github.com/timvieira/dyna-pi">dyna-pi</a><p>Analysis, transformation, and search to improve dynamic programs automatically.</p></li>
+    </ol>
+  </div>
+</section>
+
+<!-- ============================== INSTALL ============================== -->
+<section id="install" class="install">
+  <div class="wrap narrow center">
+    <h2>Ready when you are</h2>
+    <p>Python 3.8+. One command:</p>
+    <div class="install-chip big" data-copy='pip install -U "git+https://github.com/timvieira/dyna-pi"'>
+      <code><span class="prompt">$</span> pip install -U "git+https://github.com/timvieira/dyna-pi"</code>
+      <button type="button" class="copy" aria-label="Copy install command">copy</button>
+    </div>
+    <p class="small">Visualizations use <a href="https://graphviz.org/">Graphviz</a>. Or skip installing and <a href="https://colab.research.google.com/github/timvieira/dyna-pi/blob/main/docs/Demo.ipynb">open the tutorial in Colab</a>.</p>
+    <div class="notice">
+      <strong>Early days.</strong> This is a research release and it has rough edges. Feedback, bug reports,
+      and pull requests are very welcome on the <a href="https://github.com/timvieira/dyna-pi/issues">issue tracker</a>.
+    </div>
+    <div class="cta-row center">
+      <a class="btn primary" href="https://github.com/timvieira/dyna-pi">Star on GitHub</a>
+      <a class="btn" href="https://github.com/timvieira/dyna-pi/blob/main/docs/Demo.ipynb">View the notebook</a>
+    </div>
+  </div>
+</section>
+
+<section class="cite">
+  <div class="wrap narrow">
+    <h3>Citing dyna-pi</h3>
+<pre class="bib" id="bib">@phdthesis{vieira-2023-dissertation,
+  title  = {Automating the Analysis and Improvement of Dynamic Programming
+            Algorithms with Applications to Natural Language Processing},
+  author = {Tim Vieira},
+  school = {Johns Hopkins University},
+  year   = {2023},
+  url    = {https://arxiv.org/abs/2603.13242}
+}</pre>
+    <button type="button" class="btn small" id="copy-bib">copy BibTeX</button>
+  </div>
+</section>
+
+</main>
+
+<footer class="foot">
+  <div class="wrap foot-inner">
+    <div><img src="logo.svg" alt="" width="22" height="22"> dyna-pi · MIT licensed · by <a href="https://timvieira.github.io/">Tim Vieira</a>, with Ryan Cotterell and Jason Eisner</div>
+    <div><a href="https://github.com/timvieira/dyna-pi">GitHub</a> · <a href="https://github.com/timvieira/dyna-pi/issues">Issues</a> · <a href="https://dyna.org/">dyna.org</a></div>
+  </div>
+</footer>
+
+<script src="main.js"></script>
+</body>
+</html>
