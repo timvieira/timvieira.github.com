@@ -195,7 +195,12 @@
   // takes less room across the fan than a level one, so neighbours need not stack up.
   var TILT = 0.45, MAXTILT = 32 * Math.PI / 180;
   function tilts(c) { return c.type === 'theme' || c.type === 'more'; }
+  // A topic label hangs from its dot: the dot is the anchor, on the fan, where the edge ends, and
+  // the label runs on outward from it. On the left of its parent the dot moves to the label's right
+  // end (`flip`), so the label still runs outward and stays the right way up.
   function setTilt(c, a) {
+    c.side = Math.cos(a) >= 0 ? 1 : -1;
+    if (tilts(c)) c.el.classList.toggle('flip', c.side < 0);
     if (!tilts(c)) { c.rot = 0; } else {
       var r = a;
       while (r > Math.PI / 2) r -= Math.PI;   // keep the text the right way up
@@ -242,8 +247,19 @@
     force.initialize = function(ns) { list = ns; };
     return force;
   }
-  function homeX(c) { return c.par ? c.par.x + c.hdx : c.hx; }
-  function homeY(c) { return c.par ? c.par.y + c.hdy : c.hy; }
+  // The anchor in the node's own frame (its dot, for a label; its centre otherwise), and on screen.
+  function anchorLocal(c) { return tilts(c) && c.side ? [c.side * -(c.w / 2 - 15.5), 0] : [0, 0]; }
+  function anchorAt(c) {
+    var l = anchorLocal(c), co = Math.cos(c.rot || 0), si = Math.sin(c.rot || 0);
+    return [c.x + l[0] * co - l[1] * si, c.y + l[0] * si + l[1] * co];
+  }
+  // Home: the anchor's place on the fan, so the centre goes where that puts it.
+  function homeOff(c) {
+    var l = anchorLocal(c), co = Math.cos(c.rot || 0), si = Math.sin(c.rot || 0);
+    return [c.hdx - (l[0] * co - l[1] * si), c.hdy - (l[0] * si + l[1] * co)];
+  }
+  function homeX(c) { return c.par ? c.par.x + homeOff(c)[0] : c.hx; }
+  function homeY(c) { return c.par ? c.par.y + homeOff(c)[1] : c.hy; }
   function homed(c) { return c.par || c.hx != null; }
 
   sim = d3.forceSimulation()
@@ -279,7 +295,8 @@
         (n.rot ? ' rotate(' + (n.rot * 180 / Math.PI).toFixed(2) + 'deg)' : '');
     });
     edgeList().forEach(function(e) {
-      var a = e.source, b = e.target, p = edgePoint(a, b.x, b.y), q = edgePoint(b, a.x, a.y);
+      var a = e.source, b = e.target, hang = tilts(b) && !e.cross && b.par === a;
+      var q = hang ? anchorAt(b) : edgePoint(b, a.x, a.y), p = edgePoint(a, q[0], q[1]);
       var dx = q[0] - p[0], dy = q[1] - p[1], L = Math.hypot(dx, dy) || 1, bend = (hash(e.id) - 0.5) * Math.min(50, L * 0.3);
       var mx = (p[0] + q[0]) / 2 - dy / L * bend, my = (p[1] + q[1]) / 2 + dx / L * bend;
       paths[e.id].setAttribute('d', 'M' + p[0].toFixed(1) + ',' + p[1].toFixed(1) + 'Q' + mx.toFixed(1) + ',' + my.toFixed(1) + ' ' + q[0].toFixed(1) + ',' + q[1].toFixed(1));
