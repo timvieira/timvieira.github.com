@@ -234,12 +234,31 @@
       c.par = n; c.hdx = Math.cos(a) * R; c.hdy = Math.sin(a) * R;
       if (!c.placed) { c.x = n.x + Math.cos(a) * 20; c.y = n.y + Math.sin(a) * 20; c.placed = true; }
     });
+    // How far the open node's fan reaches: the node itself makes way for it (see push()).
+    n.reach = R + kids.reduce(function(r, c) { return Math.max(r, Math.max(c.w, c.h) / 2); }, 0);
+  }
+  // A node's children change its energy. An open node moves outward along its own edge, away from
+  // where it came from, by part of its fan's reach, so its children get room instead of crowding back
+  // toward the hub and its siblings; and it repels the nodes around it the more, the more it holds.
+  // The push eases in and out over a few dozen ticks.
+  var PUSH = 0.5;
+  function easePush(n) {
+    var want = n.open && n.reach ? n.reach * PUSH : 0;
+    n.push = (n.push || 0) + (want - (n.push || 0)) * 0.08;
+  }
+  function pushDir(c) {
+    var dx = c.par ? c.hdx : c.hx, dy = c.par ? c.hdy : c.hy, L = Math.hypot(dx, dy) || 1;
+    return [dx / L, dy / L];
+  }
+  function held(n) {   // children on screen through a tree edge
+    return edgeList().filter(function(e) { return e.source === n && !e.cross && !e.target.leaving; }).length;
   }
   // A pull toward each node's home, read afresh every tick (d3.forceX would cache it).
   function homeForce(k) {
     var list;
     function force(alpha) {
       list.forEach(function(n) {
+        easePush(n);
         if (!homed(n) || n.fx != null) return;
         n.vx += (homeX(n) - n.x) * k * alpha; n.vy += (homeY(n) - n.y) * k * alpha;
       });
@@ -258,8 +277,8 @@
     var l = anchorLocal(c), co = Math.cos(c.rot || 0), si = Math.sin(c.rot || 0);
     return [c.hdx - (l[0] * co - l[1] * si), c.hdy - (l[0] * si + l[1] * co)];
   }
-  function homeX(c) { return c.par ? c.par.x + homeOff(c)[0] : c.hx; }
-  function homeY(c) { return c.par ? c.par.y + homeOff(c)[1] : c.hy; }
+  function homeX(c) { return (c.par ? c.par.x + homeOff(c)[0] : c.hx) + pushDir(c)[0] * (c.push || 0); }
+  function homeY(c) { return (c.par ? c.par.y + homeOff(c)[1] : c.hy) + pushDir(c)[1] * (c.push || 0); }
   function homed(c) { return c.par || c.hx != null; }
 
   sim = d3.forceSimulation()
@@ -268,12 +287,13 @@
     .force('link', d3.forceLink().id(function(d) { return d.id; })
       .distance(function(e) { return (radius(e.source) + radius(e.target)) * 0.75 + 36; })
       .strength(function(e) { return e.cross ? 0.02 : e.source.type === 'hub' ? 0.6 : 0.25; }))
-    .force('charge', d3.forceManyBody().strength(function(n) { return n.leaving ? 0 : -60; }).distanceMax(400))
+    .force('charge', d3.forceManyBody().strength(function(n) { return n.leaving ? 0 : -60 * (1 + 0.5 * (n.kids || 0)); }).distanceMax(400))
     .force('collide', rectCollide(18))
     .force('home', homeForce(0.3))
     .on('tick', draw);
 
   function restart(alpha) {
+    nodeList().forEach(function(n) { n.kids = held(n); });   // read by the charge strength
     sim.nodes(nodeList());
     sim.force('link').links(edgeList());
     sim.force('collide').initialize(nodeList());
