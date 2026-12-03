@@ -175,6 +175,7 @@
       for (var i = 0; i < list.length; i++) for (var j = i + 1; j < list.length; j++) {
         var a = list[i], b = list[j];
         if (a.leaving || b.leaving) continue;
+        if ((a.par && a.par === b.par && tilts(a) && tilts(b)) || (tilts(a) && a.par === b) || (tilts(b) && b.par === a)) continue;
         var dx = b.x - a.x, dy = b.y - a.y;
         var ox = (a.bw + b.bw) / 2 + pad - Math.abs(dx), oy = (a.bh + b.bh) / 2 + pad - Math.abs(dy);
         if (ox <= 0 || oy <= 0) continue;
@@ -193,9 +194,8 @@
   // came from (the hub, for a section): the first child (the biggest topic, the newest paper) in the
   // middle, the rest alternating to either side, all at one distance, evenly spaced. Each keeps a
   // home at its offset from the parent, held loosely, so the fan moves with its parent.
-  // Topic labels tilt partway toward their edge (TILT of the way, at most MAXTILT): a tilted label
-  // takes less room across the fan than a level one, so neighbours need not stack up.
-  var TILT = 0.45, MAXTILT = 32 * Math.PI / 180;
+  // Topic labels lie along their edge, so a label continues its edge's line, and labels side by side
+  // on the fan take only their height of room: the fan can be tight and stay readable.
   function tilts(c) { return c.type === 'theme' || c.type === 'more'; }
   // A topic label hangs from its dot: the dot is the anchor, on the fan, where the edge ends, and
   // the label runs on outward from it. On the left of its parent the dot moves to the label's right
@@ -207,7 +207,7 @@
       var r = a;
       while (r > Math.PI / 2) r -= Math.PI;   // keep the text the right way up
       while (r < -Math.PI / 2) r += Math.PI;
-      c.rot = Math.max(-MAXTILT, Math.min(MAXTILT, r * TILT));
+      c.rot = r;
     }
     bounds(c);
   }
@@ -216,21 +216,34 @@
     var co = Math.abs(Math.cos(c.rot || 0)), si = Math.abs(Math.sin(c.rot || 0));
     c.bw = c.w * co + c.h * si; c.bh = c.w * si + c.h * co;
   }
+  var SPAN = 2.2;   // radians: the widest a fan opens
+  var CONE = 50 * Math.PI / 180;
   function fan(n, kids) {
     var up = edgeList().filter(function(e) { return e.target === n && !e.cross; })[0];
     var src = up ? up.source : {x: n.x - 1, y: n.y};
     var base = Math.atan2(n.y - src.y, n.x - src.x);
+    // Only the children this node places: one another open node already holds keeps its place there.
+    kids = kids.filter(function(c) { return !c.par || c.par === n || !nodes[c.par.id] || !c.par.open; });
+    if (!kids.length) return;
     var m = kids.length;
     // Slots by distance from the middle: 0, +1, -1, +2, -2, ...
     var slot = kids.map(function(_, i) { return i === 0 ? 0 : (i % 2 ? 1 : -1) * Math.ceil(i / 2); });
     var lo = Math.min.apply(null, slot), hi = Math.max.apply(null, slot), mid = (lo + hi) / 2;
     // Room: far enough out that neighbours, a step apart on the arc, clear each other.
-    var foot = kids.reduce(function(f, c) { return Math.max(f, tilts(c) ? c.h + 22 : Math.min(c.w, c.h) + 26); }, 0);
-    var step = Math.min(0.36, (Math.PI * 1.1) / Math.max(1, m - 1));
-    var R = Math.max(radius(n) + 40 + kids.reduce(function(r, c) { return Math.max(r, tilts(c) ? c.w / 2 : radius(c)); }, 0),
+    var labels = kids.every(tilts);
+    var foot = kids.reduce(function(f, c) { return Math.max(f, tilts(c) ? c.h + 12 : Math.min(c.w, c.h) + 26); }, 0);
+    var step = Math.min(labels ? 0.4 : 0.36, (labels ? 2 * CONE : SPAN) / Math.max(1, m - 1));
+    var R = Math.max(radius(n) + (labels ? 34 : 40 + kids.reduce(function(r, c) { return Math.max(r, radius(c)); }, 0)),
                      m > 1 ? foot / step : 0);
+    // A fan of labels stays within CONE of level, on the side it points to, so no label stands on end.
+    if (labels) {
+      var half = step * (hi - lo) / 2, right = Math.cos(base) >= 0;
+      var b = right ? base : Math.atan2(Math.sin(base), -Math.cos(base));   // mirrored to the right
+      b = Math.max(-CONE + half, Math.min(CONE - half, b));
+      base = right ? b : Math.PI - b;
+      if (!right) step = -step;   // mirrored: keep the first child nearest the original direction
+    }
     kids.forEach(function(c, i) {
-      if (c.par && c.par !== n) return;   // already placed by another open node (a shared topic)
       var a = base + (slot[i] - mid) * step;
       setTilt(c, a);
       c.par = n; c.hdx = Math.cos(a) * R; c.hdy = Math.sin(a) * R;
@@ -288,10 +301,10 @@
     .alphaDecay(0.035)
     .force('link', d3.forceLink().id(function(d) { return d.id; })
       .distance(function(e) { return (radius(e.source) + radius(e.target)) * 0.75 + 36; })
-      .strength(function(e) { return e.cross ? 0.02 : e.source.type === 'hub' ? 0.6 : 0.25; }))
-    .force('charge', d3.forceManyBody().strength(function(n) { return n.leaving ? 0 : -60 * (1 + 0.5 * (n.kids || 0)); }).distanceMax(400))
+      .strength(function(e) { return e.cross ? 0.02 : 0; }))
+    .force('charge', d3.forceManyBody().strength(function(n) { return n.leaving ? 0 : n.par ? -30 * (n.kids || 0) : -60 * (1 + 0.5 * (n.kids || 0)); }).distanceMax(400))
     .force('collide', rectCollide(18))
-    .force('home', homeForce(0.3))
+    .force('home', homeForce(0.5))
     .on('tick', draw);
 
   function restart(alpha) {
@@ -345,10 +358,9 @@
     edgeList().forEach(function(e) {
       var a = e.source, b = e.target, hang = tilts(b) && !e.cross && b.par === a;
       var q = hang ? anchorAt(b) : edgePoint(b, a.x, a.y), p = edgePoint(a, q[0], q[1]);
-      var dx = q[0] - p[0], dy = q[1] - p[1], L = Math.hypot(dx, dy) || 1, bend = (hash(e.id) - 0.5) * Math.min(50, L * 0.3);
-      var mx = (p[0] + q[0]) / 2 - dy / L * bend, my = (p[1] + q[1]) / 2 + dx / L * bend;
-      paths[e.id].setAttribute('d', 'M' + p[0].toFixed(1) + ',' + p[1].toFixed(1) + 'Q' + mx.toFixed(1) + ',' + my.toFixed(1) + ' ' + q[0].toFixed(1) + ',' + q[1].toFixed(1));
+      paths[e.id].setAttribute('d', 'M' + p[0].toFixed(1) + ',' + p[1].toFixed(1) + 'L' + q[0].toFixed(1) + ',' + q[1].toFixed(1));
       paths[e.id].classList.toggle('out', !!(a.leaving || b.leaving));
+      paths[e.id].classList.toggle('cross', e.cross || b.par !== a);   // to a topic another node placed
     });
   }
 
@@ -379,6 +391,15 @@
     if (n.type === 'item') { if (!quiet) resized(n); else measure(n); return; }
     Object.keys(edges).forEach(function(k) { if (edges[k].source === n && !edges[k].cross) removeEdge(k); });
     sweep();
+    var adopt = [];
+    nodeList().forEach(function(c) {
+      if (c.par !== n || c.leaving) return;
+      var e = edgeList().filter(function(e) { return e.target === c && !e.cross && e.source.open; })[0];
+      if (e && adopt.indexOf(e.source) < 0) adopt.push(e.source);
+    });
+    adopt.forEach(function(o) {
+      fan(o, edgeList().filter(function(e) { return e.source === o && !e.cross; }).map(function(e) { return e.target; }));
+    });
     if (!quiet) { focusOn([n]); restart(0.5); }
   }
   function sweep() {
