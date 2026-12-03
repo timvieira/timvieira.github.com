@@ -134,10 +134,12 @@
   function measure(n) { n.w = n.el.offsetWidth; n.h = n.el.offsetHeight; bounds(n); }
 
   function addNode(id, from) {
-    if (nodes[id]) { nodes[id].el.classList.remove('leaving'); delete nodes[id].leaving; return nodes[id]; }
+    if (nodes[id]) { nodes[id].el.classList.remove('leaving'); delete nodes[id].leaving; delete nodes[id].died; return nodes[id]; }
     var n = makeEl(id);
     n.el.classList.add('entering');
-    world.appendChild(n.el);
+    // Behind its parent, so it grows out from under it.
+    if (from.el) world.insertBefore(n.el, from.el); else world.appendChild(n.el);
+    if (from.el && !reduce) { n.born = performance.now(); n.from = from; }
     measure(n);
     // Start at the parent; the layout fans it out (see fan()).
     n.x = from.x + (hash(id) - 0.5) * 10; n.y = from.y + (hash(id + '.') - 0.5) * 10;
@@ -309,10 +311,36 @@
     var lx = dx * t, ly = dy * t, c2 = Math.cos(n.rot || 0), s2 = Math.sin(n.rot || 0);
     return [n.x + lx * c2 - ly * s2, n.y + lx * s2 + ly * c2];
   }
+  // A new node sprouts: it is drawn growing out of its parent's centre along its edge to where the
+  // layout has it, over SPROUT ms; a node that folds away shrinks back into its parent the same way.
+  // Only the drawing moves: the simulation keeps the real positions.
+  var SPROUT = 750, WILT = 400;
+  function ease(t) { return 1 - Math.pow(1 - t, 2.2); }
   function draw() {
+    var now = performance.now(), real = [];
     nodeList().forEach(function(n) {
-      n.el.style.transform = 'translate(' + (n.x - n.w / 2).toFixed(1) + 'px,' + (n.y - n.h / 2).toFixed(1) + 'px)' +
-        (n.rot ? ' rotate(' + (n.rot * 180 / Math.PI).toFixed(2) + 'deg)' : '');
+      var f = 1, src = null;
+      if (n.born) { f = ease(Math.min(1, (now - n.born) / SPROUT)); src = n.from; if (f >= 1) { delete n.born; delete n.from; } }
+      if (n.died && n.par) { f = 1 - ease(Math.min(1, (now - n.died) / WILT)); src = n.par; }
+      if (!src || f >= 1 || !nodes[src.id]) { if (n.faded) { n.el.style.opacity = ''; n.el.style.transition = ''; delete n.faded; } return; }
+      // Visible from the start of the sprout (and to the end of the wilt), not after a separate fade.
+      n.el.style.transition = 'box-shadow 0.25s ease'; n.el.style.opacity = Math.min(1, 0.25 + 1.5 * f).toFixed(3); n.faded = true;
+      real.push([n, n.x, n.y, n.w, n.h]);
+      var s = 0.15 + 0.85 * f;
+      n.x = src.x + (n.x - src.x) * f; n.y = src.y + (n.y - src.y) * f; n.w *= s; n.h *= s; n.sc = s;
+    });
+    paint();
+    real.forEach(function(r) { r[0].x = r[1]; r[0].y = r[2]; r[0].w = r[3]; r[0].h = r[4]; delete r[0].sc; });
+    // Keep drawing until every sprout has finished, even if the layout has come to rest.
+    if (!drawPending && nodeList().some(function(n) { return n.born || n.died; }))
+      { drawPending = true; requestAnimationFrame(function() { drawPending = false; if (sim.alpha() < sim.alphaMin()) draw(); }); }
+  }
+  var drawPending = false;
+  function paint() {
+    nodeList().forEach(function(n) {
+      n.el.style.transform = 'translate(' + (n.x - n.w / (n.sc || 1) / 2).toFixed(1) + 'px,' + (n.y - n.h / (n.sc || 1) / 2).toFixed(1) + 'px)' +
+        (n.rot ? ' rotate(' + (n.rot * 180 / Math.PI).toFixed(2) + 'deg)' : '') +
+        (n.sc ? ' scale(' + n.sc.toFixed(3) + ')' : '');
     });
     edgeList().forEach(function(e) {
       var a = e.source, b = e.target, hang = tilts(b) && !e.cross && b.par === a;
@@ -363,6 +391,7 @@
         if (!parents.length) {
           held = true;
           c.leaving = true; c.open = false;
+          if (!reduce) c.died = performance.now();
           c.el.classList.add('leaving');
           Object.keys(edges).forEach(function(k) { if (edges[k].source === c || edges[k].target === c) removeEdge(k); });
           setTimeout(function() { if (c.leaving) { c.el.remove(); delete nodes[c.id]; restart(0.1); } }, 420);
@@ -542,7 +571,7 @@
     hub.x = 0; hub.y = 0; hub.fx = 0; hub.fy = 0;
     hub.el.classList.remove('entering');
     SECTIONS.forEach(function(s) {
-      var c = addNode('sec:' + s.id, {x: 0, y: 0});
+      var c = addNode('sec:' + s.id, hub);
       c.x = s.dir[0] * 420; c.y = s.dir[1] * 220; c.hx = c.x; c.hy = c.y; c.placed = true;
       addEdge(hub, c);
     });
