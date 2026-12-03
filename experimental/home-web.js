@@ -240,7 +240,6 @@
       paths[e.id].setAttribute('d', 'M' + p[0].toFixed(1) + ',' + p[1].toFixed(1) + 'Q' + mx.toFixed(1) + ',' + my.toFixed(1) + ' ' + q[0].toFixed(1) + ',' + q[1].toFixed(1));
       paths[e.id].classList.toggle('out', !!(a.leaving || b.leaving));
     });
-    follow();
   }
 
   // ---- Opening and folding ----
@@ -310,51 +309,130 @@
     Object.keys(paths).forEach(function(k) { var e = edges[k]; paths[k].classList.toggle('lit', !!id && (e.source.id === id || e.target.id === id)); });
   }
 
-  // ---- The camera: follows what was just opened, until the visitor moves it ----
-  var cam = {x: 0, y: 0, k: 1}, goal = null, followUntil = 0, moved = false;
+  // ---- The camera ----
+  // `cam` is drawn; `aim` is where it is heading. Zooms ease toward their aim; a release after a drag
+  // keeps gliding (`vel`) and slows down; after a click that opens something, the camera follows
+  // the new part of the web (`goal`) until the visitor moves it.
+  var KMIN = 0.15, KMAX = 2.5;
+  var cam = {x: 0, y: 0, k: 1}, aim = null, vel = null, goal = null, followUntil = 0, moved = false;
   function applyCam() { world.style.transform = 'translate(' + cam.x.toFixed(1) + 'px,' + cam.y.toFixed(1) + 'px) scale(' + cam.k.toFixed(4) + ')'; }
-  function focusOn(list) { goal = list; followUntil = performance.now() + 1600; if (!sim || sim.alpha() < sim.alphaMin()) follow(); }
-  function frameFor(list) {
+  function focusOn(list) { goal = list; followUntil = performance.now() + 1600; vel = null; }
+  function frameFor(list, kmin) {
     var x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
     list.forEach(function(n) { if (!n.leaving) { x0 = Math.min(x0, n.x - n.w / 2); x1 = Math.max(x1, n.x + n.w / 2); y0 = Math.min(y0, n.y - n.h / 2); y1 = Math.max(y1, n.y + n.h / 2); } });
     var W = window.innerWidth, H = window.innerHeight - 40;
-    var k = Math.max(0.42, Math.min(1, (W - 120) / (x1 - x0), (H - 120) / (y1 - y0)));
+    var k = Math.max(kmin || 0.35, Math.min(1, (W - 120) / (x1 - x0), (H - 120) / (y1 - y0)));
     return {k: k, x: W / 2 - (x0 + x1) / 2 * k, y: H / 2 - (y0 + y1) / 2 * k};
   }
-  function follow() {
-    if (!goal || performance.now() > followUntil) return;
-    var f = frameFor(goal), t = reduce ? 1 : 0.09;
-    cam.k += (f.k - cam.k) * t; cam.x += (f.x - cam.x) * t; cam.y += (f.y - cam.y) * t;
-    applyCam();
-    if (sim.alpha() < sim.alphaMin()) requestAnimationFrame(follow);
+  // Zoom by `f` keeping the screen point (px, py) still.
+  function zoomAt(px, py, f, now) {
+    var base = aim || cam, k = Math.max(KMIN, Math.min(KMAX, base.k * f)), r = k / base.k;
+    var next = {k: k, x: px - (px - base.x) * r, y: py - (py - base.y) * r};
+    goal = null; vel = null;
+    if (now || reduce) { cam = next; aim = null; applyCam(); } else aim = next;
   }
-  // A follow that keeps going after the layout has come to rest.
-  (function tickCam() { if (goal && performance.now() <= followUntil && sim.alpha() < sim.alphaMin()) follow(); requestAnimationFrame(tickCam); })();
+  function stopMotion() { goal = null; aim = null; vel = null; }
+  var last = performance.now();
+  (function frame(now) {
+    var dt = Math.min(50, now - last); last = now;
+    if (goal && now <= followUntil) aim = frameFor(goal);
+    else if (goal) goal = null;
+    if (aim) {
+      var t = reduce ? 1 : 1 - Math.pow(1 - (goal ? 0.09 : 0.22), dt / 16.7);
+      cam.k += (aim.k - cam.k) * t; cam.x += (aim.x - cam.x) * t; cam.y += (aim.y - cam.y) * t;
+      if (!goal && Math.abs(aim.k - cam.k) < 1e-4 && Math.abs(aim.x - cam.x) < 0.3 && Math.abs(aim.y - cam.y) < 0.3) { cam = aim; aim = null; }
+      applyCam();
+    } else if (vel) {
+      cam.x += vel.x * dt; cam.y += vel.y * dt;
+      var decay = Math.pow(0.996, dt);   // the glide halves in about 170 ms
+      vel.x *= decay; vel.y *= decay;
+      if (Math.hypot(vel.x, vel.y) < 0.01) vel = null;
+      applyCam();
+    }
+    requestAnimationFrame(frame);
+  })(last);
 
-  // Drag to pan; scroll (two fingers) to pan; pinch or ctrl-scroll to zoom about the pointer.
-  var drag = null;
+  // Drag to pan (anywhere, boxes included: a drag is not a click); two fingers on a touch screen
+  // pan and pinch together.
+  var pts = {}, drag = null, pinch = null, trail = [];
+  function center() { var ks = Object.keys(pts), x = 0, y = 0; ks.forEach(function(k) { x += pts[k].x; y += pts[k].y; }); return [x / ks.length, y / ks.length]; }
+  function spread() { var ks = Object.keys(pts); return ks.length < 2 ? 0 : Math.hypot(pts[ks[0]].x - pts[ks[1]].x, pts[ks[0]].y - pts[ks[1]].y); }
   stage.addEventListener('pointerdown', function(e) {
-    moved = false;
-    if (e.button !== 0) return;
-    drag = {x: e.clientX, y: e.clientY, cx: cam.x, cy: cam.y, id: e.pointerId};
+    if (e.pointerType === 'mouse' && e.button !== 0) return;
+    pts[e.pointerId] = {x: e.clientX, y: e.clientY};
+    stopMotion();
+    if (Object.keys(pts).length === 1) { moved = false; drag = {x: e.clientX, y: e.clientY, cx: cam.x, cy: cam.y}; trail = [[performance.now(), e.clientX, e.clientY]]; }
+    else { var c = center(); pinch = {c: c, d: spread(), cam: {x: cam.x, y: cam.y, k: cam.k}}; drag = null; moved = true; }
   });
   window.addEventListener('pointermove', function(e) {
+    if (!pts[e.pointerId]) return;
+    pts[e.pointerId] = {x: e.clientX, y: e.clientY};
+    if (pinch) {
+      var c = center(), d = spread() || pinch.d, k = Math.max(KMIN, Math.min(KMAX, pinch.cam.k * d / pinch.d)), r = k / pinch.cam.k;
+      cam = {k: k, x: c[0] - (pinch.c[0] - pinch.cam.x) * r, y: c[1] - (pinch.c[1] - pinch.cam.y) * r};
+      applyCam();
+      return;
+    }
     if (!drag) return;
     var dx = e.clientX - drag.x, dy = e.clientY - drag.y;
     if (!moved && Math.hypot(dx, dy) < 4) return;
-    if (!moved) { moved = true; stage.classList.add('dragging'); goal = null; }
+    if (!moved) { moved = true; stage.classList.add('dragging'); try { stage.setPointerCapture(e.pointerId); } catch (err) {} }
     cam.x = drag.cx + dx; cam.y = drag.cy + dy; applyCam();
+    var now = performance.now();
+    trail.push([now, e.clientX, e.clientY]);
+    while (trail.length > 2 && now - trail[0][0] > 80) trail.shift();
   });
-  window.addEventListener('pointerup', function() { drag = null; stage.classList.remove('dragging'); setTimeout(function() { moved = false; }, 0); });
+  function release(e) {
+    if (!pts[e.pointerId]) return;
+    delete pts[e.pointerId];
+    var left = Object.keys(pts).length;
+    if (pinch) { if (left < 2) pinch = null; if (left === 1) { var k = Object.keys(pts)[0]; drag = {x: pts[k].x, y: pts[k].y, cx: cam.x, cy: cam.y}; trail = []; } return; }
+    if (drag && moved && trail.length > 1 && !reduce) {
+      // Let go while moving: keep gliding at the speed of the last 80 ms.
+      var a = trail[0], b = trail[trail.length - 1], dt = Math.max(16, b[0] - a[0]);
+      if (performance.now() - b[0] < 60) vel = {x: (b[1] - a[1]) / dt, y: (b[2] - a[2]) / dt};
+    }
+    drag = null; stage.classList.remove('dragging');
+    setTimeout(function() { moved = false; }, 0);
+  }
+  window.addEventListener('pointerup', release);
+  window.addEventListener('pointercancel', release);
+
+  // A mouse wheel zooms about the pointer. On a trackpad, two fingers pan and a pinch zooms (the
+  // browser reports a pinch as a wheel event with ctrlKey).
+  function isMouseWheel(e) {
+    return e.deltaMode !== 0 || (e.deltaX === 0 && Math.abs(e.deltaY) >= 40 && Number.isInteger(e.deltaY));
+  }
   stage.addEventListener('wheel', function(e) {
     e.preventDefault();
-    goal = null;
-    if (e.ctrlKey) {
-      var k = Math.max(0.3, Math.min(1.6, cam.k * Math.exp(-e.deltaY * 0.01)));
-      cam.x = e.clientX - (e.clientX - cam.x) * k / cam.k; cam.y = e.clientY - (e.clientY - cam.y) * k / cam.k; cam.k = k;
-    } else { cam.x -= e.deltaX; cam.y -= e.deltaY; }
-    applyCam();
+    if (e.ctrlKey) { goal = null; vel = null; aim = null; zoomAt(e.clientX, e.clientY, Math.exp(-e.deltaY * 0.012), true); }
+    else if (isMouseWheel(e)) zoomAt(e.clientX, e.clientY, Math.exp(-(e.deltaMode === 1 ? e.deltaY * 33 : e.deltaY) * 0.0022));
+    else { stopMotion(); cam.x -= e.deltaX; cam.y -= e.deltaY; applyCam(); }
   }, {passive: false});
+
+  // Double-click empty space to zoom in there (shift: out).
+  stage.addEventListener('dblclick', function(e) {
+    if (e.target.closest('.node')) return;
+    zoomAt(e.clientX, e.clientY, e.shiftKey ? 1 / 1.8 : 1.8);
+  });
+
+  function fitAll() { goal = null; vel = null; aim = frameFor(nodeList(), KMIN); }
+  function zoomBy(f) { zoomAt(window.innerWidth / 2, (window.innerHeight - 40) / 2, f); }
+  document.getElementById('zoom-in').addEventListener('click', function() { zoomBy(1.5); });
+  document.getElementById('zoom-out').addEventListener('click', function() { zoomBy(1 / 1.5); });
+  document.getElementById('fit').addEventListener('click', fitAll);
+  window.addEventListener('keydown', function(e) {
+    if (e.metaKey || e.ctrlKey || e.altKey) return;
+    var step = 120;
+    if (e.key === '+' || e.key === '=') zoomBy(1.5);
+    else if (e.key === '-' || e.key === '_') zoomBy(1 / 1.5);
+    else if (e.key === '0' || e.key === 'f') fitAll();
+    else if (e.key.indexOf('Arrow') === 0) {
+      var b = aim || cam;
+      aim = {k: b.k, x: b.x + (e.key === 'ArrowLeft' ? step : e.key === 'ArrowRight' ? -step : 0), y: b.y + (e.key === 'ArrowUp' ? step : e.key === 'ArrowDown' ? -step : 0)};
+      goal = null; vel = null; e.preventDefault();
+    }
+  });
 
   // ---- Home: the portrait ----
   var hub;

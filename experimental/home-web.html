@@ -96,6 +96,11 @@
   #controls button { font: inherit; color: var(--link); background: none; border: none; border-bottom: 1px solid rgba(139,74,58,.3); cursor: pointer; margin-right: 14px; }
   #controls a { color: var(--link); text-decoration: none; border-bottom: 1px solid rgba(139,74,58,.3); margin-right: 14px; }
   #controls .hint { margin-left: 4px; }
+  #zoom { position: fixed; right: 14px; bottom: 12px; z-index: 5; display: flex; flex-direction: column; gap: 6px; }
+  #zoom button { width: 36px; height: 36px; font: inherit; font-size: 20px; line-height: 1; color: var(--ink-light);
+    background: var(--card); border: none; border-radius: 4px; cursor: pointer; box-shadow: 1px 2px 8px rgba(0,0,0,.12); }
+  #zoom button#fit { font-size: 13px; }
+  #zoom button:hover { color: var(--link); }
 </style>
 </head>
 <body>
@@ -103,7 +108,12 @@
 <div id="controls">
   <button id="home" type="button">Home</button>
   <a href="index.html">Classic page</a>
-  <span class="hint">click a box to grow the web · drag to move · scroll or pinch to zoom</span>
+  <span class="hint">click a box to grow the web · drag to move · scroll or pinch to zoom · double-click to zoom in</span>
+</div>
+<div id="zoom">
+  <button id="zoom-in" type="button" title="Zoom in (+)">+</button>
+  <button id="zoom-out" type="button" title="Zoom out (−)">−</button>
+  <button id="fit" type="button" title="Show the whole web (0)">Fit</button>
 </div>
 
 <template id="hub-tpl">
