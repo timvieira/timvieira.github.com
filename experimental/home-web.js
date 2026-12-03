@@ -377,7 +377,17 @@
   // the new part of the web (`goal`) until the visitor moves it.
   var KMIN = 0.15, KMAX = 2.5;
   var cam = {x: 0, y: 0, k: 1}, aim = null, vel = null, goal = null, followUntil = 0, moved = false;
-  function applyCam() { world.style.transform = 'translate(' + cam.x.toFixed(1) + 'px,' + cam.y.toFixed(1) + 'px) scale(' + cam.k.toFixed(4) + ')'; }
+  // The dotted grid lies on the paper, under the web: it pans and zooms with it. Every fifth dot is
+  // a little stronger, as in a notebook; zoomed far out, the fine dots fade so the grid stays light.
+  var GRID = 24;
+  function applyCam() {
+    world.style.transform = 'translate(' + cam.x.toFixed(1) + 'px,' + cam.y.toFixed(1) + 'px) scale(' + cam.k.toFixed(4) + ')';
+    var g = GRID * cam.k, G = g * 5, fine = Math.max(0, Math.min(1, (g - 7) / 8));
+    var st = stage.style;
+    st.backgroundSize = G + 'px ' + G + 'px, ' + g + 'px ' + g + 'px';
+    st.backgroundPosition = cam.x + 'px ' + cam.y + 'px, ' + cam.x + 'px ' + cam.y + 'px';
+    st.setProperty('--fine', (0.16 * fine).toFixed(3));
+  }
   function focusOn(list) { goal = list; followUntil = performance.now() + 1600; vel = null; }
   function frameFor(list, kmin) {
     var x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
