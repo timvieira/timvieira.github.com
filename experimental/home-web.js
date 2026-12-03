@@ -43,7 +43,7 @@
      dir: [1, -0.35]},
     {id: 'writing', title: 'Writing', sum: '<em>Graduate Descent</em>, a blog: ' + D.posts.length + ' tutorial-style posts', dir: [1, 0.75]},
     {id: 'path', title: 'Path', sum: 'ETH Zürich · Johns Hopkins · UMass · UIUC', dir: [-1, 0.75]},
-    {id: 'fun', title: 'Fun', sum: 'Climbing, walking on my hands, roller derby, lowriders, and family', dir: [-1, -0.35]}
+    {id: 'fun', title: 'Personal', sum: 'Climbing, walking on my hands, roller derby, lowriders, and family', dir: [-1, -0.35]}
   ];
 
   // Each click adds a handful of nodes: past LIMIT, the rest wait behind a "more" node.
