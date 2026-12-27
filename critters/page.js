@@ -18,7 +18,6 @@ document.addEventListener('click', e => { const b = e.target.closest('button.pok
   s.say = v => { $('weight').textContent = v + '%'; }; $('again').onclick = () => s.poke(null); }
 stageOf('tok').say = n => { $('toks').textContent = n; };
 stageOf('smc').say = one => { $('smcs').textContent = one ? 'One family has taken over. Poke them for a fresh litter.' : 'Good drafts swell up and split in two. Bad ones shrink away.'; };
-stageOf('bench').say = n => { $('benches').textContent = n === 4 ? 'Everyone got picked, once each. Poke to send them back up.' : 'Someone gets picked and hops down, and the rest spread out to fill the bench.'; };
 { const li = [...document.querySelectorAll('#stops li')], on = i => li.forEach((l, k) => l.classList.toggle('on', k === i)); stageOf('journey').say = on; on(0); }
 
 // Scrolling gives everybody a jolt.
@@ -26,10 +25,9 @@ stageOf('bench').say = n => { $('benches').textContent = n === 4 ? 'Everyone got
 
 // Papers by topic, and the long lists.
 const papers = [...document.querySelectorAll('#paperlist > li')], chips = [...document.querySelectorAll('#chips button')]; let topic = '', all = false;
-function show() { let n = 0; papers.forEach((p, i) => { const hit = !topic || p.dataset.t.split(' ').includes(topic); p.hidden = !(hit && (topic || all || i < 12)); if (!p.hidden) n++; }); chips.forEach(c => c.setAttribute('aria-pressed', c.dataset.t === topic)); $('more').hidden = !!topic; $('more').textContent = all ? 'Show fewer' : `Show all ${papers.length} papers`; $('shown').textContent = topic ? `${n} paper${n === 1 ? '' : 's'}` : ''; }
-const choose = t => { topic = t; show(); setTimeout(() => papers.filter(p => !p.hidden).slice(0, 12).forEach((p, i) => { const s = p.querySelector('canvas')._s; if (s && !nap) s.after(i * 0.05, () => s.cr.forEach(c => { if (c.legs && !c.air) c.hop(8); })); }), 60); };
+function show() { let n = 0; papers.forEach((p, i) => { const hit = !topic || p.dataset.t.split(' ').includes(topic); p.hidden = !(hit && (topic || all || i < 12)); if (!p.hidden) n++; }); chips.forEach(c => c.setAttribute('aria-pressed', c.dataset.t === topic)); document.querySelectorAll('.topic').forEach(d => { d.hidden = d.dataset.t !== topic; }); $('more').hidden = !!topic; $('more').textContent = all ? 'Show fewer' : `Show all ${papers.length} papers`; $('shown').textContent = topic ? `${n} paper${n === 1 ? '' : 's'}` : ''; }
+const choose = t => { topic = t; show(); { const cv = document.querySelector('.topic:not([hidden]) canvas'); if (cv && cv._s.auto) cv._s.next = 0.35; } setTimeout(() => papers.filter(p => !p.hidden).slice(0, 12).forEach((p, i) => { const s = p.querySelector('canvas')._s; if (s && !nap) s.after(i * 0.05, () => s.cr.forEach(c => { if (c.legs && !c.air) c.hop(8); })); }), 60); };
 chips.forEach(c => { c.onclick = () => choose(c.dataset.t); }); $('more').onclick = () => { all = !all; show(); if (!all) $('papers').scrollIntoView(); }; show();
-document.querySelectorAll('a[data-topic]').forEach(a => a.addEventListener('click', () => choose(a.dataset.topic)));
 const posts = [...document.querySelectorAll('#postlist > li')]; let allp = false; const showp = () => { posts.forEach((p, i) => { p.hidden = !allp && i >= 8; }); $('morep').textContent = allp ? 'Show fewer' : `Show all ${posts.length} posts`; }; $('morep').onclick = () => { allp = !allp; showp(); if (!allp) $('blog').scrollIntoView(); }; showp();
 
 // Nap time.

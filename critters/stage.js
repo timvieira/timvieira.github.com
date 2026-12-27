@@ -70,11 +70,13 @@ class Crit {
 class Stage {
   constructor(cv) { this.cv = cv; this.t = rnd(0, 9); this.q = []; this.cr = []; this.auto = [2.5, 6]; this.next = rnd(0.5, 5); this.c = cv.getContext('2d'); }
   after(s, f) { this.q.push({ at: this.t + s, f }); }
+  val(v, k = 90, d = 12) { const o = { v, to: v, k, d }; (this.vals = this.vals || []).push(o); return o; } // a number that springs to .to
+  seq(...L) { L.forEach(([t, f]) => this.after(t, f)); }
   add(o) { const k = new Crit(o); this.cr.push(k); return k; }
   step(dt, p, nap) {
     this.t += dt; if (this.q.length) { const due = this.q.filter(e => e.at <= this.t); this.q = this.q.filter(e => e.at > this.t); due.forEach(e => e.f()); }
     if (!nap && this.act && this.auto) { this.next -= dt; if (this.next < 0) { this.next = rnd(...this.auto); this.act(); } }
-    if (this.pre) this.pre(dt, p, nap); this.cr.forEach(k => k.step(dt, p)); if (this.post) this.post(dt, p, nap);
+    if (this.vals) this.vals.forEach(o => spring(o, 'v', o.to, dt, o.k, o.d)); if (this.pre) this.pre(dt, p, nap); this.cr.forEach(k => k.step(dt, p)); if (this.post) this.post(dt, p, nap);
   }
   paint(nap) {
     const c = this.c; c.lineCap = c.lineJoin = 'round';
@@ -155,13 +157,6 @@ ACTS.tokenizer = s => caterpillar(s, { n: 12, text: 'Hello, world', x: 18, cw: 2
 ACTS.gumbels = s => { s.auto = [4, 8]; jumpers(s, { x: 62, gap: 98, w: 56, base: 24, k: 14, max: 118, G: 200, tally: true }); }; ACTS.gumbels.floor = 200;
 ACTS.drafts = s => { s.auto = [4, 7]; litter(s, { slots: [46, 122, 198, 274], size: 48, G: 170 }); }; ACTS.drafts.floor = 170;
 ACTS.parse = s => { s.auto = [3, 5]; pyramid(s, { x: 42, w: 236, G: 190 }); }; ACTS.parse.floor = 190;
-ACTS.bench = s => { s.auto = [3, 6]; bench(s, { p: [0.4, 0.3, 0.2, 0.1], x: 30, W: 260, h: 44, shelf: 102, G: 200, size: 40, slots: [46, 122, 198, 274] }); }; ACTS.bench.floor = 200;
-ACTS.committee = s => {
-  s.auto = [4, 8]; const cr = Array.from({ length: 9 }, (_, i) => s.add({ x: 32 + i * 32, y: 122, w: 28, h: 28, c: COL[i % 3], shape: ['circ', 'rect', 'tri'][i % 3] })), sub = [], wt = [], L = (i, j) => i % 3 === j % 3 ? 0.94 : 0.1; let on = [];
-  for (let a = 0; a < 9; a++) for (let b = a + 1; b < 9; b++) for (let c = b + 1; c < 9; c++) { const x = L(a, b), y = L(a, c), z = L(b, c); sub.push([a, b, c]); wt.push(Math.max(0, 1 + 2 * x * y * z - x * x - y * y - z * z)); }
-  s.under = c => line(c, [[14, 122], [306, 122]], K, 2);
-  s.act = () => { const S = sub[pick(wt)]; cr.forEach((c, i) => { const k = S.indexOf(i); if (k >= 0) c.jumpTo(80 + k * 80, 200, 20).size(44).glad = 1.5; else if (on.includes(i)) c.jumpTo(32 + i * 32, 122, 14).size(28); }); on = S; };
-}; ACTS.committee.floor = 200;
 ACTS.box = s => { // three samples as unit vectors; weight = volume squared
   const OX = 282, OY = 266, SC = 170, RAD = Math.PI / 180, add = (...v) => v.reduce((a, b) => [a[0] + b[0], a[1] + b[1], a[2] + b[2]]), mul = (v, k) => v.map(x => x * k), proj = p => [OX + SC * (p[0] + 0.5 * p[1]), OY - SC * (p[2] + 0.36 * p[1])];
   const vec = (th, ph) => { const a = th * RAD, b = ph * RAD; return [[1, 0, 0], [Math.cos(a), -Math.sin(a), 0], [-0.94 * Math.cos(b), 0.34 * Math.cos(b), Math.sin(b)]]; };
@@ -215,12 +210,6 @@ mini('split', s => litter(s, { slots: [22, 60, 98], size: 26, G }));
 mini('gumbel', s => jumpers(s, { x: 24, gap: 36, w: 24, base: 12, k: 6, max: 34, G }));
 mini('stack', s => pyramid(s, { x: 14, w: 92, G }));
 mini('bar', s => bench(s, { p: [0.5, 0.3, 0.2], x: 8, W: 104, h: 20, shelf: 38, G, size: 20, slots: [24, 60, 96] }));
-mini('drop', s => { // a point falls on a bar; wide pieces get hit more
-  const P = [0.5, 0.3, 0.2]; let x = 6; P.forEach((p, i) => { const w = p * 108; s.add({ x: x + w / 2, y: G, w: w - 2, h: 20, c: COL[i], shape: 'rect' }); x += w; }); const b = { on: false };
-  s.act = () => { if (!b.on) Object.assign(b, { on: true, x: 6 + Math.random() * 108, y: 0, v: 0, hit: 0 }); };
-  s.post = dt => { if (!b.on) return; b.v += GRAV * 0.7 * dt; b.y += b.v * dt; if (!b.hit && b.y > 50) { const c = s.cr[b.x < 60 ? 0 : b.x < 92.4 ? 1 : 2]; c.v_sq = -7; c.glad = 1.2; b.hit = 1; b.v = -170; } else if (b.hit && b.y > 52 && b.v > 0) b.on = false; };
-  s.over = c => { if (b.on) disc(c, b.x, b.y, 4.5, K); };
-});
 mini('states', s => { // a finite machine, one state at a time
   const X = [22, 60, 98]; let i = 0; const w = s.add({ x: 22, y: 72, w: 22, h: 22, c: K, shape: 'half' }); s.floor = 0; s.auto = [1.2, 2.4];
   s.under = c => { X.forEach((x, k) => { c.beginPath(); c.ellipse(x, 74, 15, 6, 0, 0, TAU); c.fillStyle = COL[k]; c.fill(); if (k === 2) { c.beginPath(); c.ellipse(x, 74, 18.5, 8.5, 0, 0, TAU); c.strokeStyle = K; c.lineWidth = 1.6; c.stroke(); } if (k < 2) { line(c, [[x + 17, 74], [x + 20, 74]], K, 1.6); } }); };
@@ -231,12 +220,6 @@ mini('relay', s => { // backprop: values go forward, then come back
   s.act = () => { if (!b) { leg = 0; b = { u: 0 }; } };
   s.post = dt => { if (!b) return; b.u += dt * 2.3; if (b.u >= 1) { b.u = 0; leg++; s.cr[seq[leg]].hop(5).glad = 0.4; if (leg === 4) b = null; } };
   s.over = c => { if (!b) { disc(c, 22, 42, 4.5, K); return; } const p = X[seq[leg]], q = X[seq[leg + 1]]; disc(c, p + (q - p) * b.u, 42 - 80 * b.u * (1 - b.u), 4.5, leg > 1 ? R : K); };
-});
-mini('valley', s => { // rolls downhill with momentum
-  const f = x => 76 - 46 * ((x - 60) / 52) ** 2, w = s.add({ w: 22, h: 22, c: any([R, B]), legs: false }), st = { x: 16, v: 0 }; s.floor = 0; const y = x => 34 + (f(x) - 30);
-  s.act = p => { st.x = p ? clamp(p.x, 12, 108) : any([14, 106]); st.v = 0; };
-  s.pre = dt => { st.v += (-9 * (st.x - 60) - 1.1 * st.v) * dt; st.x += st.v * dt; w.x = w.tx = st.x; w.y = y(st.x); if (Math.abs(st.x - 60) < 1 && Math.abs(st.v) < 4) w.glad = 0.3; };
-  s.under = c => { const P = []; for (let x = 4; x <= 116; x += 4) P.push([x, y(x) + 1.5]); line(c, P, K, 2.2); };
 });
 mini('therefore', s => { // if red and blue, then black
   const a = s.add({ x: 22, y: G, c: R, shape: 'rect', w: 22, h: 22 }), b = s.add({ x: 56, y: G, c: B, w: 24, h: 24 }), k = s.add({ x: 98, y: G, c: K, shape: 'half', w: 0, h: 0 }); s.auto = [3.4, 6];
@@ -264,10 +247,6 @@ mini('coin', s => { // act, get reward
 mini('fitline', s => { // the line refits as they change height
   [16, 45, 75, 104].forEach((x, i) => s.add({ x, y: G, w: 17, h: 16 + i * 7, c: [R, B, Y, R][i], shape: 'rect' })); s.act = () => s.cr.forEach(c => { c.th = rnd(12, 50); if (Math.random() < 0.5) c.hop(6); });
   s.over = c => { const f = lsq(s.cr.map(k => [k.x, k.y - k.z - k.lift - k.h])); line(c, [[2, f(2)], [118, f(118)]], K, 2.6); };
-});
-mini('blocks', s => { // adding up area, column by column
-  const H = [18, 34, 42, 30]; let i = 0; const top = k => G - H[k], X = k => 17 + k * 28.5; s.auto = [0.9, 1.9]; s.under = c => { H.forEach((h, k) => { c.fillStyle = COL[k % 3]; c.fillRect(X(k) - 13.2, G - h, 26.5, h); }); const P = []; for (let x = 3; x <= 117; x += 6) P.push([x, G - 14 - 31 * Math.sin((x + 6) / 134 * Math.PI)]); line(c, P, K, 2); };
-  const w = s.add({ x: X(0), y: top(0), w: 19, h: 19, c: K }); s.act = () => { i = (i + 1) % 4; w.jumpTo(X(i), top(i), 12); if (i === 2) w.glad = 0.8; };
 });
 mini('arcs', s => { // a dependency parse holding itself up
   [16, 45, 75, 104].forEach((x, i) => s.add({ x, y: G, w: 20, h: 20, c: [R, B, Y, K][i], shape: ['circ', 'rect', 'tri', 'half'][i] })); s.act = () => s.cr.forEach((c, i) => s.after(i * 0.11, () => { c.hop(11).glad = 0.5; }));
@@ -300,20 +279,10 @@ mini('dash', s => { // in a hurry
   const k = s.add({ x: 58, y: G, w: 28, h: 26, c: any([R, B]), shape: any(['circ', 'half', 'rect']), run: true }); let v = 1; s.act = () => { v = 2.6; k.tx = 84; k.hop(10); k.glad = 0.9; s.after(0.9, () => { v = 1; k.tx = 58; }); }; let o = 0; s.floor = 0; s.pre = (dt, p, nap) => { if (!nap) o += dt * 90 * v; k.rot += ((v > 1 ? 0.2 : 0.08) - k.rot) * dt * 8; };
   s.under = c => { c.save(); c.beginPath(); c.rect(2, 0, 116, 90); c.clip(); for (let i = -1; i < 6; i++) { const x = i * 26 + 26 - (o % 26); line(c, [[x, G], [x + 16, G]], K, 2); } [34, 48, 62].forEach((y, i) => { const x = k.x - 24 - ((o * 1.3 + i * 17) % 22); line(c, [[x, y], [x - 12, y]], [Y, K, Y][i], 2.4); }); c.restore(); };
 });
-mini('reverse', s => { const X = [16, 45, 75, 104]; [14, 19, 24, 30].forEach((z, i) => s.add({ x: X[i], y: G, w: z * 0.86, h: z, c: FOUR[i], shape: ['circ', 'rect', 'half', 'circ'][i] })); let f = false; s.auto = [2.4, 4.4]; s.act = () => { f = !f; s.cr.forEach((c, i) => s.after(i * 0.12, () => c.jumpTo(X[f ? 3 - i : i], G, 18 + i * 6))); }; });
-mini('compass', s => { // steering
-  const k = s.add({ x: 60, y: G, w: 34, h: 34, c: B }); let a = -0.7, to = -0.7; s.act = () => { to = rnd(-2.9, -0.2); k.glad = 0.4; }; s.pre = (dt, p) => { const g = p && Math.hypot(p.x - 60, p.y - 58) < 150 ? Math.atan2(p.y - 58, p.x - 60) : to; a += Math.atan2(Math.sin(g - a), Math.cos(g - a)) * Math.min(1, dt * 7); k.eye = { x: 60 + 60 * Math.cos(a), y: 58 + 60 * Math.sin(a) }; };
-  s.over = c => { const p = [60 + 21 * Math.cos(a), 57 + 21 * Math.sin(a)], q = [60 + 46 * Math.cos(a), 57 + 46 * Math.sin(a)], n = [-Math.sin(a) * 6, Math.cos(a) * 6], m = [q[0] - 9 * Math.cos(a), q[1] - 9 * Math.sin(a)]; line(c, [p, m], R, 4); poly(c, [q, [m[0] + n[0], m[1] + n[1]], [m[0] - n[0], m[1] - n[1]]], R); };
-});
-mini('fit', s => { // one distribution trying to match another
-  const k = s.add({ x: 60, y: G, w: 40, h: 40, c: B, shape: 'half' }), o = { w: 64, h: 46, x: 60 }; s.auto = [2.4, 4]; s.act = () => { Object.assign(o, { w: rnd(28, 88), h: rnd(24, 60), x: rnd(48, 72) }); s.after(0.5, () => { k.tw = o.w - 7; k.th = o.h - 5; k.tx = o.x; s.after(0.7, () => { k.glad = 0.9; }); }); };
-  s.over = c => { c.setLineDash([4, 4]); c.beginPath(); c.save(); c.translate(o.x, G - k.lift + 1); SHAPE.half(c, o.w, o.h); c.restore(); c.strokeStyle = K; c.lineWidth = 1.8; c.stroke(); c.setLineDash([]); };
-});
 mini('inspect', s => { // looking for bugs
   const k = s.add({ x: 30, y: G, w: 30, h: 30, c: Y, shape: 'half' }), b = s.add({ x: 88, y: G, w: 11, h: 9, c: R }); s.auto = [1.4, 3]; s.act = () => { b.tx = b.tx > 74 ? rnd(56, 68) : rnd(90, 110); }; s.pre = () => { k.tx = b.x - 44; k.eye = { x: b.x, y: 74 }; };
   s.over = c => { const x = b.x - 3, y = 66; line(c, [[k.x + 11, 64], [x - 11, y + 2]], K, 3.4); ring(c, x, y, 12, K, 3); };
 });
-mini('count', s => { const n = 5; for (let i = 0; i < n; i++) s.add({ x: 14 + i * 23, y: G, w: 0, h: 0, c: FOUR[i % 4], shape: ['circ', 'rect', 'half'][i % 3] }); let k = 0; const f = () => { if (k === n) { k = 0; s.cr.forEach(c => c.size(0)); } else { s.cr[k].size(20).hop(10).glad = 0.6; k++; } }; f(); f(); s.auto = [0.8, 1.5]; s.act = f; });
 mini('write', s => { // drafting the next post
   const k = s.add({ x: 20, y: G, w: 26, h: 26, c: B, shape: 'half' }); let x = 34, n = 0; s.auto = null; s.act = () => { k.hop(10).glad = 0.8; x = 34; }; s.pre = (dt, p, nap) => { if (!nap) x += dt * 16; if (x > 112) { x = 34; n++; k.hop(6); } k.tx = x - 24; k.eye = { x, y: G }; };
   s.over = (c, t, nap) => { const P = []; for (let q = 30; q <= x; q += 1.5) P.push([q, 75 - Math.abs(Math.sin(q * 0.55)) * 6 - Math.sin(q * 0.21) * 2]); if (P.length > 1) line(c, P, K, 1.8); const y = 73 + (nap ? 0 : Math.sin(t * 18) * 2); poly(c, [[x, y], [x + 1, y - 7], [x - 9, y - 28], [x - 15, y - 25], [x - 5, y - 5]], Y); poly(c, [[x, y], [x + 1, y - 6], [x - 4, y - 4]], K); };
@@ -371,12 +340,6 @@ mini('rankone', s => { // a column times a row nudges the whole matrix
   s.act = () => { u.v_sq = -5; v.v_sq = -5; u.glad = v.glad = 0.9; M.forEach((m, i) => s.after(0.12 + 0.07 * (i % 4 + Math.floor(i / 4)), () => { m.v_z = 8; })); }; s.pre = dt => M.forEach(m => spring(m, 'z', 1, dt, 190, 9));
   s.under = c => M.forEach((m, i) => { const x = 42 + (i % 4) * 19.4, y = 38 + Math.floor(i / 4) * 18, z = 15 * clamp(m.z, 0.5, 1.4); c.fillStyle = m.z > 1.06 ? K : Y; c.fillRect(x - z / 2, y - z / 2, z, z); });
 });
-mini('transduce', s => { // circles in, squares out
-  const m = s.add({ x: 60, y: G, w: 42, h: 44, c: K, shape: 'rect' }), I = []; let n = 0; s.auto = null; let gap = 0.3; s.act = () => { gap = 0; };
-  s.pre = (dt, p, nap) => { if (nap) return; gap -= dt; if (gap < 0) { gap = 1.7; I.push(new Crit({ x: -10, y: G, w: 17, h: 17, c: COL[n++ % 3] })); }
-    for (let i = I.length; i--;) { const u = I[i]; u.x += (u.out ? 34 : 30) * dt; u.tx = u.x; u.run = true; u.step(dt, null); if (!u.out && u.x > 50) { u.out = true; m.v_sq = -5; m.glad = 0.7; u.shape = 'rect'; u.x = 62; u.after = 0.35; } if (u.x > 130) I.splice(i, 1); } };
-  s.under = (c, t, nap) => { c.save(); c.beginPath(); c.rect(2, 0, 116, 90); c.clip(); I.forEach(u => u.draw(c, t, nap)); c.restore(); };
-});
 mini('pushdown', s => { // push, push, pop
   const S = []; let up = true, n = 0; s.auto = [0.8, 1.3]; s.act = () => { if (S.length >= 4) up = false; if (!S.length) up = true; if (up) { const u = new Crit({ x: 60, y: G - S.length * 17, w: 30, h: 17, c: FOUR[n++ % 4], shape: 'rect', legs: false, z: 60, air: true }); S.push(u); } else { const u = S.pop(); u.glad = 1; u.jumpTo(104, G, 16); u.onland = () => u.size(0); s.gone = (s.gone || []).filter(g => g.w > 2).concat(u); } s.cr = S.concat(s.gone || []); };
   for (let i = 0; i < 2; i++) s.act(); s.under = c => { line(c, [[41, 14], [41, G], [79, G], [79, 14]], K, 2.4); };
@@ -393,6 +356,21 @@ mini('adjoin', s => { // a tree squeezes into the middle of another tree
 mini('merge', s => { // byte-pair encoding: the closest pair becomes one
   let cr = []; const lay = () => { let x = 60 - cr.reduce((a, c) => a + c.n * 17, 0) / 2; cr.forEach(c => { c.tx = x + c.n * 8.5; c.tw = c.n * 17 - 3; x += c.n * 17; }); s.cr = cr; }; const fresh = () => { cr = [R, B, Y, R, B, Y].map((c, i) => { const u = new Crit({ x: 17 + i * 17, y: G, w: 14, h: 22, c, shape: 'rect', z: 40 + i * 9, air: true }); u.n = 1; return u; }); lay(); }; fresh(); s.auto = [1.2, 1.9];
   s.act = () => { if (cr.length === 1) { fresh(); return; } const i = Math.floor(rnd(0, cr.length - 1)), a = cr[i], b = cr[i + 1]; a.tx += 5; b.tx -= 5; a.hop(8); b.hop(8); s.after(0.22, () => { if (!cr.includes(a) || !cr.includes(b)) return; a.x = (a.x * a.n + b.x * b.n) / (a.n + b.n); a.w += b.w; a.n += b.n; a.glad = 0.9; a.v_sq = -4; cr.splice(i + 1, 1); lay(); }); };
+});
+
+// ---------- scenes for topics that had none ----------
+mini('growth', s => { // d(xy): the corner is too small to matter
+  const g = s.val(8, 40, 8), k = s.add({ x: 100, y: G, w: 20, h: 20, c: R }), b = s.add({ x: 40, y: 20, w: 20, h: 15, c: B, shape: 'half', legs: false }), y = new Crit({ c: Y }); s.auto = [1.7, 2.8]; s.act = () => { g.to = g.to > 9 ? rnd(3, 6) : rnd(13, 19); [k, b].forEach(c => c.hop(5)); y.glad = 0.6; }; s.pre = (dt, p) => { k.tx = 72 + g.v + 13; b.y = 36 - g.v - 1; y.x = 45; y.y = 60; y.step(dt, p); };
+  s.under = (c, t, nap) => { const d = g.v; c.fillStyle = Y; c.fillRect(14, 36, 54, 43); c.fillStyle = R; c.fillRect(69.5, 36, d, 43); c.fillStyle = B; c.fillRect(14, 34.5 - d, 54, d); c.fillStyle = K; c.fillRect(69.5, 34.5 - d, d, d); face(c, 41, 58, 5, y, nap); };
+});
+mini('treebeam', s => { // grow every branch, keep the best two
+  const X = [12, 44, 76, 108]; let L = [[{ y: 50, k: 1, p: 0 }]]; const cr = []; s.floor = 0; s.auto = [1.1, 1.6]; const show = (x, q, c) => { const u = s.add({ x, y: q.y + 8, w: 4, h: 4, tw: 17, th: 17, c, legs: false }); q.u = u; }; show(X[0], L[0][0], K);
+  s.act = () => { if (L.length === 4) { s.cr = []; L = [[{ y: 50, k: 1, p: 0 }]]; show(X[0], L[0][0], K); return; } const n = L.length, P = L[n - 1].filter(q => q.k), N = [18, 40, 62, 84].slice(0, n === 1 ? 3 : 4).map((y, i) => ({ y: n === 1 ? 24 + i * 27 : y, p: n === 1 ? 0 : Math.floor(i / 2), v: Math.random() })); N.forEach(q => { q.from = P[q.p]; show(X[n], q, DIM); }); L.push(N); s.after(0.5, () => { const o = N.slice().sort((a, b) => b.v - a.v); N.forEach(q => { q.k = q === o[0] || q === o[1]; if (q.k) { q.u.c = q === o[0] ? R : B; q.u.hop(4).glad = 0.7; } else q.u.sleep = true; }); }); };
+  s.under = c => L.forEach((N, i) => N.forEach(q => { if (q.from) line(c, [[X[i - 1], q.from.y], [X[i], q.y]], q.k ? K : DIM, q.k ? 2.6 : 1.8); }));
+});
+mini('verdict', s => { // which of the two do you like better?
+  const a = s.add({ x: 24, y: G, w: 28, h: 28, c: R }), b = s.add({ x: 96, y: G, w: 28, h: 28, c: B, shape: 'rect' }), j = s.add({ x: 60, y: G, w: 22, h: 30, c: K, shape: 'half' }), h = { x: 60, u: 0 }; s.auto = [2.2, 3.4]; s.act = () => { const w = Math.random() < 0.6 ? a : b, l = w === a ? b : a; j.eye = { x: l.x, y: 60 }; s.after(0.5, () => { j.eye = { x: w.x, y: 60 }; }); s.after(1, () => { h.x = w.x; h.u = 1; w.glad = 1.4; w.hop(16); w.size(32); l.size(24); j.hop(5); }); };
+  s.pre = dt => { h.u = Math.max(0, h.u - dt * 0.6); }; s.over = c => { if (!h.u) return; const x = h.x, y = 12 + h.u * 16; c.beginPath(); c.moveTo(x, y + 9); c.bezierCurveTo(x - 14, y - 1, x - 7, y - 11, x, y - 3); c.bezierCurveTo(x + 7, y - 11, x + 14, y - 1, x, y + 9); c.fillStyle = Y; c.fill(); c.strokeStyle = K; c.lineWidth = 1.6; c.stroke(); };
 });
 
 // Award winners (70 wide): one for the prize, one for the ribbon. Very pleased with themselves.

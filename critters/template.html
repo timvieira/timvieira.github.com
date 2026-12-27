@@ -41,7 +41,7 @@ nav{display:flex;flex-wrap:wrap;gap:0 20px}nav a{padding:9px 0}
 <h1><button type="button" class="poke" aria-label="Tim Vieira"><canvas data-act="wordmark" data-size="452x270"></canvas></button></h1>
 <div class="intro">
 <p class="big">I make language models more controllable and programmable, using probabilistic inference.</p>
-<nav aria-label="On this page"><a href="#research">Research</a><a href="#blog">Blog</a><a href="#papers">Papers</a><a href="#about">About</a><a href="#fun">Fun</a></nav>
+<nav aria-label="On this page"><a href="#papers">Papers</a><a href="#blog">Blog</a><a href="#about">About</a><a href="#fun">Fun</a></nav>
 <nav aria-label="Elsewhere"><a href="https://scholar.google.com/citations?user=Avtv7FkAAAAJ&amp;hl=en">Scholar</a><a href="https://github.com/timvieira">GitHub</a><a href="https://x.com/xtimv">X</a><a href="https://www.linkedin.com/in/tim-vieira-608b0396/">LinkedIn</a><a href="https://www.instagram.com/tim.vieira/">Instagram</a></nav>
 </div>
 </div>
@@ -49,52 +49,10 @@ nav{display:flex;flex-wrap:wrap;gap:0 20px}nav a{padding:9px 0}
 </header>
 
 <style>
-.duo{display:flex;flex-wrap:wrap;gap:12px 56px;align-items:center;margin-top:44px}.duo>:first-child{flex:1.35 1 320px}.duo>:last-child{flex:1 1 300px}
-.duo.flip>:first-child{order:2}@media(max-width:760px){.duo.flip>:first-child{order:0}}
-.rel{border-top:1px solid var(--ink);padding-top:10px;margin-top:14px}.rel li{margin-bottom:8px}
-.trio{display:grid;grid-template-columns:repeat(auto-fit,minmax(270px,1fr));gap:36px 48px;margin-top:52px}
-.r320{aspect-ratio:320/220}.head{display:flex;align-items:flex-end;gap:14px}.head canvas{width:112px;aspect-ratio:4/3;flex:none}.head div{flex:1 1 0}@media(max-width:600px){.head{gap:10px}.head canvas{width:84px}h2{font-size:32px}}.head p{margin:4px 0 0;max-width:62ch}
+.head{display:flex;align-items:flex-end;gap:14px}.head canvas{width:112px;aspect-ratio:4/3;flex:none}.head div{flex:1 1 0}@media(max-width:600px){.head{gap:10px}.head canvas{width:84px}h2{font-size:32px}}.head p{margin:4px 0 0;max-width:76ch;text-wrap:pretty}
+.topic{display:flex;flex-wrap:wrap;gap:8px 56px;align-items:center;margin-top:18px;min-height:390px;padding-bottom:30px;border-bottom:1px solid var(--ink)}.topic>:first-child{flex:1.35 1 320px;max-width:620px}.topic>:last-child{flex:1 1 300px;max-width:46ch}.topic canvas[data-size="120x90"]{max-width:500px;margin:0 auto}
+@media(max-width:760px){.topic{min-height:0}}
 </style>
-<section id="research" style="border-top:0"><div class="wrap">
-<div class="head"><canvas data-act="inspect" aria-hidden="true"></canvas><div><h2>Research</h2><p>Everyone here has a job to do. Give someone a poke.</p></div></div>
-
-<div class="duo">
-<canvas id="box" data-act="box" data-size="640x380" style="aspect-ratio:640/380" role="img" aria-label="Three critters hold the walls of a parallelepiped"></canvas>
-<div><h3>Diverse sampling</h3>
-<p>Each critter is a sample, and each one holds a wall. The more they differ, the bigger the box, and the likelier all three get picked together.</p>
-<p>Drag blue along the floor, or yellow up and down. This trio's weight, the volume squared, is <b id="weight">93%</b> of the most it could be.</p>
-<button type="button" class="btn" id="again">Let them try another</button>
-<ul class="rel"><li><a href="https://arxiv.org/abs/2611.25003">A Model of Diverse Sampling from Language Models</a>, <i>NeurIPS 2026</i></li></ul></div>
-</div>
-
-<div class="duo flip">
-<button type="button" class="poke" aria-label="Poke the caterpillar"><canvas id="tok" data-act="tokenizer" data-size="320x180" style="aspect-ratio:320/180"></canvas></button>
-<div><h3>Tokenization</h3>
-<p>Poke the caterpillar and it regrows its segments: same letters, different tokens. Right now it has <span id="toks">4</span>. The probability of a string adds up over every way to cut it.</p>
-<ul class="rel"><li><a href="https://arxiv.org/abs/2412.03719">From Language Models over Tokens to Language Models over Characters</a>, <i>ICML 2025 spotlight</i></li><li><a href="https://arxiv.org/abs/2506.07956">Language Models over Canonical Byte-Pair Encodings</a>, <i>ICML 2025</i></li><li><a href="#papers" data-topic="tokenization">All {{N_tokenization}} tokenization papers</a></li></ul></div>
-</div>
-
-<div class="duo">
-<button type="button" class="poke" aria-label="Weigh the drafts"><canvas id="smc" data-act="drafts" data-size="320x180" style="aspect-ratio:320/180"></canvas></button>
-<div><h3>Controlled generation</h3>
-<p>Write several drafts at once and weigh each against what you asked for. <span id="smcs">Good drafts swell up and split in two. Bad ones shrink away.</span></p>
-<ul class="rel"><li><a href="https://arxiv.org/abs/2504.13139">Syntactic and Semantic Control of Large Language Models via Sequential Monte Carlo</a>, <i>ICLR 2025 oral</i></li><li><a href="https://arxiv.org/abs/2504.05410">Fast Controlled Generation from Language Models with Adaptive Weighted Rejection Sampling</a>, <i>CoLM 2025 Outstanding Paper</i></li><li><a href="#papers" data-topic="generation">All {{N_generation}} controlled generation papers</a></li></ul></div>
-</div>
-
-<div class="duo flip">
-<button type="button" class="poke" aria-label="Join or split the triangle"><canvas data-act="parse" data-size="320x200" style="aspect-ratio:320/200"></canvas></button>
-<div><h3>Dynamic programming</h3>
-<p>Two finished parts shuffle together and the rest drops on top. To parse a whole sentence, try every split and keep what works.</p>
-<ul class="rel"><li><a href="https://arxiv.org/abs/2603.13242">Automating the Analysis and Improvement of Dynamic Programming Algorithms with Applications to Natural Language Processing</a>, <i>PhD dissertation</i></li><li><a href="https://arxiv.org/abs/2604.21191">Prefix Parsing is Just Parsing</a>, <i>ACL 2026</i></li><li><a href="#papers" data-topic="dp">All {{N_dp}} dynamic programming papers</a></li></ul></div>
-</div>
-
-<div class="trio">
-<div><button type="button" class="poke" aria-label="Make the three jump"><canvas class="r320" data-act="gumbels" data-size="320x220"></canvas></button><h3>The Gumbel trick</h3><p>Everyone jumps a random height, and whoever's head gets highest is the sample. <a href="https://timvieira.github.io/blog/post/2014/07/31/gumbel-max-trick/">Read the post</a></p></div>
-<div><button type="button" class="poke" aria-label="Pick one from the bench"><canvas class="r320" id="bench" data-act="bench" data-size="320x220"></canvas></button><h3>Sampling without replacement</h3><p><span id="benches">Someone gets picked and hops down, and the rest spread out to fill the bench.</span> <a href="https://timvieira.github.io/blog/post/2019/09/16/algorithms-for-sampling-without-replacement/">Read the post</a></p></div>
-<div><button type="button" class="poke" aria-label="Choose a group of three"><canvas class="r320" data-act="committee" data-size="320x220"></canvas></button><h3>Diverse committees</h3><p>Three step forward. Lookalikes rarely go together, so the group usually comes out mixed. <a href="https://dpp-lm.github.io/demo/">Try the demo</a></p></div>
-</div>
-</div></section>
-
 <style>
 .items{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,460px),1fr));gap:26px 48px;margin:28px 0}
 .items li{display:flex;gap:16px;align-items:flex-start}.items canvas{width:104px;aspect-ratio:4/3;flex:none;cursor:pointer}
@@ -103,22 +61,80 @@ nav{display:flex;flex-wrap:wrap;gap:0 20px}nav a{padding:9px 0}
 .l{display:flex;flex-wrap:wrap;gap:0 14px}.l a{padding:3px 0}
 .chips{display:flex;flex-wrap:wrap;gap:0 18px;margin-top:22px}.chips button{min-height:42px;color:var(--soft)}.chips button[aria-pressed=true]{color:var(--ink);text-decoration:underline;text-decoration-thickness:3px;text-underline-offset:7px}.chips small{font-size:13px}
 </style>
+<section id="papers" style="border-top:0"><div class="wrap">
+<div class="head"><canvas data-act="carry" aria-hidden="true"></canvas><div><h2>Papers</h2><p>All {{NP}} of them, each with somebody acting it out. Pick a topic, or give someone a poke.</p></div></div>
+<div class="chips" id="chips" role="group" aria-label="Topic">{{CHIPS}}</div>
+<div id="topics">
+<div class="topic" data-t="">
+<canvas id="box" data-act="box" data-size="640x380" style="aspect-ratio:640/380" role="img" aria-label="Three critters hold the walls of a parallelepiped"></canvas>
+<div><h3>Three samples and a box</h3><p>Each critter is a sample, and each one holds a wall. The more they differ, the bigger the box, and the likelier all three get picked together. That is the idea behind <a href="https://arxiv.org/abs/2611.25003">A Model of Diverse Sampling from Language Models</a>.</p><p>Drag blue along the floor, or yellow up and down. This trio's weight, the volume squared, is <b id="weight">93%</b> of the most it could be.</p><button type="button" class="btn" id="again">Let them try another</button></div>
+</div>
+<div class="topic" data-t="dp" hidden>
+<button type="button" class="poke" aria-label="Join or split the triangle"><canvas data-act="parse" data-size="320x200" style="aspect-ratio:320/200"></canvas></button>
+<div><h3>Dynamic programming</h3><p>Two finished parts shuffle together and the rest drops on top. To solve the whole thing, try every split and keep what works.</p></div>
+</div>
+<div class="topic" data-t="parsing" hidden>
+<button type="button" class="poke" aria-label="Poke the parse"><canvas data-act="arcs" data-size="120x90" style="aspect-ratio:4/3"></canvas></button>
+<div><h3>Structured prediction</h3><p>Every word hangs from another word. Of all the ways to hang them, find the one that holds up best.</p></div>
+</div>
+<div class="topic" data-t="generation" hidden>
+<button type="button" class="poke" aria-label="Weigh the drafts"><canvas id="smc" data-act="drafts" data-size="320x180" style="aspect-ratio:320/180"></canvas></button>
+<div><h3>Controlled generation</h3><p>Write several drafts at once and weigh each against what you asked for. <span id="smcs">Good drafts swell up and split in two. Bad ones shrink away.</span></p></div>
+</div>
+<div class="topic" data-t="sampling" hidden>
+<button type="button" class="poke" aria-label="Make the three jump"><canvas data-act="gumbels" data-size="320x230" style="aspect-ratio:320/230"></canvas></button>
+<div><h3>Sampling</h3><p>Everyone jumps a random height, and whoever's head gets highest is the sample. The dots keep score.</p></div>
+</div>
+<div class="topic" data-t="automata" hidden>
+<button type="button" class="poke" aria-label="Send it to the next state"><canvas data-act="states" data-size="120x90" style="aspect-ratio:4/3"></canvas></button>
+<div><h3>Formal languages</h3><p>Read a symbol, hop to the next state, and see whether you end up somewhere that counts.</p></div>
+</div>
+<div class="topic" data-t="tokenization" hidden>
+<button type="button" class="poke" aria-label="Poke the caterpillar"><canvas id="tok" data-act="tokenizer" data-size="320x180" style="aspect-ratio:320/180"></canvas></button>
+<div><h3>Tokenization</h3><p>Poke the caterpillar and it regrows its segments: same letters, different tokens. Right now it has <span id="toks">4</span>. The probability of a string adds up over every way to cut it.</p></div>
+</div>
+<div class="topic" data-t="autodiff" hidden>
+<button type="button" class="poke" aria-label="Grow the rectangle"><canvas data-act="growth" data-size="120x90" style="aspect-ratio:4/3"></canvas></button>
+<div><h3>Gradients</h3><p>Grow both sides of a rectangle a little. The change is the red strip plus the blue one, and the black corner is too small to matter.</p></div>
+</div>
+<div class="topic" data-t="logic-programming" hidden>
+<button type="button" class="poke" aria-label="Prove it again"><canvas data-act="therefore" data-size="120x90" style="aspect-ratio:4/3"></canvas></button>
+<div><h3>Logic programming</h3><p>If red and blue both hold, then so does black. Write down rules like that and let the computer work out how to use them.</p></div>
+</div>
+<div class="topic" data-t="beam" hidden>
+<button type="button" class="poke" aria-label="Grow the next level"><canvas data-act="treebeam" data-size="120x90" style="aspect-ratio:4/3"></canvas></button>
+<div><h3>Beam search</h3><p>Grow every branch, but only the best two get to stay awake.</p></div>
+</div>
+<div class="topic" data-t="semantics" hidden>
+<button type="button" class="poke" aria-label="Poke the one inside"><canvas data-act="nest" data-size="120x90" style="aspect-ratio:4/3"></canvas></button>
+<div><h3>Language understanding</h3><p>Whatever is true of everything inside yellow is true of the little red one too.</p></div>
+</div>
+<div class="topic" data-t="ml" hidden>
+<button type="button" class="poke" aria-label="Change their heights"><canvas data-act="fitline" data-size="120x90" style="aspect-ratio:4/3"></canvas></button>
+<div><h3>Machine learning</h3><p>However tall they grow, the line finds its best fit.</p></div>
+</div>
+<div class="topic" data-t="alignment" hidden>
+<button type="button" class="poke" aria-label="Ask again"><canvas data-act="verdict" data-size="120x90" style="aspect-ratio:4/3"></canvas></button>
+<div><h3>Alignment</h3><p>Show somebody two answers, ask which one they like better, and learn from what they say.</p></div>
+</div>
+<div class="topic" data-t="rl" hidden>
+<button type="button" class="poke" aria-label="Go for the coin"><canvas data-act="coin" data-size="120x90" style="aspect-ratio:4/3"></canvas></button>
+<div><h3>Reinforcement learning</h3><p>Do something, get a reward, and do more of whatever worked.</p></div>
+</div>
+</div>
+<p id="shown" role="status" style="margin:28px 0 0;color:var(--soft)"></p>
+<ul class="items" id="paperlist">
+{{PAPERS}}
+</ul>
+<button type="button" class="btn" id="more">Show all papers</button>
+</div></section>
+
 <section id="blog"><div class="wrap">
 <div class="head"><canvas data-act="write" aria-hidden="true"></canvas><div><h2>Graduate Descent</h2><p>My blog, where I explore many of these topics in a more tutorial style. <a href="https://timvieira.github.io/blog/">Go to the blog</a></p></div></div>
 <ul class="items" id="postlist">
 {{POSTS}}
 </ul>
 <button type="button" class="btn" id="morep">Show all posts</button>
-</div></section>
-
-<section id="papers"><div class="wrap">
-<div class="head"><canvas data-act="carry" aria-hidden="true"></canvas><div><h2>Papers</h2><p>All {{NP}} of them, newest first, each with somebody acting it out.</p></div></div>
-<div class="chips" id="chips" role="group" aria-label="Topic">{{CHIPS}}</div>
-<p id="shown" role="status" style="margin:6px 0 0;color:var(--soft)"></p>
-<ul class="items" id="paperlist">
-{{PAPERS}}
-</ul>
-<button type="button" class="btn" id="more">Show all papers</button>
 </div></section>
 
 <style>
