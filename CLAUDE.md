@@ -33,3 +33,11 @@ if posts are missing.
 Keep `experimental/research-graph-design.md` in sync with any changes to the
 visualization's data model, visual encoding, layout algorithms, interaction
 behavior, or semantic mode.
+
+## Critters page (`critters/`)
+
+A playful version of the homepage, at https://timvieira.github.io/critters/. The **Build site**
+workflow rebuilds `critters/index.html` from `papers.yaml` and `blog_posts.yaml`; by hand:
+`python critters/build.py <blog repo>/content`. Edit `template.html` (text), `stage.js` (the critters
+and their acts) or `page.js` (page behavior), never `critters/index.html`. The text in `template.html`
+is a copy, so changes to the bio or links in `index.html` need making there too.
