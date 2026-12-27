@@ -16,8 +16,6 @@ document.addEventListener('click', e => { const b = e.target.closest('button.pok
   cv.addEventListener('pointermove', e => { const p = at(e); cv.style.cursor = held ? 'grabbing' : s.grip(p) ? 'grab' : ''; if (!held) return; s.dragged = true; s.move(p); if (nap) { for (let i = 0; i < 300; i++) s.step(1 / 180, null, true); s.paintNow(); } });
   const up = () => { if (held) { held = false; s.up(); setTimeout(() => { s.dragged = false; }, 0); } }; cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
   s.say = v => { $('weight').textContent = v + '%'; }; $('again').onclick = () => s.poke(null); }
-stageOf('tok').say = n => { $('toks').textContent = n; };
-stageOf('smc').say = one => { $('smcs').textContent = one ? 'One family has taken over. Poke them for a fresh litter.' : 'Good drafts swell up and split in two. Bad ones shrink away.'; };
 { const li = [...document.querySelectorAll('#stops li')], on = i => li.forEach((l, k) => l.classList.toggle('on', k === i)); stageOf('journey').say = on; on(0); }
 
 // Scrolling gives everybody a jolt.
