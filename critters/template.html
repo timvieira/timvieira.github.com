@@ -79,11 +79,11 @@ nav{display:flex;flex-wrap:wrap;gap:0 20px}nav a{padding:9px 0}
 </div>
 <div class="topic" data-t="generation" hidden>
 <button type="button" class="poke" aria-label="Weigh the drafts"><canvas id="smc" data-act="drafts" data-size="320x180" style="aspect-ratio:320/180"></canvas></button>
-<div><h3>Controlled generation</h3><p>Write several drafts at once and weigh each against what you asked for. <span id="smcs">Good drafts swell up and split in two. Bad ones shrink away.</span></p></div>
+<div><h3>Controlled generation</h3><p>Write several drafts at once and weigh each against what you asked for. Good drafts swell up and split in two. Bad ones shrink away.</p></div>
 </div>
 <div class="topic" data-t="sampling" hidden>
 <button type="button" class="poke" aria-label="Make the three jump"><canvas data-act="gumbels" data-size="320x230" style="aspect-ratio:320/230"></canvas></button>
-<div><h3>Sampling</h3><p>Everyone jumps a random height, and whoever's head gets highest is the sample. The dots keep score.</p></div>
+<div><h3>Sampling</h3><p>Everyone jumps a random height, and whoever's head gets highest is the sample.</p></div>
 </div>
 <div class="topic" data-t="automata" hidden>
 <button type="button" class="poke" aria-label="Send it to the next state"><canvas data-act="states" data-size="120x90" style="aspect-ratio:4/3"></canvas></button>
@@ -91,7 +91,7 @@ nav{display:flex;flex-wrap:wrap;gap:0 20px}nav a{padding:9px 0}
 </div>
 <div class="topic" data-t="tokenization" hidden>
 <button type="button" class="poke" aria-label="Poke the caterpillar"><canvas id="tok" data-act="tokenizer" data-size="320x180" style="aspect-ratio:320/180"></canvas></button>
-<div><h3>Tokenization</h3><p>Poke the caterpillar and it regrows its segments: same letters, different tokens. Right now it has <span id="toks">4</span>. The probability of a string adds up over every way to cut it.</p></div>
+<div><h3>Tokenization</h3><p>Same letters, different tokens. The probability of a string adds up over every way to cut it.</p></div>
 </div>
 <div class="topic" data-t="autodiff" hidden>
 <button type="button" class="poke" aria-label="Grow the rectangle"><canvas data-act="growth" data-size="120x90" style="aspect-ratio:4/3"></canvas></button>
@@ -122,7 +122,7 @@ nav{display:flex;flex-wrap:wrap;gap:0 20px}nav a{padding:9px 0}
 <div><h3>Reinforcement learning</h3><p>Do something, get a reward, and do more of whatever worked.</p></div>
 </div>
 </div>
-<p id="shown" role="status" style="margin:28px 0 0;color:var(--soft)"></p>
+<p id="shown" role="status" style="position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)"></p>
 <ul class="items" id="paperlist">
 {{PAPERS}}
 </ul>
@@ -130,7 +130,7 @@ nav{display:flex;flex-wrap:wrap;gap:0 20px}nav a{padding:9px 0}
 </div></section>
 
 <section id="blog"><div class="wrap">
-<div class="head"><canvas data-act="write" aria-hidden="true"></canvas><div><h2>Graduate Descent</h2><p>My blog, where I explore many of these topics in a more tutorial style. <a href="https://timvieira.github.io/blog/">Go to the blog</a></p></div></div>
+<div class="head"><canvas data-act="write" aria-hidden="true"></canvas><div><h2><a href="https://timvieira.github.io/blog/">Graduate Descent</a></h2><p>My blog</p></div></div>
 <ul class="items" id="postlist">
 {{POSTS}}
 </ul>
@@ -178,7 +178,7 @@ footer{border-top:2px solid var(--ink);padding-top:32px}footer .wrap{padding-bot
 #nap{position:fixed;right:14px;bottom:14px;z-index:5;display:flex;align-items:center;gap:8px;min-height:52px;padding:4px 18px 4px 10px;background:var(--paper);border:2px solid var(--ink)}#nap canvas{width:44px;aspect-ratio:1}@media(max-width:760px){#nap{padding:2px 4px}#nap span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}}
 </style>
 <footer>
-<div class="wrap"><p>That's everybody. The shapes and colors come from Oliver Byrne's 1847 edition of Euclid. The plainer page is at <a href="https://timvieira.github.io/">timvieira.github.io</a>.</p></div>
+<div class="wrap"><p>After Oliver Byrne's 1847 edition of Euclid. Plainer version: <a href="https://timvieira.github.io/">timvieira.github.io</a>.</p></div>
 <button type="button" class="poke parade" style="margin:0" aria-label="Make the crowd jump"><canvas data-act="parade" data-size="autox120"></canvas></button>
 </footer>
 <button type="button" id="nap" aria-pressed="false"><canvas data-act="sleeper" data-size="60x60" aria-hidden="true"></canvas><span>Nap time</span></button>
