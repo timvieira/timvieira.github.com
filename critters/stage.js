@@ -222,7 +222,7 @@ mini('relay', s => { // backprop: values go forward, then come back
   const X = [22, 60, 98]; X.forEach((x, i) => s.add({ x, y: G, w: 22, h: 24, c: COL[i], shape: any(['circ', 'rect', 'half']) })); let b = null, leg = 0; const seq = [0, 1, 2, 1, 0];
   s.act = () => { if (!b) { leg = 0; b = { u: 0 }; } };
   s.post = dt => { if (!b) return; b.u += dt * 2.3; if (b.u >= 1) { b.u = 0; leg++; s.cr[seq[leg]].hop(5).glad = 0.4; if (leg === 4) b = null; } };
-  s.over = c => { if (!b) { disc(c, 22, 42, 4.5, K); return; } const p = X[seq[leg]], q = X[seq[leg + 1]]; disc(c, p + (q - p) * b.u, 42 - 80 * b.u * (1 - b.u), 4.5, leg > 1 ? R : K); };
+  s.over = c => { if (!b) { disc(c, 22, 42, 4.5, K); return; } const p = X[seq[leg]], q = X[seq[leg + 1]]; const x = p + (q - p) * b.u, y = 42 - 80 * b.u * (1 - b.u); if (leg < 2) disc(c, x, y, 4.5, K); else { c.save(); c.translate(x, y + 7); c.beginPath(); SHAPE.nabla(c, 15, 14); c.fillStyle = R; c.fill(); nablaInk(c, { w: 15, h: 14 }); c.restore(); } };
 });
 mini('therefore', s => { // if red and blue, then black
   const a = s.add({ x: 22, y: G, c: R, shape: 'rect', w: 22, h: 22 }), b = s.add({ x: 56, y: G, c: B, w: 24, h: 24 }), k = s.add({ x: 98, y: G, c: K, shape: 'half', w: 0, h: 0 }); s.auto = [3.4, 6];

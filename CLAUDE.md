@@ -47,3 +47,5 @@ A 🏆 in a paper's `note` gives it a proud critter beside the award.
 Every paper and post has an act of its own, with no duplicates, based on what it actually says: read the
 abstract or post before drawing one. Assign it in `ACT` or `PACT` in `critters/build.py`. A new item borrows
 its topic's act until then, and the build lists it as needing its own.
+Characters may recur where they mean the same thing: the critter shaped like ∇ (`shape: 'nabla'`, `deco: nablaInk`)
+is always the gradient.
