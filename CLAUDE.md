@@ -38,7 +38,12 @@ behavior, or semantic mode.
 
 A playful version of the homepage, at https://timvieira.github.io/critters/. The **Build site**
 workflow rebuilds `critters/index.html` from `papers.yaml` and `blog_posts.yaml`; by hand:
-`python critters/build.py <blog repo>/content`. Edit `template.html` (text), `stage.js` (the critters
-and their acts) or `page.js` (page behavior), never `critters/index.html`. The text in `template.html`
+`python critters/build.py <blog repo>/content`. Edit `template.html` (text and the topic
+scenes), `stage.js` (the engine and shared acts), `acts_papers.js`, `acts_posts.js` or `page.js` (page
+behavior), never `critters/index.html`. The text in `template.html`
 is a copy, so changes to the bio or links in `index.html` need making there too.
 A 🏆 in a paper's `note` gives it a proud critter beside the award.
+
+Every paper and post has an act of its own, with no duplicates, based on what it actually says: read the
+abstract or post before drawing one. Assign it in `ACT` or `PACT` in `critters/build.py`. A new item borrows
+its topic's act until then, and the build lists it as needing its own.

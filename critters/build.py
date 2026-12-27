@@ -11,16 +11,107 @@ P, B = yaml.safe_load(open(f'{S}/papers.yaml')), yaml.safe_load(open(f'{S}/blog_
 esc = lambda s: html.escape(s.replace('{', '').replace('}', ''))
 TH = dict(tokenization='Tokenization', generation='Controlled generation', sampling='Sampling', dp='Dynamic programming', parsing='Structured prediction', automata='Formal languages', autodiff='Gradients', beam='Beam search', alignment='Alignment', semantics='Language understanding', ml='Machine learning', rl='Reinforcement learning')
 TH['logic-programming'] = 'Logic programming'
-# Which little act goes with what: by id first, then by the first theme that matches.
-ACT = {'kiegeland-etal-2026-surprisal-units': 'measure', 'butoi-etal-2022-wpda': 'pushdown', 'svete-etal-2022-failure-arcs': 'failure', 'vieira-etal-2018-failure': 'failure', 'butoi-etal-2023-tag': 'adjoin', 'zouhar-etal-2023-formal-bpe': 'merge', 'vieira-etal-2025-canonical-bpe': 'merge',
-  'depradacorral-etal-2026-diverse-sampling': 'pgram', 're-etal-2026-great-expectations': 'drop', 'snaebjarnarson-etal-2026-stochastic-tlm': 'transduce', 'emara-etal-2026-smc-speculative': 'dash', 'chan-etal-2025-smc-ensembling': 'split',
-  'snaebjarnarson-etal-2026-transducing': 'transduce', 'lipkin-etal-2025-controlled-gen': 'bar', 'amini-etal-2025-kl-divergence': 'fit', 'xefteri-etal-2025-syntactic-posterior': 'arcs', 'loula-etal-2025-smc-control': 'split', 'amini-etal-2025-vbon': 'crown',
-  'opedal-etal-2023-left-corner': 'reverse', 'pasti-etal-2023-bar-hillel': 'venn', 'zmigrod-etal-2022-exact': 'swap', 'zmigrod-etal-2020-please': 'root', 'meister-etal-2020-best-first': 'bestfirst', 'roy-etal-2015-reasoning': 'count', 'pasti-etal-2026-prefix-parsing': 'stack',
-  'vieira-etal-2017-learning-to-prune': 'prune', 'vieira-etal-2016-speed': 'waiter', 'zmigrod-etal-2021-efficient': 'arcs', 'zmigrod-etal-2021-finding': 'crown', 'zmigrod-etal-2021-sampling': 'arcs', 'opedal-etal-2023-earley': 'dot', 'vieira-etal-2021-searching': 'inspect', 'vieira-2023-dissertation': 'stack', 'meister-etal-2021-conditional': 'bar'}
-PACT = {'Steering Word Embeddings': 'compass', 'Ideas for Testing Randomized Algorithms': 'inspect', 'The Wobbly Table Theorem': 'table', 'Interactive KL Divergence Fitting': 'fit', 'How to Test Gradient Implementations': 'inspect', 'Reversing a Sequence with Sublinear Space': 'reverse', 'Conditional Poisson Sampling': 'bar',
-  'KL-Divergence as an Objective Function': 'fit', 'The Optimal Proposal Distribution Is Not P': 'fit', 'Importance Sampling': 'fit', 'Fast Sigmoid Sampling': 'slide', 'Faster Reservoir Sampling by Waiting': 'wait', 'The Restart Acceleration Trick: A Cure for the Heavy Tail of Wasted Time': 'restart', 'Fast Rank-One Updates to Matrix Inverse?': 'rankone',
-  'Better Sampling with Replacement': 'drop', 'Value Functions Are Not Just Expected Returns': 'coin', 'Estimating Means in a Finite Universe': 'count', 'Multidimensional Array Index': 'count', 'Rant Against Grid Search': 'valley', 'Counterfactual Reasoning and Learning from Logged Data': 'swap', 'Heaps for Incremental Computation': 'stack', 'Conditional Random Fields as Deep Learning Models?': 'arcs'}
-ORDER = [('gumbel', 'gumbel'), ('swor', 'bar'), ('logic-programming', 'therefore'), ('beam', 'beam'), ('alignment', 'seesaw'), ('rl', 'coin'), ('automata', 'states'), ('semantics', 'nest'), ('tokenization', 'tokens'), ('optimization', 'valley'), ('autodiff', 'relay'), ('numerical', 'blocks'), ('parsing', 'arcs'), ('dp', 'stack'), ('generation', 'split'), ('sampling', 'drop'), ('ml', 'fitline')]
+# Every paper and post has an act of its own, drawn from what it says. One that is not listed here borrows its topic's
+# until it gets one, and the build says so.
+ACT = {
+  'depradacorral-etal-2026-diverse-sampling': 'pgram',
+  're-etal-2026-great-expectations': 'fan',
+  'snaebjarnarson-etal-2026-stochastic-tlm': 'lifeline',
+  'emara-etal-2026-smc-speculative': 'dash',
+  'kiegeland-etal-2026-surprisal-units': 'measure',
+  'pasti-etal-2026-prefix-parsing': 'tunnel',
+  'chan-etal-2025-smc-ensembling': 'choir',
+  'snaebjarnarson-etal-2026-transducing': 'codon',
+  'lipkin-etal-2025-controlled-gen': 'bouncer',
+  'amini-etal-2025-kl-divergence': 'tightrope',
+  'xefteri-etal-2025-syntactic-posterior': 'slots',
+  'loula-etal-2025-smc-control': 'split',
+  'gastaldi-etal-2025-foundations-tokenization': 'roundtrip',
+  'amini-etal-2025-vbon': 'crown',
+  'vieira-etal-2025-canonical-bpe': 'stamp',
+  'vieira-etal-2025-tokens-chars': 'tokens',
+  'giulianelli-etal-2024-psycho-tokenization': 'reader',
+  'amini-etal-2024-odpo': 'seesaw',
+  'vieira-2023-dissertation': 'mechanic',
+  'opedal-etal-2023-left-corner': 'flip',
+  'butoi-etal-2023-tag': 'adjoin',
+  'opedal-etal-2023-earley': 'dot',
+  'zouhar-etal-2023-formal-bpe': 'merge',
+  'pasti-etal-2023-bar-hillel': 'venn',
+  'butoi-etal-2022-wpda': 'pushdown',
+  'svete-etal-2022-failure-arcs': 'failure',
+  'zmigrod-etal-2022-exact': 'swap',
+  'vieira-etal-2021-automate-dp': 'xray',
+  'vieira-etal-2021-searching': 'puzzle',
+  'meister-etal-2021-conditional': 'disco',
+  'zmigrod-etal-2021-sampling': 'web',
+  'zmigrod-etal-2021-efficient': 'webavg',
+  'zmigrod-etal-2021-finding': 'podium',
+  'zmigrod-etal-2021-higher': 'dolls',
+  'meister-etal-2020-beam-answer': 'beam',
+  'zmigrod-etal-2020-please': 'root',
+  'meister-etal-2020-best-first': 'bestfirst',
+  'francislandau-etal-2020-wrla': 'sack',
+  'white-etal-2020-universal': 'toolkit',
+  'vieira-etal-2018-failure': 'train',
+  'vieira-etal-2017-dyna': 'levers',
+  'vieira-etal-2017-learning-to-prune': 'prune',
+  'vieira-etal-2016-speed': 'waiter',
+  'white-etal-2016-universal': 'traits',
+  'cotterell-etal-2016-joint': 'funny',
+  'roy-etal-2015-reasoning': 'apples',
+  'naradowsky-etal-2012-grammarless': 'tandem',
+  'sammons-etal-2009-relational': 'align',
+}
+PACT = {
+  'Value Functions Are Not Just Expected Returns': 'rewards',
+  'Steering Word Embeddings': 'balance',
+  'Better Sampling with Replacement': 'bungee',
+  'Ideas for Testing Randomized Algorithms': 'inspect',
+  'Conditional Poisson Sampling': 'boat',
+  'The Wobbly Table Theorem': 'table',
+  'Interactive KL Divergence Fitting': 'twohump',
+  'Fast Rank-One Updates to Matrix Inverse?': 'rankone',
+  'On the Distribution of the Smallest Indices': 'race',
+  'On the Distribution Functions of Order Statistics': 'lineup',
+  'Animation of the Inverse Transform Method': 'cdf',
+  'Generating Truncated Random Variates': 'curtains',
+  'Algorithms for Sampling Without Replacement': 'bar',
+  'The Restart Acceleration Trick: A Cure for the Heavy Tail of Wasted Time': 'restart',
+  'Faster Reservoir Sampling by Waiting': 'wait',
+  'The Likelihood-Ratio Gradient': 'toss',
+  'Steepest Ascent': 'normball',
+  'Black-Box Optimization': 'blackbox',
+  'Backprop Is Not Just the Chain Rule': 'relay',
+  'Estimating Means in a Finite Universe': 'jar',
+  'How to Test Gradient Implementations': 'straddle',
+  'Counterfactual Reasoning and Learning from Logged Data': 'whatif',
+  'Heaps for Incremental Computation': 'heaptree',
+  'Reversing a Sequence with Sublinear Space': 'checkpoint',
+  'Evaluating ∇f(x) Is as Fast as f(x)': 'twins',
+  'Fast Sigmoid Sampling': 'slide',
+  'Sqrt-Biased Sampling': 'chef',
+  'The Optimal Proposal Distribution Is Not P': 'notp',
+  'Dimensional Analysis of Gradient Ascent': 'peg',
+  'Gradient-Based Hyperparameter Optimization and the Implicit Function Theorem': 'puppet',
+  'Multidimensional Array Index': 'unroll',
+  'Gradient of a Product': 'duck',
+  'Multiclass Logistic Regression and Conditional Random Fields Are the Same Thing': 'costume',
+  'Conditional Random Fields as Deep Learning Models?': 'trenchcoat',
+  'Log-Real Number Class': 'mirror',
+  'Importance Sampling': 'reweigh',
+  'Numerically Stable P-Norms': 'balloon',
+  'KL-Divergence as an Objective Function': 'umbrella',
+  'Complex-Step Derivative': 'sidestep',
+  'Gumbel-Max Trick and Weighted Reservoir Sampling': 'throne',
+  'Gumbel-Max Trick': 'gumbel',
+  'Rant Against Grid Search': 'rant',
+  'Expected Value of a Quadratic and the Delta Method': 'hug',
+  'Visualizing High-Dimensional Functions with Cross-Sections': 'section',
+  'Exp-Normalize Trick': 'ceiling',
+  'Gradient-Vector Product': 'shadow',
+}
+ORDER = [('gumbel', 'gumbel'), ('swor', 'bar'), ('logic-programming', 'therefore'), ('beam', 'treebeam'), ('alignment', 'verdict'), ('rl', 'coin'), ('automata', 'states'), ('semantics', 'nest'), ('tokenization', 'tokens'), ('autodiff', 'growth'), ('parsing', 'arcs'), ('dp', 'stack'), ('generation', 'split'), ('ml', 'fitline')]
 act = lambda over, th: over or next((a for t, a in ORDER if t in th), 'dash')
 mini = lambda a: f'<canvas data-act="{a}" aria-hidden="true"></canvas>'
 LAB = dict(arXiv='arXiv', code='code', data='data', openreview='OpenReview', poster='poster', slides='slides', video='video')
@@ -45,8 +136,12 @@ def post(b):
     return f'''<li>{mini(act(PACT.get(b['title']), b['themes']))}<div><a class="t" href="{esc(b['url'])}">{esc(b['title'])}</a><p><i>{day}</i></p></div></li>'''
 cnt = collections.Counter(t for p in P for t in p['themes'])
 out = open(f'{HERE}/template.html').read()
-for k, v in dict(PAPERS='\n'.join(map(paper, P)), POSTS='\n'.join(map(post, sorted(B, key=when, reverse=True))), CHIPS='<button type="button" data-t="">All</button>' + ''.join(f'<button type="button" data-t="{t}">{TH.get(t, t)} <small>{n}</small></button>' for t, n in cnt.most_common()), NP=str(len(P)), NB=str(len(B)), SCRIPT=open(f'{HERE}/stage.js').read() + open(f'{HERE}/page.js').read(), **{f'N_{t.replace("-", "_")}': str(n) for t, n in cnt.items()}).items():
+for k, v in dict(PAPERS='\n'.join(map(paper, P)), POSTS='\n'.join(map(post, sorted(B, key=when, reverse=True))), CHIPS='<button type="button" data-t="">All</button>' + ''.join(f'<button type="button" data-t="{t}">{TH.get(t, t)} <small>{n}</small></button>' for t, n in cnt.most_common()), NP=str(len(P)), NB=str(len(B)), SCRIPT=''.join(open(f'{HERE}/{f}.js').read() for f in ('stage', 'acts_papers', 'acts_posts', 'page')), ).items():
     out = out.replace('{{' + k + '}}', v)
 assert '{{' not in re.sub(r'<script>.*</script>', '', out, flags=re.S), re.findall(r'\{\{\w+', out)
 open(f'{HERE}/index.html', 'w').write(out)
 print(f'critters/index.html: {len(P)} papers, {len(B)} posts')
+used = collections.Counter(re.findall(r'data-act="(\w+)"', re.sub(r'<script>.*</script>', '', out, flags=re.S)))
+for p in P + B:
+    if p.get('id') not in ACT and p['title'] not in PACT: print('needs an act of its own:', p['title'])
+print('acts used twice:', [a for a, n in used.items() if n > 1 and a != 'parade'] or 'none')
