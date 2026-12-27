@@ -366,10 +366,10 @@ const lsq = P => { const n = P.length, mx = P.reduce((a, p) => a + p[0], 0) / n,
 const ACTS = {};
 
 // ---------- acts used big and small ----------
-function caterpillar(s, o) { // tokenization: same letters, new cuts
+function caterpillar(s, o) { // tokenization: same letters, new cuts; o.keep holds the pre-tokenizer's boundaries, which are always cut
   const n = o.n, lz = Array.from({ length: n }, () => ({ z: 0 })), head = s.add({ x: o.x + n * o.cw + o.head * 0.45, y: o.G, w: o.head, h: o.head, c: K });
   let cuts = o.cuts; const leg = o.h * 0.21, wave = i => 0.085 * o.h * (1 + Math.sin(s.t * 3 - i * 0.55));
-  s.act = () => { const all = Array.from({ length: n - 1 }, (_, i) => i + 1).sort(() => Math.random() - 0.5).slice(0, Math.floor(rnd(1, n * 0.55)));
+  s.cuts = () => cuts; s.act = () => { const keep = o.keep || [], free = Array.from({ length: n - 1 }, (_, i) => i + 1).filter(i => !keep.includes(i)).sort(() => Math.random() - 0.5), all = keep.concat(free.slice(0, Math.floor(rnd(keep.length ? 0 : 1, n * 0.55 - keep.length))));
     head.hop(o.h * 0.75).glad = 1.2; lz.forEach((l, i) => s.after((n - i) * 0.035, () => { l.v_z = rnd(5, 6.5) * o.h; })); s.after(0.24, () => { cuts = all; if (s.say) s.say(all.length + 1); }); };
   s.pre = dt => lz.forEach(l => spring(l, 'z', 0, dt, 170, 9));
   s.under = (c, t, nap) => {
@@ -431,7 +431,7 @@ ACTS.wordmark = s => {
   s.add({ x: 165, y: 144, w: 50, h: 100, shape: 'peak', c: R, legs: false }); s.add({ x: 319, y: 222, w: 36, h: 60, shape: 'bowl', c: B, legs: false }); s.add({ x: 394, y: 262, w: 54, h: 56, shape: 'tri', c: Y, legs: false });
   s.act = p => { if (!p) { any(s.cr).hop(rnd(8, 20)); return; } s.cr.forEach((c, i) => s.after(i * 0.12, () => { c.hop(rnd(24, 38)).glad = 1.1; })); };
 };
-ACTS.tokenizer = s => caterpillar(s, { n: 12, text: 'Hello, world', x: 18, cw: 20, h: 38, head: 46, G: 170, cuts: [2, 5, 6] }), ACTS.tokenizer.floor = 170;
+ACTS.tokenizer = s => caterpillar(s, { n: 12, text: 'Hello, world', x: 18, cw: 20, h: 38, head: 46, G: 170, cuts: [2, 5, 6], keep: [5, 6] }), ACTS.tokenizer.floor = 170;
 ACTS.gumbels = s => { s.auto = [4, 8]; jumpers(s, { x: 62, gap: 98, w: 56, base: 24, k: 14, max: 118, G: 200, tally: true }); }; ACTS.gumbels.floor = 200;
 ACTS.drafts = s => { s.auto = [4, 7]; litter(s, { slots: [46, 122, 198, 274], size: 48, G: 170 }); }; ACTS.drafts.floor = 170;
 ACTS.parse = s => { s.auto = [3, 5]; pyramid(s, { x: 42, w: 236, G: 190 }); }; ACTS.parse.floor = 190;
