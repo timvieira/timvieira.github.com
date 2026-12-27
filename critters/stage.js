@@ -395,6 +395,22 @@ mini('merge', s => { // byte-pair encoding: the closest pair becomes one
   s.act = () => { if (cr.length === 1) { fresh(); return; } const i = Math.floor(rnd(0, cr.length - 1)), a = cr[i], b = cr[i + 1]; a.tx += 5; b.tx -= 5; a.hop(8); b.hop(8); s.after(0.22, () => { if (!cr.includes(a) || !cr.includes(b)) return; a.x = (a.x * a.n + b.x * b.n) / (a.n + b.n); a.w += b.w; a.n += b.n; a.glad = 0.9; a.v_sq = -4; cr.splice(i + 1, 1); lay(); }); };
 });
 
+// Award winners (70 wide): one for the prize, one for the ribbon. Very pleased with themselves.
+const proud = cup => s => {
+  const k = s.add({ x: 35, y: s.H - 5, w: 27, h: 29, c: cup ? R : B, shape: 'half' }); let up = 0; const st = { u: 0 }; s.auto = [2.4, 4.6];
+  s.act = () => { up = 1; k.tw = 34; k.th = 33; k.glad = 2; k.hop(7); s.after(2, () => { up = 0; k.tw = 27; k.th = 29; }); };
+  s.pre = dt => { spring(st, 'u', up, dt, 120, 10); k.eye = { x: 48, y: -20 }; };
+  const rays = (c, x, y, r) => { if (st.u > 0.3) for (let i = 0; i < 7; i++) { const q = Math.PI + i * Math.PI / 6, a = r + 1.5 * Math.sin(s.t * 9 + i), b = a + 5 * st.u; line(c, [[x + a * Math.cos(q), y + a * Math.sin(q)], [x + b * Math.cos(q), y + b * Math.sin(q)]], K, 1.6); } };
+  k.deco = c => { if (cup) return; const y = -k.h * 0.2; poly(c, [[-5, y], [-7, y + 11], [-1, y + 8], [0, y]], R); poly(c, [[5, y], [7, y + 11], [1, y + 8], [0, y]], R); for (let i = 0; i < 8; i++) disc(c, 5 * Math.cos(i * TAU / 8 + s.t * 0.6 * st.u), y + 5 * Math.sin(i * TAU / 8 + s.t * 0.6 * st.u), 2.6, Y); disc(c, 0, y, 3, W); };
+  s.over = c => {
+    const top = k.y - k.z - k.lift - k.h, x = k.x;
+    if (!cup) { [-1, 1].forEach(i => curve(c, [x + i * k.w * 0.48, top + k.h * 0.5], [x + i * (k.w * 0.5 + 9), top + k.h * 0.62], [x + i * k.w * 0.47, top + k.h * 0.82], K, 2.2)); rays(c, x, top + 8, 21); return; }
+    const y = top - 3 - 5 * st.u; [-1, 1].forEach(i => curve(c, [x + i * k.w * 0.46, top + k.h * 0.55], [x + i * (k.w * 0.5 + 7), top + 4], [x + i * 6, y], K, 2.2));
+    [-1, 1].forEach(i => { c.beginPath(); c.arc(x + i * 7, y - 12, 3.6, 0, TAU); c.strokeStyle = K; c.lineWidth = 1.7; c.stroke(); }); c.beginPath(); c.moveTo(x - 8, y - 17); c.lineTo(x + 8, y - 17); c.quadraticCurveTo(x + 7, y - 6, x + 1.8, y - 5); c.lineTo(x + 1.8, y - 2.5); c.lineTo(x + 6, y); c.lineTo(x - 6, y); c.lineTo(x - 1.8, y - 2.5); c.lineTo(x - 1.8, y - 5); c.quadraticCurveTo(x - 7, y - 6, x - 8, y - 17); c.closePath(); c.fillStyle = Y; c.fill(); c.strokeStyle = K; c.lineWidth = 1.5; c.stroke(); rays(c, x, y - 11, 13);
+  };
+};
+ACTS.trophy = proud(true); ACTS.rosette = proud(false); ACTS.trophy.floor = ACTS.rosette.floor = 0;
+
 // ---------- off the clock (200 x 170, floor at 156) ----------
 const fun = (n, f) => { ACTS[n] = f; f.floor = 156; }, H0 = 156;
 fun('climb', s => {
