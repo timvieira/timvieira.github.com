@@ -77,7 +77,7 @@ mini('checkpoint', s => { // leave a flag now and then, and you can always walk 
   s.under = c => { F.forEach(f => { line(c, [[X(f), G], [X(f), 44]], K, 1.8); poly(c, [[X(f), 44], [X(f) + 11, 48.5], [X(f), 53]], Y); }); for (let q = 0; q < 9; q++) disc(c, X(q), 26, 3.8, lit.includes(q) ? B : DIM); if (st) arrowTo(c, [104, 14], [84, 14], K, 1.8); };
 });
 mini('twins', s => { // the function and its gradient, neck and neck
-  const a = s.add({ x: 12, y: 42, w: 18, h: 18, c: B }), b = s.add({ x: 108, y: G, w: 18, h: 18, c: R }); let u = 0, v = 0, d = 1; s.auto = [2.6, 3.8]; s.act = () => { v = 0.62; d = u > 0.5 ? -1 : 1; [a, b].forEach(k => { k.run = true; }); }; s.pre = dt => { if (!v) return; u = clamp(u + d * v * dt, 0, 1); a.x = a.tx = 12 + 96 * u; b.x = b.tx = 108 - 96 * u; if (u === 0 || u === 1) { v = 0; [a, b].forEach(k => { k.run = false; k.hop(8).glad = 1.1; }); } };
+  const a = s.add({ x: 12, y: 42, w: 18, h: 18, c: B }), b = s.add({ x: 105, y: G, w: 23, h: 21, c: R, shape: 'nabla', deco: nablaInk }); let u = 0, v = 0, d = 1; s.auto = [2.6, 3.8]; s.act = () => { v = 0.62; d = u > 0.5 ? -1 : 1; [a, b].forEach(k => { k.run = true; }); }; s.pre = dt => { if (!v) return; u = clamp(u + d * v * dt, 0, 1); a.x = a.tx = 12 + 96 * u; b.x = b.tx = 105 - 90 * u; if (u === 0 || u === 1) { v = 0; [a, b].forEach(k => { k.run = false; k.hop(8).glad = 1.1; }); } };
   s.under = c => { line(c, [[2, 42], [118, 42]], K, 2); line(c, [[2, 14], [2, 80]], K, 2.4); line(c, [[118, 14], [118, 80]], K, 2.4); [22, 60].forEach((y, i) => { for (let j = 0; j < 9; j++) if (Math.abs(12 + j * 12 - (i ? b.x : a.x)) > 11) disc(c, 12 + j * 12, y + 11, 1.3, K); }); };
 });
 mini('chef', s => { // looking for one recipe with no memory of where you already looked

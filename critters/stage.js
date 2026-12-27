@@ -17,11 +17,12 @@ const SHAPE = {
   rect(c, w, h) { c.rect(-w / 2, -h, w, h); },
   circ(c, w, h) { c.ellipse(0, -h / 2, w / 2, h / 2, 0, 0, TAU); },
   tri(c, w, h) { c.moveTo(0, -h); c.lineTo(w / 2, 0); c.lineTo(-w / 2, 0); c.closePath(); },
+  nabla(c, w, h) { c.moveTo(-w / 2, -h); c.lineTo(w / 2, -h); c.lineTo(0, 0); c.closePath(); },
   half(c, w, h) { c.moveTo(-w / 2, 0); c.lineTo(-w / 2, -h / 2); c.ellipse(0, -h / 2, w / 2, h / 2, 0, Math.PI, TAU); c.lineTo(w / 2, 0); c.closePath(); },
   bowl(c) { c.moveTo(-18, -60); c.lineTo(-5, -60); c.arc(-5, -30, 30, -Math.PI / 2, Math.PI / 2); c.lineTo(-18, 0); c.closePath(); },
   peak(c) { c.moveTo(-25, -100); c.lineTo(25, -54); c.lineTo(25, 0); c.lineTo(-25, 0); c.closePath(); }
 };
-const EYE = { rect: 0.62, circ: 0.58, tri: 0.34, half: 0.56, bowl: 0.52, peak: 0.34 };
+const EYE = { rect: 0.62, circ: 0.58, tri: 0.34, nabla: 0.7, half: 0.56, bowl: 0.52, peak: 0.34 };
 function face(c, x, y, r, o, nap) {
   const g = r * 1.25, shut = nap || o.sleep || o.blink < 0, happy = o.glad > 0 && !nap;
   [-1, 1].forEach(i => {
@@ -30,6 +31,8 @@ function face(c, x, y, r, o, nap) {
     else { disc(c, ex, y, r, W); disc(c, ex + o.lx * r * 0.45, y + o.ly * r * 0.45, r * 0.52, K); }
   });
 }
+// The gradient sign, drawn the way type does it: one heavy side.
+const nablaInk = (c, o) => { const w = o.w, h = o.h; line(c, [[-w / 2, -h], [w / 2, -h], [0, 0]], K, 1.7); line(c, [[-w / 2, -h], [0, 0]], K, 3.6); };
 class Crit {
   constructor(o) {
     Object.assign(this, { x: 0, y: 80, w: 24, h: 24, z: 0, vz: 0, air: false, sq: 1, c: R, shape: 'circ', legs: true, rot: 0, lx: 0, ly: 0, blink: rnd(0.5, 5), glad: 0, gx: 0, gy: 0, gaze: 0, ph: rnd(0, 6) }, o);
@@ -55,7 +58,7 @@ class Crit {
     const lift = this.lift, bob = go ? Math.abs(Math.sin(t * 16)) * lift * 0.35 : 0, Yy = this.y - this.z - bob - lift;
     c.save(); c.translate(this.x, Yy); if (this.rot) { c.translate(0, -this.h / 2); c.rotate(this.rot); c.translate(0, this.h / 2); }
     if (this.legs || (air && this.h > 40)) {
-      const g = Math.min(14, this.w * 0.2), l = this.legs ? lift : 8, L = air ? l * 1.5 : lift + (this.rot ? 0 : bob), k = go ? Math.sin(t * 16) * l * 0.6 : 0, o = air ? l * 0.35 : 0, f = l * 0.36, w = clamp(l * 0.32, 1.6, 2.5);
+      const g = this.shape === 'nabla' ? this.w * 0.09 : Math.min(14, this.w * 0.2), l = this.legs ? lift : 8, L = air ? l * 1.5 : lift + (this.rot ? 0 : bob), k = go ? Math.sin(t * 16) * l * 0.6 : 0, o = air ? l * 0.35 : 0, f = l * 0.36, w = clamp(l * 0.32, 1.6, 2.5);
       line(c, [[-g, -2], [-g - o + k, L - 1], [-g - o + k - f, L - 1]], K, w); line(c, [[g, -2], [g + o - k, L - 1], [g + o - k + f, L - 1]], K, w);
     }
     c.scale(1 / Math.sqrt(s), s); c.beginPath(); SHAPE[this.shape](c, this.w, this.h);
@@ -360,7 +363,7 @@ mini('merge', s => { // byte-pair encoding: the closest pair becomes one
 
 // ---------- scenes for topics that had none ----------
 mini('growth', s => { // d(xy): the corner is too small to matter
-  const g = s.val(8, 40, 8), k = s.add({ x: 100, y: G, w: 20, h: 20, c: R }), b = s.add({ x: 40, y: 20, w: 20, h: 15, c: B, shape: 'half', legs: false }), y = new Crit({ c: Y }); s.auto = [1.7, 2.8]; s.act = () => { g.to = g.to > 9 ? rnd(3, 6) : rnd(13, 19); [k, b].forEach(c => c.hop(5)); y.glad = 0.6; }; s.pre = (dt, p) => { k.tx = 72 + g.v + 13; b.y = 36 - g.v - 1; y.x = 45; y.y = 60; y.step(dt, p); };
+  const g = s.val(8, 40, 8), k = s.add({ x: 100, y: G, w: 28, h: 27, c: R, shape: 'nabla', deco: nablaInk }), b = s.add({ x: 40, y: 20, w: 20, h: 15, c: B, shape: 'half', legs: false }), y = new Crit({ c: Y }); s.auto = [1.7, 2.8]; s.act = () => { g.to = g.to > 9 ? rnd(3, 6) : rnd(12, 16); [k, b].forEach(c => c.hop(5)); y.glad = 0.6; }; s.pre = (dt, p) => { k.tx = 72 + g.v + 16; b.y = 36 - g.v - 1; y.x = 45; y.y = 60; y.step(dt, p); };
   s.under = (c, t, nap) => { const d = g.v; c.fillStyle = Y; c.fillRect(14, 36, 54, 43); c.fillStyle = R; c.fillRect(69.5, 36, d, 43); c.fillStyle = B; c.fillRect(14, 34.5 - d, 54, d); c.fillStyle = K; c.fillRect(69.5, 34.5 - d, d, d); face(c, 41, 58, 5, y, nap); };
 });
 mini('treebeam', s => { // grow every branch, keep the best two
