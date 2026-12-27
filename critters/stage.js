@@ -9,7 +9,7 @@ const spring = (o, k, to, dt, s, d) => { const v = 'v_' + k; o[v] = (o[v] || 0) 
 
 // ---------- drawing ----------
 const line = (c, pts, col = K, w = 2.5) => { c.beginPath(); pts.forEach((p, i) => i ? c.lineTo(p[0], p[1]) : c.moveTo(p[0], p[1])); c.strokeStyle = col; c.lineWidth = w; c.stroke(); };
-const poly = (c, pts, col, edge) => { c.beginPath(); pts.forEach((p, i) => i ? c.lineTo(p[0], p[1]) : c.moveTo(p[0], p[1])); c.closePath(); if (col) { c.fillStyle = col; c.fill(); } if (edge) { c.strokeStyle = edge; c.lineWidth = 3; c.stroke(); } };
+const poly = (c, pts, col, edge, w = 3) => { c.beginPath(); pts.forEach((p, i) => i ? c.lineTo(p[0], p[1]) : c.moveTo(p[0], p[1])); c.closePath(); if (col) { c.fillStyle = col; c.fill(); } if (edge) { c.strokeStyle = edge; c.lineWidth = w; c.stroke(); } };
 const disc = (c, x, y, r, col) => { c.beginPath(); c.arc(x, y, Math.max(0, r), 0, TAU); c.fillStyle = col; c.fill(); };
 const ring = (c, x, y, r, col = K, w = 2) => { c.beginPath(); c.arc(x, y, Math.max(0, r), 0, TAU); c.strokeStyle = col; c.lineWidth = w; c.stroke(); };
 const curve = (c, a, m, b, col = K, w = 2.5) => { c.beginPath(); c.moveTo(a[0], a[1]); c.quadraticCurveTo(m[0], m[1], b[0], b[1]); c.strokeStyle = col; c.lineWidth = w; c.stroke(); };
@@ -62,7 +62,7 @@ class Crit {
       line(c, [[-g, -2], [-g - o + k, L - 1], [-g - o + k - f, L - 1]], K, w); line(c, [[g, -2], [g + o - k, L - 1], [g + o - k + f, L - 1]], K, w);
     }
     c.scale(1 / Math.sqrt(s), s); c.beginPath(); SHAPE[this.shape](c, this.w, this.h);
-    if (this.edge) { c.strokeStyle = PAPER; c.lineWidth = 5; c.stroke(); }
+    if (this.edge) { c.strokeStyle = PAPER; c.lineWidth = this.edge; c.stroke(); }
     c.fillStyle = this.c; c.fill();
     if (this.deco) this.deco(c, this, t, nap);
     if (!this.blind) face(c, 0, -this.h * (this.eyeAt || EYE[this.shape]), clamp(Math.min(this.w, this.h) * 0.15, 1.9, 7.5), this, nap);
@@ -160,36 +160,6 @@ ACTS.tokenizer = s => caterpillar(s, { n: 12, text: 'Hello, world', x: 18, cw: 2
 ACTS.gumbels = s => { s.auto = [4, 8]; jumpers(s, { x: 62, gap: 98, w: 56, base: 24, k: 14, max: 118, G: 200, tally: true }); }; ACTS.gumbels.floor = 200;
 ACTS.drafts = s => { s.auto = [4, 7]; litter(s, { slots: [46, 122, 198, 274], size: 48, G: 170 }); }; ACTS.drafts.floor = 170;
 ACTS.parse = s => { s.auto = [3, 5]; pyramid(s, { x: 42, w: 236, G: 190 }); }; ACTS.parse.floor = 190;
-ACTS.box = s => { // three samples as unit vectors; weight = volume squared
-  const OX = 282, OY = 266, SC = 170, RAD = Math.PI / 180, add = (...v) => v.reduce((a, b) => [a[0] + b[0], a[1] + b[1], a[2] + b[2]]), mul = (v, k) => v.map(x => x * k), proj = p => [OX + SC * (p[0] + 0.5 * p[1]), OY - SC * (p[2] + 0.36 * p[1])];
-  const vec = (th, ph) => { const a = th * RAD, b = ph * RAD; return [[1, 0, 0], [Math.cos(a), -Math.sin(a), 0], [-0.94 * Math.cos(b), 0.34 * Math.cos(b), Math.sin(b)]]; };
-  const spotB = u => { const p = proj(add(u[1], mul(u[0], 0.36))); return [p[0], p[1] + 36]; }, spotY = u => proj(add(u[2], mul(u[0], 0.5), mul(u[1], 0.5)));
-  const a = { th: 78, ph: 80 }; let tth = 78, tph = 80, next = 3, hold = '', said = -1;
-  const r = s.add({ w: 54, h: 54, c: R, edge: true }), y = s.add({ w: 58, h: 52, c: Y, shape: 'tri', edge: true }), b = s.add({ w: 52, h: 48, c: B, shape: 'rect', edge: true });
-  const vol2 = () => (Math.sin(a.th * RAD) * Math.sin(a.ph * RAD)) ** 2;
-  const place = now => { const u = vec(a.th, a.ph), B0 = spotB(u), Y0 = spotY(u), R0 = proj(add(u[0], mul(u[1], 0.9))); [[r, R0[0] + 58, R0[1] + 16], [b, B0[0], B0[1]], [y, Y0[0], Y0[1] + 2]].forEach(q => { q[0].tx = q[1]; q[0].y = q[2]; if (now) q[0].x = q[1]; }); }; place(true);
-  s.auto = null; s.own = true;
-  s.act = p => { if (p && s.grip(p)) return; let x, z; do { x = rnd(22, 90); z = rnd(26, 90); } while (Math.abs(x - tth) + Math.abs(z - tph) < 35); tth = x; tph = z; next = 4; s.cr.forEach((c, i) => s.after(i * 0.1, () => c.hop(18))); };
-  s.grip = p => Math.hypot(p.x - b.x, p.y - b.y + 28) < 44 ? 'th' : Math.hypot(p.x - y.x, p.y - y.y + 28) < 44 ? 'ph' : '';
-  s.down = p => { hold = s.grip(p); if (hold) (hold === 'th' ? b : y).v_sq = -4; return !!hold; };
-  s.move = p => { let m = 1e9, v = 90; for (let d = 18; d <= 90; d++) { const u = hold === 'th' ? vec(d, a.ph) : vec(a.th, d), q = hold === 'th' ? spotB(u) : spotY(u), e = hold === 'th' ? Math.hypot(q[0] - p.x, q[1] - 26 - p.y) : Math.abs(q[1] - 26 - p.y); if (e < m) { m = e; v = d; } } if (hold === 'th') tth = v; else tph = v; };
-  s.up = () => { hold = ''; next = 6; };
-  s.pre = (dt, p, nap) => {
-    if (!nap && !hold) { next -= dt; if (next < 0) { next = rnd(2.2, 4.5); if (Math.random() < 0.5) { tth = rnd(24, 90); b.hop(10); } else { tph = rnd(28, 90); y.hop(14); } } }
-    spring(a, 'th', tth, dt, 46, hold === 'th' ? 13 : 6.5); spring(a, 'ph', tph, dt, 46, hold === 'ph' ? 13 : 6.5); a.th = clamp(a.th, 14, 96); a.ph = clamp(a.ph, 14, 98); place();
-    const w = Math.min(100, Math.round(vol2() * 100)); if (w > 90) s.cr.forEach(c => { c.glad = Math.max(c.glad, 0.25); }); if (w !== said && s.say) s.say(said = w);
-  };
-  s.under = (c, t, nap) => {
-    const u = vec(a.th, a.ph), D = [-0.5, 1, -0.36], cross = (p, q) => [p[1] * q[2] - p[2] * q[1], p[2] * q[0] - p[0] * q[2], p[0] * q[1] - p[1] * q[0]], dot = (p, q) => p[0] * q[0] + p[1] * q[1] + p[2] * q[2];
-    [[1, 2, 0, R], [0, 2, 1, B], [0, 1, 2, Y]].forEach(z => { let n = cross(u[z[0]], u[z[1]]); if (dot(n, u[z[2]]) < 0) n = mul(n, -1); const o = dot(n, D) < 0 ? u[z[2]] : [0, 0, 0]; poly(c, [o, add(o, u[z[0]]), add(o, u[z[0]], u[z[1]]), add(o, u[z[1]])].map(proj), z[3], PAPER); });
-    const fear = !nap && vol2() < 0.16 ? Math.sin(t * 46) * 1.6 : 0;
-    s.cr.forEach(k => { const x = k.x; k.x += fear * (k === y ? -1 : 1);
-      if (k === r) [0.26, 0.42].forEach(q => k.arm(c, -1, proj(add(u[0], u[1], mul(u[2], q))), 3));
-      if (k === b) [[-1, 0.14], [1, 0.58]].forEach(q => k.arm(c, q[0], proj(add(u[1], mul(u[0], q[1]), mul(u[2], 0.34))), 3));
-      if (k === y) [[-1, 0.12], [1, 0.88]].forEach(q => k.arm(c, q[0], proj(add(u[2], mul(u[0], q[1]), mul(u[1], 0.5))), 3));
-      k.draw(c, t, nap); k.x = x; });
-  };
-};
 ACTS.parade = s => { // a crowd that strolls, gathers round the pointer and jumps when poked
   const n = Math.max(6, Math.min(16, Math.round(s.W / 78))), sh = ['circ', 'rect', 'tri', 'half']; s.floor = s.H - 4; s.auto = [1, 2.6];
   for (let i = 0; i < n; i++) { const z = rnd(22, 46); s.add({ x: (i + 0.5) / n * s.W, y: s.floor, w: z * rnd(0.85, 1.15), h: z, c: FOUR[i % 4], shape: sh[(i * 3 + (i >> 2)) % 4] }); }
@@ -255,10 +225,24 @@ mini('arcs', s => { // a dependency parse holding itself up
   [16, 45, 75, 104].forEach((x, i) => s.add({ x, y: G, w: 20, h: 20, c: [R, B, Y, K][i], shape: ['circ', 'rect', 'tri', 'half'][i] })); s.act = () => s.cr.forEach((c, i) => s.after(i * 0.11, () => { c.hop(11).glad = 0.5; }));
   s.under = c => [[1, 0, R], [1, 3, B], [3, 2, Y]].forEach(q => { const a = s.cr[q[0]], b = s.cr[q[1]], ya = a.y - a.z - a.h - a.lift - 1, yb = b.y - b.z - b.h - b.lift - 1, h = Math.abs(a.x - b.x) * 0.72; c.beginPath(); c.moveTo(a.x, ya); c.bezierCurveTo(a.x, ya - h, b.x, yb - h, b.x, yb); c.strokeStyle = q[2]; c.lineWidth = 3; c.stroke(); });
 });
-mini('pgram', s => { // alike samples flatten the parallelogram
-  const st = { a: 75 }; let to = 75; const l = s.add({ y: G, w: 20, h: 20, c: R, edge: true }), r = s.add({ y: G, w: 20, h: 20, c: B, shape: 'rect', edge: true }), q = new Crit({ c: Y }); s.auto = [1.8, 3.6]; s.act = () => { to = to > 55 ? rnd(22, 45) : rnd(68, 90); [l, r].forEach(c => c.hop(5)); };
-  s.pre = (dt, p) => { spring(st, 'a', to, dt, 50, 7); const a = st.a * Math.PI / 180; l.x = l.tx = 22 + 24 * Math.cos(a) * 0.3; r.x = r.tx = 95; q.x = 60; q.y = 60; q.glad = st.a > 80 ? 0.2 : q.glad; q.step(dt, p); if (st.a < 35) [l, r].forEach(c => { c.x += Math.sin(s.t * 46) * 0.8; }); };
-  s.under = (c, t, nap) => { const a = st.a * Math.PI / 180, L = 56, dx = L * Math.cos(a) * 0.55, h = L * Math.sin(a), x = 34 - dx * 0.2; poly(c, [[x, 78], [x + 48, 78], [x + 48 + dx, 78 - h], [x + dx, 78 - h]], Y); if (h > 14) face(c, x + 24 + dx / 2, 78 - h * 0.6, 4, q, nap); };
+mini('box', s => { // three samples as unit vectors, one wall each; the more they differ, the bigger the box
+  const OX = 36, OY = 65, SC = 37, RAD = Math.PI / 180, add = (...v) => v.reduce((a, b) => [a[0] + b[0], a[1] + b[1], a[2] + b[2]]), mul = (v, k) => v.map(x => x * k), proj = p => [OX + SC * (p[0] + 0.5 * p[1]), OY - SC * (p[2] + 0.36 * p[1])];
+  const vec = (th, ph) => { const a = th * RAD, b = ph * RAD; return [[1, 0, 0], [Math.cos(a), -Math.sin(a), 0], [-0.94 * Math.cos(b), 0.34 * Math.cos(b), Math.sin(b)]]; };
+  const th = s.val(78, 46, 6.5), ph = s.val(80, 46, 6.5), r = s.add({ w: 18, h: 18, c: R, edge: 2.4 }), y = s.add({ w: 20, h: 18, c: Y, shape: 'tri', edge: 2.4 }), b = s.add({ w: 18, h: 16, c: B, shape: 'rect', edge: 2.4 });
+  const vol2 = () => (Math.sin(th.v * RAD) * Math.sin(ph.v * RAD)) ** 2; s.own = true; s.floor = 0; s.auto = [1.8, 3.4];
+  const place = now => { const u = vec(th.v, ph.v), B0 = proj(add(u[1], mul(u[0], 0.36))), Y0 = proj(add(u[2], mul(u[0], 0.5), mul(u[1], 0.5))), R0 = proj(add(u[0], mul(u[1], 0.9))); [[r, R0[0] + 15, R0[1] + 5], [b, B0[0], B0[1] + 11], [y, Y0[0], Y0[1] + 1]].forEach(q => { q[0].tx = q[1]; q[0].y = q[2]; if (now) q[0].x = q[1]; }); }; place(true);
+  s.act = p => { if (p || Math.random() < 0.4) { let a, c; do { a = rnd(30, 90); c = rnd(34, 90); } while (Math.abs(a - th.to) + Math.abs(c - ph.to) < 30); th.to = a; ph.to = c; s.cr.forEach((k, i) => s.after(i * 0.1, () => k.hop(6))); } else if (Math.random() < 0.5) { th.to = rnd(30, 90); b.hop(4); } else { ph.to = rnd(34, 90); y.hop(5); } };
+  s.pre = () => { th.v = clamp(th.v, 24, 96); ph.v = clamp(ph.v, 28, 98); place(); if (vol2() > 0.9) s.cr.forEach(c => { c.glad = Math.max(c.glad, 0.25); }); };
+  s.under = (c, t, nap) => {
+    const u = vec(th.v, ph.v), D = [-0.5, 1, -0.36], cross = (p, q) => [p[1] * q[2] - p[2] * q[1], p[2] * q[0] - p[0] * q[2], p[0] * q[1] - p[1] * q[0]], dot = (p, q) => p[0] * q[0] + p[1] * q[1] + p[2] * q[2];
+    [[1, 2, 0, R], [0, 2, 1, B], [0, 1, 2, Y]].forEach(z => { let n = cross(u[z[0]], u[z[1]]); if (dot(n, u[z[2]]) < 0) n = mul(n, -1); const o = dot(n, D) < 0 ? u[z[2]] : [0, 0, 0]; poly(c, [o, add(o, u[z[0]]), add(o, u[z[0]], u[z[1]]), add(o, u[z[1]])].map(proj), z[3], PAPER, 1.2); });
+    const fear = !nap && vol2() < 0.2 ? Math.sin(t * 46) * 0.7 : 0;
+    s.cr.forEach(k => { const x = k.x; k.x += fear * (k === y ? -1 : 1);
+      if (k === r) [0.24, 0.44].forEach(q => k.arm(c, -1, proj(add(u[0], u[1], mul(u[2], q))), 1.7));
+      if (k === b) [[-1, 0.06], [1, 0.66]].forEach(q => k.arm(c, q[0], proj(add(u[1], mul(u[0], q[1]), mul(u[2], 0.42))), 1.7));
+      if (k === y) [[-1, 0.06], [1, 0.94]].forEach(q => k.arm(c, q[0], proj(add(u[2], mul(u[0], q[1]), mul(u[1], 0.5))), 1.7));
+      k.draw(c, t, nap); k.x = x; });
+  };
 });
 mini('venn', s => { // what belongs to both
   let to = 19; const st = { d: 19 }, a = s.add({ y: G, w: 58, h: 58, c: R }), b = s.add({ y: G, w: 58, h: 58, c: B }), k = new Crit({ c: K }); s.act = () => { to = rnd(12, 24); [a, b].forEach(c => { c.v_sq = -2; }); s.after(1, () => { to = 19; }); };
@@ -423,7 +407,6 @@ fun('dog', s => {
   s.pre = (dt, p, nap) => { if (k.x > 140) dir = -1; if (k.x < 60) dir = 1; if (!nap && !out) k.tx = k.x + dir * 4; d.py = k.y - k.z - 34; if (!out) { d.x = d.tx = k.x - dir * 25; d.y = d.py + (nap ? 0 : Math.sin(s.t * 6)); } };
   s.over = (c, t, nap) => { if (!out) d.draw(c, t, nap); c.fillStyle = Y; const x = k.x - dir * 28, y = k.y - k.z - 12; c.beginPath(); c.ellipse(x, y - 16, 14, 20, 0, 0, TAU); c.fill(); line(c, [[x - 8, y - 15], [x + 8, y - 15]], K, 2); k.draw(c, t, nap); if (out) { d.draw(c, t, nap); if (!nap) curve(c, [d.x + dir * -14, d.y - d.z - 12], [d.x - dir * 24, d.y - d.z - 16], [d.x - dir * 24, d.y - d.z - 28 + Math.sin(t * 22) * 5], K, 3.5); } };
 });
-ACTS.sleeper = s => { s.auto = null; s.floor = 0; s.add({ x: 30, y: 52, w: 34, h: 32, c: R, shape: 'half' }); };
 
 // ---------- running the show ----------
 const root = document.documentElement, mq = matchMedia('(prefers-reduced-motion: reduce)'), stages = [], seen = new Set(); let nap = mq.matches, ptr = null, last = 0, raf = 0;
@@ -444,4 +427,4 @@ function tick(now) {
   raf = nap || !seen.size ? 0 : requestAnimationFrame(tick);
 }
 function wake() { if (!raf && !nap && seen.size) { last = 0; raf = requestAnimationFrame(tick); } }
-function setNap(v) { nap = v; if (nap) seen.forEach(s => { for (let i = 0; i < 300; i++) s.step(1 / 180, null, true); s.paintNow(); }); wake(); document.dispatchEvent(new Event('nap')); }
+function setNap(v) { nap = v; if (nap) seen.forEach(s => { for (let i = 0; i < 300; i++) s.step(1 / 180, null, true); s.paintNow(); }); wake(); }

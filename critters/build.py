@@ -14,7 +14,7 @@ TH['logic-programming'] = 'Logic programming'
 # Every paper and post has an act of its own, drawn from what it says. One that is not listed here borrows its topic's
 # until it gets one, and the build says so.
 ACT = {
-  'depradacorral-etal-2026-diverse-sampling': 'pgram',
+  'depradacorral-etal-2026-diverse-sampling': 'box',
   're-etal-2026-great-expectations': 'fan',
   'snaebjarnarson-etal-2026-stochastic-tlm': 'lifeline',
   'emara-etal-2026-smc-speculative': 'dash',
