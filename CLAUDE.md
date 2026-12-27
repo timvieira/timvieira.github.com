@@ -41,3 +41,4 @@ workflow rebuilds `critters/index.html` from `papers.yaml` and `blog_posts.yaml`
 `python critters/build.py <blog repo>/content`. Edit `template.html` (text), `stage.js` (the critters
 and their acts) or `page.js` (page behavior), never `critters/index.html`. The text in `template.html`
 is a copy, so changes to the bio or links in `index.html` need making there too.
+A 🏆 in a paper's `note` gives it a proud critter beside the award.
