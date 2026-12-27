@@ -1,0 +1,450 @@
+// The critters. Every <canvas data-act="name"> on the page is a little stage; ACTS[name] sets it up.
+// An act may define: cr (critters), act() (what a poke does, also done now and then), pre/post(dt), under/over(c) (extra drawing).
+const R = '#d4261c', B = '#0d4f9e', Y = '#f5b414', K = '#14110f', W = '#fffdf6', PAPER = '#f7f0dd', DIM = '#e2d6b8';
+const COL = [R, B, Y], FOUR = [R, B, Y, K], GRAV = 900, TAU = Math.PI * 2;
+const rnd = (a, b) => a + Math.random() * (b - a), any = a => a[Math.floor(Math.random() * a.length)], clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const pick = w => { let u = Math.random() * w.reduce((a, b) => a + b, 0), i = 0; while (i < w.length - 1 && (u -= w[i]) > 0) i++; return i; };
+const gumbel = () => -Math.log(-Math.log(Math.random() || 1e-9));
+const spring = (o, k, to, dt, s, d) => { const v = 'v_' + k; o[v] = (o[v] || 0) + (s * (to - o[k]) - d * (o[v] || 0)) * dt; o[k] += o[v] * dt; };
+
+// ---------- drawing ----------
+const line = (c, pts, col = K, w = 2.5) => { c.beginPath(); pts.forEach((p, i) => i ? c.lineTo(p[0], p[1]) : c.moveTo(p[0], p[1])); c.strokeStyle = col; c.lineWidth = w; c.stroke(); };
+const poly = (c, pts, col, edge) => { c.beginPath(); pts.forEach((p, i) => i ? c.lineTo(p[0], p[1]) : c.moveTo(p[0], p[1])); c.closePath(); if (col) { c.fillStyle = col; c.fill(); } if (edge) { c.strokeStyle = edge; c.lineWidth = 3; c.stroke(); } };
+const disc = (c, x, y, r, col) => { c.beginPath(); c.arc(x, y, Math.max(0, r), 0, TAU); c.fillStyle = col; c.fill(); };
+const ring = (c, x, y, r, col = K, w = 2) => { c.beginPath(); c.arc(x, y, Math.max(0, r), 0, TAU); c.strokeStyle = col; c.lineWidth = w; c.stroke(); };
+const curve = (c, a, m, b, col = K, w = 2.5) => { c.beginPath(); c.moveTo(a[0], a[1]); c.quadraticCurveTo(m[0], m[1], b[0], b[1]); c.strokeStyle = col; c.lineWidth = w; c.stroke(); };
+const SHAPE = {
+  rect(c, w, h) { c.rect(-w / 2, -h, w, h); },
+  circ(c, w, h) { c.ellipse(0, -h / 2, w / 2, h / 2, 0, 0, TAU); },
+  tri(c, w, h) { c.moveTo(0, -h); c.lineTo(w / 2, 0); c.lineTo(-w / 2, 0); c.closePath(); },
+  half(c, w, h) { c.moveTo(-w / 2, 0); c.lineTo(-w / 2, -h / 2); c.ellipse(0, -h / 2, w / 2, h / 2, 0, Math.PI, TAU); c.lineTo(w / 2, 0); c.closePath(); },
+  bowl(c) { c.moveTo(-18, -60); c.lineTo(-5, -60); c.arc(-5, -30, 30, -Math.PI / 2, Math.PI / 2); c.lineTo(-18, 0); c.closePath(); },
+  peak(c) { c.moveTo(-25, -100); c.lineTo(25, -54); c.lineTo(25, 0); c.lineTo(-25, 0); c.closePath(); }
+};
+const EYE = { rect: 0.62, circ: 0.58, tri: 0.34, half: 0.56, bowl: 0.52, peak: 0.34 };
+function face(c, x, y, r, o, nap) {
+  const g = r * 1.25, shut = nap || o.sleep || o.blink < 0, happy = o.glad > 0 && !nap;
+  [-1, 1].forEach(i => {
+    const ex = x + i * g;
+    if (shut || happy) curve(c, [ex - r * 0.75, y], [ex, y + (happy ? -r * 1.2 : r * 0.9)], [ex + r * 0.75, y], o.c === Y || o.c === DIM ? K : W, Math.max(1.3, r * 0.42));
+    else { disc(c, ex, y, r, W); disc(c, ex + o.lx * r * 0.45, y + o.ly * r * 0.45, r * 0.52, K); }
+  });
+}
+class Crit {
+  constructor(o) {
+    Object.assign(this, { x: 0, y: 80, w: 24, h: 24, z: 0, vz: 0, air: false, sq: 1, c: R, shape: 'circ', legs: true, rot: 0, lx: 0, ly: 0, blink: rnd(0.5, 5), glad: 0, gx: 0, gy: 0, gaze: 0, ph: rnd(0, 6) }, o);
+    ['x', 'w', 'h'].forEach(k => { if (o['t' + k] === undefined) this['t' + k] = this[k]; });
+  }
+  hop(px) { if (this.air) return this; this.vz = Math.sqrt(2 * GRAV * px); this.air = true; this.v_sq = 3; return this; }
+  jumpTo(x, y, up = 14) { this.z += y - this.y; this.y = y; this.tx = x; this.vz = Math.sqrt(2 * GRAV * (Math.max(0, -this.z) + up)); this.air = true; this.v_sq = 3; return this; }
+  size(v) { this.tw = this.th = v; return this; }
+  step(dt, p) {
+    spring(this, 'x', this.tx, dt, 90, 14); spring(this, 'w', this.tw, dt, 130, 13); spring(this, 'h', this.th, dt, 130, 13);
+    if (this.air) { this.vz -= GRAV * dt; this.z += this.vz * dt; if (this.vz < 0 && this.z <= 0) { this.v_sq = clamp(this.vz / 60, -9, -1); this.z = this.vz = 0; this.air = false; if (this.onland) { const f = this.onland; this.onland = null; f(); } } }
+    spring(this, 'sq', 1, dt, 260, 13); this.sq = clamp(this.sq, 0.55, 1.4);
+    this.glad = Math.max(0, this.glad - dt); this.blink -= dt; if (this.blink < -0.13) this.blink = rnd(1.5, 6);
+    this.gaze -= dt; if (this.gaze < 0) { this.gaze = rnd(0.8, 3); this.gx = rnd(-1, 1); this.gy = rnd(-0.6, 0.5); }
+    let a = this.gx, b = this.gy; const q = this.eye || p;
+    if (q) { const dx = q.x - this.x, dy = q.y - (this.y - this.z - this.h / 2), m = Math.hypot(dx, dy) || 1, k = Math.min(1, m / 20); a = dx / m * k; b = dy / m * k; }
+    const e = Math.min(1, dt * 12); this.lx += (a - this.lx) * e; this.ly += (b - this.ly) * e;
+  }
+  get lift() { return this.lf !== undefined ? this.lf : this.legs ? clamp(this.h * 0.22, 3, 8) : 0; }
+  draw(c, t, nap) {
+    if (this.w < 1.5 || this.h < 1.5) return;
+    const br = nap ? 0 : Math.sin(t * 2.2 + this.ph) * 0.018, s = this.sq + br, air = this.z > 2.5, go = !nap && (this.run || Math.abs(this.v_x || 0) > 9) && !air;
+    const lift = this.lift, bob = go ? Math.abs(Math.sin(t * 16)) * lift * 0.35 : 0, Yy = this.y - this.z - bob - lift;
+    c.save(); c.translate(this.x, Yy); if (this.rot) { c.translate(0, -this.h / 2); c.rotate(this.rot); c.translate(0, this.h / 2); }
+    if (this.legs || (air && this.h > 40)) {
+      const g = Math.min(14, this.w * 0.2), l = this.legs ? lift : 8, L = air ? l * 1.5 : lift + (this.rot ? 0 : bob), k = go ? Math.sin(t * 16) * l * 0.6 : 0, o = air ? l * 0.35 : 0, f = l * 0.36, w = clamp(l * 0.32, 1.6, 2.5);
+      line(c, [[-g, -2], [-g - o + k, L - 1], [-g - o + k - f, L - 1]], K, w); line(c, [[g, -2], [g + o - k, L - 1], [g + o - k + f, L - 1]], K, w);
+    }
+    c.scale(1 / Math.sqrt(s), s); c.beginPath(); SHAPE[this.shape](c, this.w, this.h);
+    if (this.edge) { c.strokeStyle = PAPER; c.lineWidth = 5; c.stroke(); }
+    c.fillStyle = this.c; c.fill();
+    if (this.deco) this.deco(c, this, t, nap);
+    if (!this.blind) face(c, 0, -this.h * (this.eyeAt || EYE[this.shape]), clamp(Math.min(this.w, this.h) * 0.15, 1.9, 7.5), this, nap);
+    c.restore();
+  }
+  arm(c, side, p, w = 2.5) { const y = this.y - this.z - this.lift - this.h * 0.42, x = this.x + side * this.w * 0.36; curve(c, [x, y], [(x + p[0]) / 2, Math.max(y - 4, p[1]) + this.h * 0.12], p, K, w); }
+}
+class Stage {
+  constructor(cv) { this.cv = cv; this.t = rnd(0, 9); this.q = []; this.cr = []; this.auto = [2.5, 6]; this.next = rnd(0.5, 5); this.c = cv.getContext('2d'); }
+  after(s, f) { this.q.push({ at: this.t + s, f }); }
+  add(o) { const k = new Crit(o); this.cr.push(k); return k; }
+  step(dt, p, nap) {
+    this.t += dt; if (this.q.length) { const due = this.q.filter(e => e.at <= this.t); this.q = this.q.filter(e => e.at > this.t); due.forEach(e => e.f()); }
+    if (!nap && this.act && this.auto) { this.next -= dt; if (this.next < 0) { this.next = rnd(...this.auto); this.act(); } }
+    if (this.pre) this.pre(dt, p, nap); this.cr.forEach(k => k.step(dt, p)); if (this.post) this.post(dt, p, nap);
+  }
+  paint(nap) {
+    const c = this.c; c.lineCap = c.lineJoin = 'round';
+    if (this.floor) line(c, [[2, this.floor], [this.W - 2, this.floor]], K, 2);
+    if (this.under) this.under(c, this.t, nap); if (!this.own) this.cr.forEach(k => k.draw(c, this.t, nap)); if (this.over) this.over(c, this.t, nap);
+  }
+}
+const lsq = P => { const n = P.length, mx = P.reduce((a, p) => a + p[0], 0) / n, my = P.reduce((a, p) => a + p[1], 0) / n, b = P.reduce((a, p) => a + (p[0] - mx) * (p[1] - my), 0) / P.reduce((a, p) => a + (p[0] - mx) ** 2, 0); return x => my + b * (x - mx); };
+const ACTS = {};
+
+// ---------- acts used big and small ----------
+function caterpillar(s, o) { // tokenization: same letters, new cuts
+  const n = o.n, lz = Array.from({ length: n }, () => ({ z: 0 })), head = s.add({ x: o.x + n * o.cw + o.head * 0.45, y: o.G, w: o.head, h: o.head, c: K });
+  let cuts = o.cuts; const leg = o.h * 0.21, wave = i => 0.085 * o.h * (1 + Math.sin(s.t * 3 - i * 0.55));
+  s.act = () => { const all = Array.from({ length: n - 1 }, (_, i) => i + 1).sort(() => Math.random() - 0.5).slice(0, Math.floor(rnd(1, n * 0.55)));
+    head.hop(o.h * 0.75).glad = 1.2; lz.forEach((l, i) => s.after((n - i) * 0.035, () => { l.v_z = rnd(5, 6.5) * o.h; })); s.after(0.24, () => { cuts = all; if (s.say) s.say(all.length + 1); }); };
+  s.pre = dt => lz.forEach(l => spring(l, 'z', 0, dt, 170, 9));
+  s.under = (c, t, nap) => {
+    const e = [0, ...cuts.slice().sort((a, b) => a - b), n];
+    for (let k = 0; k < e.length - 1; k++) {
+      const a = e[k], b = e[k + 1]; let z = 0; for (let i = a; i < b; i++) z += (lz[i].z + (nap ? 0 : wave(i))) / (b - a);
+      const x = o.x + a * o.cw, w = (b - a) * o.cw - (o.cw > 15 ? 2 : 1.5), y = o.G - leg - z, col = COL[k % 3];
+      for (let i = a; i < b; i++) { const f = x + (i - a + 0.45) * o.cw; line(c, [[f, y - 2], [f + (nap ? 0 : Math.sin(t * 3 - i * 0.55) * 2), Math.min(o.G - 1, y + leg * 1.7)]], K, o.cw > 15 ? 2.5 : 1.7); }
+      c.fillStyle = col; c.fillRect(x, y - o.h, w, o.h);
+      if (o.text) { c.fillStyle = col === Y ? K : W; c.font = "17px 'Libre Caslon Text', Georgia, serif"; c.textAlign = 'center'; for (let i = a; i < b; i++) c.fillText(o.text[i] === ' ' ? '\u2423' : o.text[i], o.x + (i + 0.45) * o.cw, y - o.h * 0.34); }
+    }
+    const hy = head.y - head.z - head.lift, H = o.head, sw = nap ? 0 : Math.sin(t * 3.4) * H * 0.06;
+    [-1, 1].forEach(i => curve(c, [head.x + i * H * 0.17, hy - H * 0.87], [head.x + i * H * 0.26 + sw, hy - H * 1.26], [head.x + i * H * 0.37 + sw, hy - H * 1.35], K, H > 30 ? 2.5 : 1.7));
+  };
+}
+function jumpers(s, o) { // Gumbel: random jumps, highest head wins
+  const pr = [0.5, 0.3, 0.2], cr = pr.map((p, i) => s.add({ x: o.x + i * o.gap, y: o.G, w: o.w, h: o.base + o.k * (Math.log(p) + 2.6), shape: 'rect', c: COL[i] })); let busy = false; s.mark = null; s.count = [0, 0, 0];
+  s.act = () => {
+    if (busy) return; busy = true; s.mark = null; const g = pr.map(gumbel), k = g.map((v, i) => v + Math.log(pr[i])), win = k.indexOf(Math.max(...k)); let left = 3;
+    cr.forEach(c => { c.v_sq = -7; }); s.after(0.22, () => cr.forEach((c, i) => { const up = clamp(o.k * (g[i] + 1.5), 2, o.max); c.hop(up); if (i === win) s.after(Math.sqrt(2 * up / GRAV), () => { s.mark = [c.x, c.y - c.lift - c.h - up, c.c]; });
+      c.onland = () => { if (--left === 0) { s.count[win]++; if (s.say) s.say(s.count); cr[win].glad = 1.6; s.after(0.12, () => cr[win].hop(o.k)); s.after(0.6, () => { busy = false; }); } }; }));
+  };
+  s.over = c => { if (s.mark) line(c, [[s.mark[0] - o.w * 0.75, s.mark[1]], [s.mark[0] + o.w * 0.75, s.mark[1]]], s.mark[2], o.w > 30 ? 3 : 2); if (o.tally) cr.forEach((k, i) => { for (let j = 0; j < Math.min(24, s.count[i]); j++) disc(c, k.x - 38 + (j % 12) * 7, o.G + 8 + Math.floor(j / 12) * 7, 2.5, k.c); }); };
+}
+function litter(s, o) { // sequential Monte Carlo: weigh, then resample
+  const n = o.slots.length, z0 = o.size; let dr = o.slots.map((x, i) => new Crit({ x, y: o.G, w: z0, h: z0, c: FOUR[i] })), gone = [], busy = false; const sync = () => { s.cr = gone.concat(dr); }; sync();
+  const mono = () => dr.every(d => d.c === dr[0].c);
+  s.act = () => {
+    if (busy) return; busy = true;
+    if (mono()) { dr.forEach(d => d.size(0)); gone = gone.concat(dr); dr = o.slots.map((x, i) => new Crit({ x, y: o.G, z: o.G * (0.9 + i * 0.15), vz: -10, air: true, w: z0, h: z0, c: FOUR[i] })); sync(); s.after(1, () => { busy = false; gone = []; sync(); }); if (s.say) s.say(false); return; }
+    const w = dr.map(() => Math.pow(Math.random(), 1.7)), tot = w.reduce((a, b) => a + b, 0), p = w.map(v => v / tot), u = Math.random() / n, kids = []; let c = p[0], i = 0;
+    for (let k = 0; k < n; k++) { while (u + k / n > c && i < n - 1) c += p[++i]; kids.push(i); }
+    dr.forEach((d, j) => { d.size(Math.max(z0 * 0.2, z0 * Math.sqrt(p[j] * n))); if (kids.includes(j)) d.glad = 1; });
+    s.after(0.95, () => { const old = dr, seen = {}; old.forEach((d, j) => { if (!kids.includes(j)) { d.size(0); gone.push(d); } });
+      dr = kids.map((j, k) => { const m = kids.filter(v => v === j).length, z = old[j].w / Math.sqrt(m); seen[j] = (seen[j] || 0) + 1; const b = new Crit({ x: old[j].x + (seen[j] - (m + 1) / 2) * z * 0.5, y: o.G, tx: o.slots[k], w: z, h: z, tw: z0, th: z0, c: old[j].c }); b.glad = m > 1 ? 1 : 0; return b.hop(z0 * (m > 1 ? 0.7 : 0.3)); }); sync(); if (s.say) s.say(mono()); });
+    s.after(1.9, () => { busy = false; gone = []; sync(); });
+  };
+}
+function pyramid(s, o) { // dynamic programming: two finished parts and the rest
+  const st = { f: 0.4, ap: 0 }; let tf = 0.4, joined = true; const lf = o.w > 150 ? 8 : 4, r = s.add({ c: R, shape: 'tri', y: o.G, lf }), b = s.add({ c: B, shape: 'tri', y: o.G, lf }), y = new Crit({ c: Y }), k = o.w / 236;
+  s.act = () => { if (joined) { joined = false; st.v_ap = 6; s.after(0.12, () => { let n; do { n = rnd(0.28, 0.72); } while (Math.abs(n - tf) < 0.12); tf = n; }); } else { joined = true; s.after(0.28, () => [r, b, y].forEach(c => { c.glad = 1.3; c.v_sq = -3; })); } };
+  s.pre = (dt, p) => { spring(st, 'f', tf, dt, 90, 15); spring(st, 'ap', joined ? 0 : 1, dt, 80, 10); const a = st.f * o.w, d = o.w - a;
+    [[r, o.x + a / 2 - st.ap * 20 * k, a], [b, o.x + a + d / 2 + st.ap * 20 * k, d]].forEach(q => { q[0].x = q[0].tx = q[1]; q[0].w = q[0].tw = q[2]; q[0].h = q[0].th = q[2] / 2 * 0.98; }); y.x = y.tx = o.x + a / 2 + o.w / 4; y.y = o.G - o.w / 4; y.step(dt, p); };
+  s.over = (c, t, nap) => { const a = st.f * o.w, d = o.w - a, j = o.x + a, bob = nap ? 0 : Math.sin(t * 2.6) * 3 * k * Math.max(0, st.ap), up = Math.max(-6 * k, st.ap * 30 * k) + bob, g = o.G - r.lift - up, S = 0.98, V = [[j, g], [j - a / 2, g - a / 2 * S], [j - a / 2 + d / 2, g - o.w / 2 * S], [j + d / 2, g - d / 2 * S]];
+    poly(c, V, Y); if (st.ap > 0.3) [[V[1], -1], [V[3], 1]].forEach(q => curve(c, q[0], [q[0][0] + q[1] * 9 * k, q[0][1]], [q[0][0] + q[1] * 15 * k, q[0][1] - (9 - bob * 2) * k], K, k > 0.6 ? 2.5 : 1.7)); face(c, (V[0][0] + V[2][0]) / 2, g - o.w / 4 * S, Math.max(2.6, 7 * k), y, nap); };
+}
+function bench(s, o) { // sampling without replacement
+  const n = o.p.length, cr = o.p.map((p, i) => s.add({ y: o.shelf, h: o.h, shape: 'rect', c: FOUR[i] })); let got = [];
+  const seat = now => { const left = o.p.map((p, i) => got.includes(i) ? 0 : p), tot = left.reduce((a, b) => a + b, 0); let x = o.x; cr.forEach((c, i) => { if (got.includes(i)) return; const w = left[i] / tot * o.W; c.tw = w - 2; c.th = o.h; c.tx = x + w / 2; x += w; if (now) { c.w = c.tw; c.x = c.tx; } }); }; seat(true);
+  s.act = () => { if (got.length === n) { got = []; seat(); cr.forEach(c => c.jumpTo(c.tx, o.shelf, 12)); if (s.say) s.say(0); return; }
+    const i = pick(o.p.map((p, j) => got.includes(j) ? 0 : p)), c = cr[i]; got = got.concat(i); c.jumpTo(o.slots[got.length - 1], o.G, 16).size(o.size); c.glad = 1.4; seat(); if (s.say) s.say(got.length); };
+  s.under = c => line(c, [[o.x - 2, o.shelf], [o.x + o.W + 2, o.shelf]], K, 2);
+}
+
+// ---------- big stages ----------
+ACTS.wordmark = s => {
+  const L = new Path2D('M0 0H84V30H57V100H27V30H0ZM94 0H124V100H94ZM234 0L184 46V100H234ZM0 118H34L47 168L60 118H94L47 218ZM104 118H134V218H104ZM146 118H212V143H176V156H204V180H176V193H212V218H146ZM223 118H253V218H223ZM265 118H295V218H265ZM295 178H316L346 218H311L295 196ZM388 118L436 218H415L388 162L361 218H340Z');
+  s.auto = [3, 6]; s.under = c => { c.save(); c.translate(6, 44); c.fillStyle = K; c.fill(L); c.restore(); };
+  s.add({ x: 165, y: 144, w: 50, h: 100, shape: 'peak', c: R, legs: false }); s.add({ x: 319, y: 222, w: 36, h: 60, shape: 'bowl', c: B, legs: false }); s.add({ x: 394, y: 262, w: 54, h: 56, shape: 'tri', c: Y, legs: false });
+  s.act = p => { if (!p) { any(s.cr).hop(rnd(8, 20)); return; } s.cr.forEach((c, i) => s.after(i * 0.12, () => { c.hop(rnd(24, 38)).glad = 1.1; })); };
+};
+ACTS.tokenizer = s => caterpillar(s, { n: 12, text: 'Hello, world', x: 18, cw: 20, h: 38, head: 46, G: 170, cuts: [2, 5, 6] }), ACTS.tokenizer.floor = 170;
+ACTS.gumbels = s => { s.auto = [4, 8]; jumpers(s, { x: 62, gap: 98, w: 56, base: 24, k: 14, max: 118, G: 200, tally: true }); }; ACTS.gumbels.floor = 200;
+ACTS.drafts = s => { s.auto = [4, 7]; litter(s, { slots: [46, 122, 198, 274], size: 48, G: 170 }); }; ACTS.drafts.floor = 170;
+ACTS.parse = s => { s.auto = [3, 5]; pyramid(s, { x: 42, w: 236, G: 190 }); }; ACTS.parse.floor = 190;
+ACTS.bench = s => { s.auto = [3, 6]; bench(s, { p: [0.4, 0.3, 0.2, 0.1], x: 30, W: 260, h: 44, shelf: 102, G: 200, size: 40, slots: [46, 122, 198, 274] }); }; ACTS.bench.floor = 200;
+ACTS.committee = s => {
+  s.auto = [4, 8]; const cr = Array.from({ length: 9 }, (_, i) => s.add({ x: 32 + i * 32, y: 122, w: 28, h: 28, c: COL[i % 3], shape: ['circ', 'rect', 'tri'][i % 3] })), sub = [], wt = [], L = (i, j) => i % 3 === j % 3 ? 0.94 : 0.1; let on = [];
+  for (let a = 0; a < 9; a++) for (let b = a + 1; b < 9; b++) for (let c = b + 1; c < 9; c++) { const x = L(a, b), y = L(a, c), z = L(b, c); sub.push([a, b, c]); wt.push(Math.max(0, 1 + 2 * x * y * z - x * x - y * y - z * z)); }
+  s.under = c => line(c, [[14, 122], [306, 122]], K, 2);
+  s.act = () => { const S = sub[pick(wt)]; cr.forEach((c, i) => { const k = S.indexOf(i); if (k >= 0) c.jumpTo(80 + k * 80, 200, 20).size(44).glad = 1.5; else if (on.includes(i)) c.jumpTo(32 + i * 32, 122, 14).size(28); }); on = S; };
+}; ACTS.committee.floor = 200;
+ACTS.box = s => { // three samples as unit vectors; weight = volume squared
+  const OX = 282, OY = 266, SC = 170, RAD = Math.PI / 180, add = (...v) => v.reduce((a, b) => [a[0] + b[0], a[1] + b[1], a[2] + b[2]]), mul = (v, k) => v.map(x => x * k), proj = p => [OX + SC * (p[0] + 0.5 * p[1]), OY - SC * (p[2] + 0.36 * p[1])];
+  const vec = (th, ph) => { const a = th * RAD, b = ph * RAD; return [[1, 0, 0], [Math.cos(a), -Math.sin(a), 0], [-0.94 * Math.cos(b), 0.34 * Math.cos(b), Math.sin(b)]]; };
+  const spotB = u => { const p = proj(add(u[1], mul(u[0], 0.36))); return [p[0], p[1] + 36]; }, spotY = u => proj(add(u[2], mul(u[0], 0.5), mul(u[1], 0.5)));
+  const a = { th: 78, ph: 80 }; let tth = 78, tph = 80, next = 3, hold = '', said = -1;
+  const r = s.add({ w: 54, h: 54, c: R, edge: true }), y = s.add({ w: 58, h: 52, c: Y, shape: 'tri', edge: true }), b = s.add({ w: 52, h: 48, c: B, shape: 'rect', edge: true });
+  const vol2 = () => (Math.sin(a.th * RAD) * Math.sin(a.ph * RAD)) ** 2;
+  const place = now => { const u = vec(a.th, a.ph), B0 = spotB(u), Y0 = spotY(u), R0 = proj(add(u[0], mul(u[1], 0.9))); [[r, R0[0] + 58, R0[1] + 16], [b, B0[0], B0[1]], [y, Y0[0], Y0[1] + 2]].forEach(q => { q[0].tx = q[1]; q[0].y = q[2]; if (now) q[0].x = q[1]; }); }; place(true);
+  s.auto = null; s.own = true;
+  s.act = p => { if (p && s.grip(p)) return; let x, z; do { x = rnd(22, 90); z = rnd(26, 90); } while (Math.abs(x - tth) + Math.abs(z - tph) < 35); tth = x; tph = z; next = 4; s.cr.forEach((c, i) => s.after(i * 0.1, () => c.hop(18))); };
+  s.grip = p => Math.hypot(p.x - b.x, p.y - b.y + 28) < 44 ? 'th' : Math.hypot(p.x - y.x, p.y - y.y + 28) < 44 ? 'ph' : '';
+  s.down = p => { hold = s.grip(p); if (hold) (hold === 'th' ? b : y).v_sq = -4; return !!hold; };
+  s.move = p => { let m = 1e9, v = 90; for (let d = 18; d <= 90; d++) { const u = hold === 'th' ? vec(d, a.ph) : vec(a.th, d), q = hold === 'th' ? spotB(u) : spotY(u), e = hold === 'th' ? Math.hypot(q[0] - p.x, q[1] - 26 - p.y) : Math.abs(q[1] - 26 - p.y); if (e < m) { m = e; v = d; } } if (hold === 'th') tth = v; else tph = v; };
+  s.up = () => { hold = ''; next = 6; };
+  s.pre = (dt, p, nap) => {
+    if (!nap && !hold) { next -= dt; if (next < 0) { next = rnd(2.2, 4.5); if (Math.random() < 0.5) { tth = rnd(24, 90); b.hop(10); } else { tph = rnd(28, 90); y.hop(14); } } }
+    spring(a, 'th', tth, dt, 46, hold === 'th' ? 13 : 6.5); spring(a, 'ph', tph, dt, 46, hold === 'ph' ? 13 : 6.5); a.th = clamp(a.th, 14, 96); a.ph = clamp(a.ph, 14, 98); place();
+    const w = Math.min(100, Math.round(vol2() * 100)); if (w > 90) s.cr.forEach(c => { c.glad = Math.max(c.glad, 0.25); }); if (w !== said && s.say) s.say(said = w);
+  };
+  s.under = (c, t, nap) => {
+    const u = vec(a.th, a.ph), D = [-0.5, 1, -0.36], cross = (p, q) => [p[1] * q[2] - p[2] * q[1], p[2] * q[0] - p[0] * q[2], p[0] * q[1] - p[1] * q[0]], dot = (p, q) => p[0] * q[0] + p[1] * q[1] + p[2] * q[2];
+    [[1, 2, 0, R], [0, 2, 1, B], [0, 1, 2, Y]].forEach(z => { let n = cross(u[z[0]], u[z[1]]); if (dot(n, u[z[2]]) < 0) n = mul(n, -1); const o = dot(n, D) < 0 ? u[z[2]] : [0, 0, 0]; poly(c, [o, add(o, u[z[0]]), add(o, u[z[0]], u[z[1]]), add(o, u[z[1]])].map(proj), z[3], PAPER); });
+    const fear = !nap && vol2() < 0.16 ? Math.sin(t * 46) * 1.6 : 0;
+    s.cr.forEach(k => { const x = k.x; k.x += fear * (k === y ? -1 : 1);
+      if (k === r) [0.26, 0.42].forEach(q => k.arm(c, -1, proj(add(u[0], u[1], mul(u[2], q))), 3));
+      if (k === b) [[-1, 0.14], [1, 0.58]].forEach(q => k.arm(c, q[0], proj(add(u[1], mul(u[0], q[1]), mul(u[2], 0.34))), 3));
+      if (k === y) [[-1, 0.12], [1, 0.88]].forEach(q => k.arm(c, q[0], proj(add(u[2], mul(u[0], q[1]), mul(u[1], 0.5))), 3));
+      k.draw(c, t, nap); k.x = x; });
+  };
+};
+ACTS.parade = s => { // a crowd that strolls, gathers round the pointer and jumps when poked
+  const n = Math.max(6, Math.min(16, Math.round(s.W / 78))), sh = ['circ', 'rect', 'tri', 'half']; s.floor = s.H - 4; s.auto = [1, 2.6];
+  for (let i = 0; i < n; i++) { const z = rnd(22, 46); s.add({ x: (i + 0.5) / n * s.W, y: s.floor, w: z * rnd(0.85, 1.15), h: z, c: FOUR[i % 4], shape: sh[(i * 3 + (i >> 2)) % 4] }); }
+  s.act = p => { if (p) { s.cr.forEach(c => s.after(Math.abs(c.x - p.x) / 900, () => { c.hop(rnd(16, 40)).glad = 1; })); return; } const c = any(s.cr); if (Math.random() < 0.7) c.tx = clamp(c.x + rnd(-130, 130), 24, s.W - 24); else c.hop(rnd(8, 24)); };
+  s.pre = (dt, p) => { s.cr.forEach(c => { c.x = clamp(c.x, 0, s.W); s.cr.forEach(d => { if (c !== d) { const g = c.tx - d.tx, m = (c.w + d.w) / 2 + 5; if (Math.abs(g) < m) c.tx = clamp(c.tx + (g < 0 || (g === 0 && c.ph < d.ph) ? -1 : 1) * 60 * dt, 24, s.W - 24); } }); if (p && p.y > -40 && p.y < s.H + 20 && Math.abs(p.x - c.x) < 170 && Math.abs(p.x - c.x) > 40) c.tx += Math.sign(p.x - c.x) * 45 * dt; }); };
+};
+ACTS.perch = s => { s.floor = 0; [[0.16, 30, R, 'circ'], [0.36, 24, Y, 'tri'], [0.72, 34, B, 'half']].forEach(q => s.add({ x: q[0] * s.W, y: s.H, w: q[1], h: q[1], c: q[2], shape: q[3] })); s.act = () => { const c = any(s.cr); c.hop(rnd(6, 16)).glad = 0.8; }; };
+ACTS.journey = s => { // four places, one traveler
+  const st = [['UIUC', R], ['UMass', B], ['Hopkins', Y], ['ETH', K]], G = s.H - 26; s.floor = G; const X = i => (i + 0.5) / 4 * s.W; let at = 3;
+  const w = s.add({ x: X(0), tx: X(0), y: G, w: 34, h: 34, c: R }); w.deco = c => { c.fillStyle = K; c.fillRect(-20, -24, 7, 15); };
+  let go = 0; at = 0; const to = i => { at = i; go = 1; };
+  s.auto = [2.5, 4]; s.act = p => { if (p) { to(clamp(Math.floor(p.x / s.W * 4), 0, 3)); w.hop(12); } else to((at + 1) % 4); };
+  s.pre = dt => { const d = X(at) - 22 - w.x, v = Math.sign(d) * Math.min(Math.abs(d), 150 * dt); w.tx = w.x + v * 6; if (Math.abs(d) < 3 && go) { go = 0; w.glad = 1.2; w.hop(14); if (s.say) s.say(at); } };
+  s.under = (c, t, nap) => st.forEach((q, i) => { const x = X(i) + 14, up = i === at && !go ? 8 : 0, f = nap ? 0 : Math.sin(t * 3 + i) * 3; line(c, [[x, G], [x, G - 64 - up]], K, 2.5); poly(c, [[x, G - 64 - up], [x + 34, G - 53 - up + f], [x, G - 42 - up]], q[1]); c.fillStyle = K; c.font = "15px 'Libre Caslon Text', Georgia, serif"; c.textAlign = 'center'; c.fillText(q[0], X(i), G + 20); });
+};
+
+// ---------- little acts, one per paper or post (120 x 90, floor at 80) ----------
+const G = 80, mini = (n, f, floor = G) => { ACTS[n] = f; f.floor = floor; };
+mini('tokens', s => caterpillar(s, { n: 6, x: 6, cw: 13.5, h: 20, head: 25, G, cuts: any([[2, 4], [1, 4], [3], [2, 3, 5]]) }));
+mini('split', s => litter(s, { slots: [22, 60, 98], size: 26, G }));
+mini('gumbel', s => jumpers(s, { x: 24, gap: 36, w: 24, base: 12, k: 6, max: 34, G }));
+mini('stack', s => pyramid(s, { x: 14, w: 92, G }));
+mini('bar', s => bench(s, { p: [0.5, 0.3, 0.2], x: 8, W: 104, h: 20, shelf: 38, G, size: 20, slots: [24, 60, 96] }));
+mini('drop', s => { // a point falls on a bar; wide pieces get hit more
+  const P = [0.5, 0.3, 0.2]; let x = 6; P.forEach((p, i) => { const w = p * 108; s.add({ x: x + w / 2, y: G, w: w - 2, h: 20, c: COL[i], shape: 'rect' }); x += w; }); const b = { on: false };
+  s.act = () => { if (!b.on) Object.assign(b, { on: true, x: 6 + Math.random() * 108, y: 0, v: 0, hit: 0 }); };
+  s.post = dt => { if (!b.on) return; b.v += GRAV * 0.7 * dt; b.y += b.v * dt; if (!b.hit && b.y > 50) { const c = s.cr[b.x < 60 ? 0 : b.x < 92.4 ? 1 : 2]; c.v_sq = -7; c.glad = 1.2; b.hit = 1; b.v = -170; } else if (b.hit && b.y > 52 && b.v > 0) b.on = false; };
+  s.over = c => { if (b.on) disc(c, b.x, b.y, 4.5, K); };
+});
+mini('states', s => { // a finite machine, one state at a time
+  const X = [22, 60, 98]; let i = 0; const w = s.add({ x: 22, y: 72, w: 22, h: 22, c: K, shape: 'half' }); s.floor = 0; s.auto = [1.2, 2.4];
+  s.under = c => { X.forEach((x, k) => { c.beginPath(); c.ellipse(x, 74, 15, 6, 0, 0, TAU); c.fillStyle = COL[k]; c.fill(); if (k === 2) { c.beginPath(); c.ellipse(x, 74, 18.5, 8.5, 0, 0, TAU); c.strokeStyle = K; c.lineWidth = 1.6; c.stroke(); } if (k < 2) { line(c, [[x + 17, 74], [x + 20, 74]], K, 1.6); } }); };
+  s.act = () => { i = Math.random() < 0.25 ? i : (i + 1) % 3; w.jumpTo(X[i], 72, 18); if (i === 2) w.glad = 1; };
+});
+mini('relay', s => { // backprop: values go forward, then come back
+  const X = [22, 60, 98]; X.forEach((x, i) => s.add({ x, y: G, w: 22, h: 24, c: COL[i], shape: any(['circ', 'rect', 'half']) })); let b = null, leg = 0; const seq = [0, 1, 2, 1, 0];
+  s.act = () => { if (!b) { leg = 0; b = { u: 0 }; } };
+  s.post = dt => { if (!b) return; b.u += dt * 2.3; if (b.u >= 1) { b.u = 0; leg++; s.cr[seq[leg]].hop(5).glad = 0.4; if (leg === 4) b = null; } };
+  s.over = c => { if (!b) { disc(c, 22, 42, 4.5, K); return; } const p = X[seq[leg]], q = X[seq[leg + 1]]; disc(c, p + (q - p) * b.u, 42 - 80 * b.u * (1 - b.u), 4.5, leg > 1 ? R : K); };
+});
+mini('valley', s => { // rolls downhill with momentum
+  const f = x => 76 - 46 * ((x - 60) / 52) ** 2, w = s.add({ w: 22, h: 22, c: any([R, B]), legs: false }), st = { x: 16, v: 0 }; s.floor = 0; const y = x => 34 + (f(x) - 30);
+  s.act = p => { st.x = p ? clamp(p.x, 12, 108) : any([14, 106]); st.v = 0; };
+  s.pre = dt => { st.v += (-9 * (st.x - 60) - 1.1 * st.v) * dt; st.x += st.v * dt; w.x = w.tx = st.x; w.y = y(st.x); if (Math.abs(st.x - 60) < 1 && Math.abs(st.v) < 4) w.glad = 0.3; };
+  s.under = c => { const P = []; for (let x = 4; x <= 116; x += 4) P.push([x, y(x) + 1.5]); line(c, P, K, 2.2); };
+});
+mini('therefore', s => { // if red and blue, then black
+  const a = s.add({ x: 22, y: G, c: R, shape: 'rect', w: 22, h: 22 }), b = s.add({ x: 56, y: G, c: B, w: 24, h: 24 }), k = s.add({ x: 98, y: G, c: K, shape: 'half', w: 0, h: 0 }); s.auto = [3.4, 6];
+  s.act = () => { a.hop(12).glad = 1; s.after(0.35, () => { b.hop(12).glad = 1; }); s.after(0.8, () => { k.tw = 28; k.th = 30; k.glad = 1.4; }); s.after(2.6, () => k.size(0)); };
+});
+mini('beam', s => { // a flashlight: only what the beam reaches stays awake
+  s.floor = 0; const h = s.add({ x: 16, y: 62, w: 24, h: 24, c: K }), P = [[104, 28, R], [92, 56, B], [104, 86, R]].map(q => s.add({ x: q[0], y: q[1], w: 19, h: 19, c: q[2], shape: 'half' })); let a = 0, kick = 0; const O = [32, 48];
+  s.act = () => { kick = 1.2; };
+  s.pre = (dt, p) => { kick = Math.max(0, kick - dt); const to = p && p.x > 30 && p.x < 140 ? Math.atan2(p.y - O[1], Math.max(10, p.x - O[0])) : Math.sin(s.t * (kick ? 5 : 1)) * 0.42; a += (clamp(to, -0.55, 0.55) - a) * Math.min(1, dt * 9); h.eye = { x: 32 + 60 * Math.cos(a), y: 48 + 60 * Math.sin(a) }; P.forEach((k, i) => { const on = Math.abs(Math.atan2(k.y - 13 - O[1], k.x - O[0]) - a) < 0.24; if (on && k.sleep) k.hop(5); k.sleep = !on; k.c = on ? [R, B, R][i] : DIM; }); };
+  s.under = c => { poly(c, [O, [O[0] + 95 * Math.cos(a - 0.22), O[1] + 95 * Math.sin(a - 0.22)], [O[0] + 95 * Math.cos(a + 0.22), O[1] + 95 * Math.sin(a + 0.22)]], Y); };
+  s.over = c => { line(c, [[24, 50], [O[0] + 3 * Math.cos(a), O[1] + 3 * Math.sin(a)]], K, 6); };
+});
+mini('nest', s => { const o = s.add({ x: 60, y: G, w: 74, h: 66, c: Y, eyeAt: 0.76 }), i = s.add({ x: 77, y: G - 11, w: 22, h: 22, c: R, legs: false }); s.act = () => { i.hop(12).glad = 0.9; s.after(0.3, () => { o.v_sq = -2.5; o.glad = 0.8; }); }; });
+mini('seesaw', s => { // red should come out ahead of blue
+  const st = { a: 0.2 }; let to = 0.2; const r = s.add({ x: 22, w: 24, h: 24, c: R }), b = s.add({ x: 98, w: 24, h: 24, c: B, shape: 'rect' });
+  s.act = () => { b.hop(12); to = -0.2; b.glad = 0.8; s.after(1, () => { to = 0.2; r.hop(10).glad = 1.4; }); };
+  s.pre = dt => { spring(st, 'a', to, dt, 60, 7); [r, b].forEach(c => { c.y = 60 + (c.x - 60) * Math.sin(st.a); }); };
+  s.under = c => { poly(c, [[60, 62], [70, 80], [50, 80]], Y); line(c, [[12, 62 - 48 * Math.sin(st.a)], [108, 62 + 48 * Math.sin(st.a)]], K, 4); };
+});
+mini('coin', s => { // act, get reward
+  let on = true; const k = s.add({ x: 60, y: G, w: 26, h: 26, c: B, shape: 'half' }); s.auto = [1.6, 3.2];
+  s.act = () => { if (!on) return; k.v_sq = -6; s.after(0.15, () => k.hop(34)); }; s.post = () => { if (on && k.z > 22) { on = false; k.glad = 1.2; s.after(1.1, () => { on = true; }); } };
+  s.over = (c, t, nap) => { if (on) { const w = nap ? 1 : Math.abs(Math.cos(t * 2.4)); c.beginPath(); c.ellipse(60, 20, Math.max(1.5, 9 * w), 9, 0, 0, TAU); c.fillStyle = Y; c.fill(); c.strokeStyle = K; c.lineWidth = 1.8; c.stroke(); } };
+});
+mini('fitline', s => { // the line refits as they change height
+  [16, 45, 75, 104].forEach((x, i) => s.add({ x, y: G, w: 17, h: 16 + i * 7, c: [R, B, Y, R][i], shape: 'rect' })); s.act = () => s.cr.forEach(c => { c.th = rnd(12, 50); if (Math.random() < 0.5) c.hop(6); });
+  s.over = c => { const f = lsq(s.cr.map(k => [k.x, k.y - k.z - k.lift - k.h])); line(c, [[2, f(2)], [118, f(118)]], K, 2.6); };
+});
+mini('blocks', s => { // adding up area, column by column
+  const H = [18, 34, 42, 30]; let i = 0; const top = k => G - H[k], X = k => 17 + k * 28.5; s.auto = [0.9, 1.9]; s.under = c => { H.forEach((h, k) => { c.fillStyle = COL[k % 3]; c.fillRect(X(k) - 13.2, G - h, 26.5, h); }); const P = []; for (let x = 3; x <= 117; x += 6) P.push([x, G - 14 - 31 * Math.sin((x + 6) / 134 * Math.PI)]); line(c, P, K, 2); };
+  const w = s.add({ x: X(0), y: top(0), w: 19, h: 19, c: K }); s.act = () => { i = (i + 1) % 4; w.jumpTo(X(i), top(i), 12); if (i === 2) w.glad = 0.8; };
+});
+mini('arcs', s => { // a dependency parse holding itself up
+  [16, 45, 75, 104].forEach((x, i) => s.add({ x, y: G, w: 20, h: 20, c: [R, B, Y, K][i], shape: ['circ', 'rect', 'tri', 'half'][i] })); s.act = () => s.cr.forEach((c, i) => s.after(i * 0.11, () => { c.hop(11).glad = 0.5; }));
+  s.under = c => [[1, 0, R], [1, 3, B], [3, 2, Y]].forEach(q => { const a = s.cr[q[0]], b = s.cr[q[1]], ya = a.y - a.z - a.h - a.lift - 1, yb = b.y - b.z - b.h - b.lift - 1, h = Math.abs(a.x - b.x) * 0.72; c.beginPath(); c.moveTo(a.x, ya); c.bezierCurveTo(a.x, ya - h, b.x, yb - h, b.x, yb); c.strokeStyle = q[2]; c.lineWidth = 3; c.stroke(); });
+});
+mini('pgram', s => { // alike samples flatten the parallelogram
+  const st = { a: 75 }; let to = 75; const l = s.add({ y: G, w: 20, h: 20, c: R, edge: true }), r = s.add({ y: G, w: 20, h: 20, c: B, shape: 'rect', edge: true }), q = new Crit({ c: Y }); s.auto = [1.8, 3.6]; s.act = () => { to = to > 55 ? rnd(22, 45) : rnd(68, 90); [l, r].forEach(c => c.hop(5)); };
+  s.pre = (dt, p) => { spring(st, 'a', to, dt, 50, 7); const a = st.a * Math.PI / 180; l.x = l.tx = 22 + 24 * Math.cos(a) * 0.3; r.x = r.tx = 95; q.x = 60; q.y = 60; q.glad = st.a > 80 ? 0.2 : q.glad; q.step(dt, p); if (st.a < 35) [l, r].forEach(c => { c.x += Math.sin(s.t * 46) * 0.8; }); };
+  s.under = (c, t, nap) => { const a = st.a * Math.PI / 180, L = 56, dx = L * Math.cos(a) * 0.55, h = L * Math.sin(a), x = 34 - dx * 0.2; poly(c, [[x, 78], [x + 48, 78], [x + 48 + dx, 78 - h], [x + dx, 78 - h]], Y); if (h > 14) face(c, x + 24 + dx / 2, 78 - h * 0.6, 4, q, nap); };
+});
+mini('venn', s => { // what belongs to both
+  let to = 19; const st = { d: 19 }, a = s.add({ y: G, w: 58, h: 58, c: R }), b = s.add({ y: G, w: 58, h: 58, c: B }), k = new Crit({ c: K }); s.act = () => { to = rnd(12, 24); [a, b].forEach(c => { c.v_sq = -2; }); s.after(1, () => { to = 19; }); };
+  s.pre = (dt, p) => { spring(st, 'd', to, dt, 60, 7); a.x = a.tx = 60 - st.d; b.x = b.tx = 60 + st.d; k.x = 60; k.y = 60; k.step(dt, p); }; s.own = true;
+  s.over = (c, t, nap) => { [a, b].forEach(q => { q.blind = true; q.draw(c, t, nap); }); const r = 29, h = Math.sqrt(r * r - st.d ** 2), g = Math.acos(st.d / r), y = G - a.lift - 29; c.beginPath(); c.arc(60 - st.d, y, r, -g, g); c.arc(60 + st.d, y, r, Math.PI - g, Math.PI + g); c.fillStyle = K; c.fill(); face(c, 60 - st.d - 13, y - 5, 4, a, nap); face(c, 60 + st.d + 13, y - 5, 4, b, nap); if (h > 8) face(c, 60, y, Math.min(3, (29 - st.d) * 0.28), k, nap); };
+});
+mini('table', s => { // turn it until it stops wobbling
+  const st = { a: 0 }, k = s.add({ x: 0, y: -28, w: 24, h: 24, c: R }); s.floor = 0; s.own = true; s.act = () => { st.v_a = any([-3.4, 3.4]); s.after(1.6, () => { k.glad = 1; }); }; s.pre = dt => { spring(st, 'a', 0, dt, 90, 2.6); k.tx = clamp(st.a * 60, -24, 24); };
+  s.over = (c, t, nap) => { c.beginPath(); c.moveTo(2, 82); c.bezierCurveTo(30, 74, 44, 88, 62, 81); c.bezierCurveTo(82, 74, 96, 88, 118, 80); c.strokeStyle = K; c.lineWidth = 2; c.stroke(); c.save(); c.translate(60, 80); c.rotate(st.a); c.fillStyle = B; c.fillRect(-42, -28, 84, 7); line(c, [[-34, -21], [-36, 0]], B, 5); line(c, [[34, -21], [36, 0]], B, 5); k.draw(c, t, nap); c.restore(); };
+});
+mini('swap', s => { const a = s.add({ x: 34, y: G, w: 28, h: 28, c: R }), b = s.add({ x: 86, y: G, w: 28, h: 28, c: B, shape: 'rect' }); s.auto = [1.8, 3.6]; s.act = () => { const x = a.tx; a.jumpTo(b.tx, G, 34); b.tx = x; }; });
+mini('crown', s => { // best of several
+  [18, 46, 74, 102].forEach((x, i) => s.add({ x, y: G, w: 20, h: 20, c: [R, B, K, R][i] })); const o = { x: 46, y: 30 }; let k = s.cr[1]; k.size(28); s.act = () => { s.cr.forEach(c => c.size(rnd(13, 25))); k = any(s.cr); k.size(31); s.after(0.35, () => { k.hop(8).glad = 1.2; }); };
+  s.post = dt => { spring(o, 'x', k.x, dt, 80, 12); spring(o, 'y', k.y - k.z - k.lift - k.h, dt, 260, 18); }; s.over = c => { const x = o.x, y = o.y + 2; poly(c, [[x - 9, y], [x - 10, y - 11], [x - 4, y - 6], [x, y - 13], [x + 4, y - 6], [x + 10, y - 11], [x + 9, y]], Y); line(c, [[x - 9, y], [x + 9, y]], K, 1.6); };
+});
+mini('root', s => { // exactly one may hang from the root
+  const r = s.add({ x: 60, y: 28, w: 22, h: 22, c: K, legs: false }), P = [16, 45, 75, 104].map(x => s.add({ x, y: G, w: 19, h: 19, c: B })); let k = 1; P[1].c = R; const o = { x: 45 }; s.act = () => { P[k].c = B; k = (k + 1 + Math.floor(rnd(0, 3))) % 4; P[k].c = R; P[k].hop(9).glad = 1; };
+  s.post = dt => { spring(o, 'x', P[k].x, dt, 90, 10); r.eye = { x: o.x, y: 60 }; }; s.under = c => { curve(c, [60, 24], [60, 46], [o.x, P[k].y - P[k].z - 24], K, 2.2); line(c, [[34, 28], [86, 28]], K, 2); };
+});
+mini('dash', s => { // in a hurry
+  const k = s.add({ x: 58, y: G, w: 28, h: 26, c: any([R, B]), shape: any(['circ', 'half', 'rect']), run: true }); let v = 1; s.act = () => { v = 2.6; k.tx = 84; k.hop(10); k.glad = 0.9; s.after(0.9, () => { v = 1; k.tx = 58; }); }; let o = 0; s.floor = 0; s.pre = (dt, p, nap) => { if (!nap) o += dt * 90 * v; k.rot += ((v > 1 ? 0.2 : 0.08) - k.rot) * dt * 8; };
+  s.under = c => { c.save(); c.beginPath(); c.rect(2, 0, 116, 90); c.clip(); for (let i = -1; i < 6; i++) { const x = i * 26 + 26 - (o % 26); line(c, [[x, G], [x + 16, G]], K, 2); } [34, 48, 62].forEach((y, i) => { const x = k.x - 24 - ((o * 1.3 + i * 17) % 22); line(c, [[x, y], [x - 12, y]], [Y, K, Y][i], 2.4); }); c.restore(); };
+});
+mini('reverse', s => { const X = [16, 45, 75, 104]; [14, 19, 24, 30].forEach((z, i) => s.add({ x: X[i], y: G, w: z * 0.86, h: z, c: FOUR[i], shape: ['circ', 'rect', 'half', 'circ'][i] })); let f = false; s.auto = [2.4, 4.4]; s.act = () => { f = !f; s.cr.forEach((c, i) => s.after(i * 0.12, () => c.jumpTo(X[f ? 3 - i : i], G, 18 + i * 6))); }; });
+mini('compass', s => { // steering
+  const k = s.add({ x: 60, y: G, w: 34, h: 34, c: B }); let a = -0.7, to = -0.7; s.act = () => { to = rnd(-2.9, -0.2); k.glad = 0.4; }; s.pre = (dt, p) => { const g = p && Math.hypot(p.x - 60, p.y - 58) < 150 ? Math.atan2(p.y - 58, p.x - 60) : to; a += Math.atan2(Math.sin(g - a), Math.cos(g - a)) * Math.min(1, dt * 7); k.eye = { x: 60 + 60 * Math.cos(a), y: 58 + 60 * Math.sin(a) }; };
+  s.over = c => { const p = [60 + 21 * Math.cos(a), 57 + 21 * Math.sin(a)], q = [60 + 46 * Math.cos(a), 57 + 46 * Math.sin(a)], n = [-Math.sin(a) * 6, Math.cos(a) * 6], m = [q[0] - 9 * Math.cos(a), q[1] - 9 * Math.sin(a)]; line(c, [p, m], R, 4); poly(c, [q, [m[0] + n[0], m[1] + n[1]], [m[0] - n[0], m[1] - n[1]]], R); };
+});
+mini('fit', s => { // one distribution trying to match another
+  const k = s.add({ x: 60, y: G, w: 40, h: 40, c: B, shape: 'half' }), o = { w: 64, h: 46, x: 60 }; s.auto = [2.4, 4]; s.act = () => { Object.assign(o, { w: rnd(28, 88), h: rnd(24, 60), x: rnd(48, 72) }); s.after(0.5, () => { k.tw = o.w - 7; k.th = o.h - 5; k.tx = o.x; s.after(0.7, () => { k.glad = 0.9; }); }); };
+  s.over = c => { c.setLineDash([4, 4]); c.beginPath(); c.save(); c.translate(o.x, G - k.lift + 1); SHAPE.half(c, o.w, o.h); c.restore(); c.strokeStyle = K; c.lineWidth = 1.8; c.stroke(); c.setLineDash([]); };
+});
+mini('inspect', s => { // looking for bugs
+  const k = s.add({ x: 30, y: G, w: 30, h: 30, c: Y, shape: 'half' }), b = s.add({ x: 88, y: G, w: 11, h: 9, c: R }); s.auto = [1.4, 3]; s.act = () => { b.tx = b.tx > 74 ? rnd(56, 68) : rnd(90, 110); }; s.pre = () => { k.tx = b.x - 44; k.eye = { x: b.x, y: 74 }; };
+  s.over = c => { const x = b.x - 3, y = 66; line(c, [[k.x + 11, 64], [x - 11, y + 2]], K, 3.4); ring(c, x, y, 12, K, 3); };
+});
+mini('count', s => { const n = 5; for (let i = 0; i < n; i++) s.add({ x: 14 + i * 23, y: G, w: 0, h: 0, c: FOUR[i % 4], shape: ['circ', 'rect', 'half'][i % 3] }); let k = 0; const f = () => { if (k === n) { k = 0; s.cr.forEach(c => c.size(0)); } else { s.cr[k].size(20).hop(10).glad = 0.6; k++; } }; f(); f(); s.auto = [0.8, 1.5]; s.act = f; });
+mini('write', s => { // drafting the next post
+  const k = s.add({ x: 20, y: G, w: 26, h: 26, c: B, shape: 'half' }); let x = 34, n = 0; s.auto = null; s.act = () => { k.hop(10).glad = 0.8; x = 34; }; s.pre = (dt, p, nap) => { if (!nap) x += dt * 16; if (x > 112) { x = 34; n++; k.hop(6); } k.tx = x - 24; k.eye = { x, y: G }; };
+  s.over = (c, t, nap) => { const P = []; for (let q = 30; q <= x; q += 1.5) P.push([q, 75 - Math.abs(Math.sin(q * 0.55)) * 6 - Math.sin(q * 0.21) * 2]); if (P.length > 1) line(c, P, K, 1.8); const y = 73 + (nap ? 0 : Math.sin(t * 18) * 2); poly(c, [[x, y], [x + 1, y - 7], [x - 9, y - 28], [x - 15, y - 25], [x - 5, y - 5]], Y); poly(c, [[x, y], [x + 1, y - 6], [x - 4, y - 4]], K); };
+});
+mini('carry', s => { // too many papers
+  const k = s.add({ x: 60, y: G, w: 30, h: 26, c: R, shape: 'rect' }), st = { a: 0 }; let d = 1; s.auto = [3, 6]; s.act = () => { st.v_a = any([-4, 4]); k.hop(8); }; s.pre = dt => { if (Math.abs(k.x - 60) > 24) d = -Math.sign(k.x - 60); k.tx = k.x + d * 3; spring(st, 'a', 0, dt, 60, 2.6); };
+  s.over = (c, t) => { for (let i = 0; i < 6; i++) { const y = k.y - k.z - k.lift - k.h - 5 - i * 6, x = k.x + st.a * i * i * 1.3 + Math.sin(t * 5 + i * 0.5) * i * 0.3; c.fillStyle = [W, Y, W, B, W, W][i]; c.fillRect(x - 13, y, 26, 5); c.strokeStyle = K; c.lineWidth = 1.2; c.strokeRect(x - 13, y, 26, 5); } };
+});
+
+// ---------- acts made for one or two papers ----------
+mini('measure', s => { // same word, different units
+  const k = s.add({ x: 17, y: G, w: 25, h: 26, c: R }), w = s.add({ x: 76, y: 60, w: 74, h: 24, c: B, shape: 'rect', legs: false }), X0 = 39, UNIT = [[74], [30, 44], [24.7, 24.7, 24.6], [12.4, 12.3, 12.3, 12.4, 12.3, 12.3]], st = { l: 0 }; let u = 1, to = 0, busy = false; s.auto = [3.4, 4.6];
+  s.act = () => { if (busy) return; busy = true; u = (u + 1 + Math.floor(rnd(0, 3))) % 4; to = 74; k.hop(6); s.after(0.9, () => { k.glad = 1; w.hop(4); }); s.after(2.5, () => { to = 0; }); s.after(2.75, () => { k.v_sq = -7; k.hop(9); busy = false; }); };
+  s.pre = dt => { st.l += clamp(to - st.l, -420 * dt, 120 * dt); k.eye = { x: X0 + st.l, y: 66 }; };
+  s.over = c => { c.fillStyle = Y; c.fillRect(30, 64, X0 - 30 + st.l, 10); let x = X0; line(c, [[X0, 64], [X0, 74]], K, 1.8); UNIT[u].forEach(d => { x += d; if (x <= X0 + st.l + 0.5) { line(c, [[x, 64], [x, 74]], K, 1.8); line(c, [[x, 37], [x, 59]], PAPER, x > 112 ? 0.01 : 1.8); } }); line(c, [[X0 + st.l, 62], [X0 + st.l, 77]], K, 2.6); c.fillStyle = K; c.fillRect(24, 60, 13, 16); disc(c, 30.5, 68, 4, Y); };
+});
+mini('bestfirst', s => { // always serve the best one next
+  const cr = [0, 1, 2, 3].map(i => s.add({ x: 58 + i * 17, y: G, w: 15, h: 16, c: FOUR[i], shape: 'rect' })); let q = cr.slice(); const deal = () => { q = cr.slice(); cr.forEach((c, i) => { c.th = rnd(13, 44); c.tx = 58 + i * 17; }); }; deal(); s.auto = [1.3, 2]; s.under = c => { c.fillStyle = Y; c.fillRect(8, G - 7, 28, 7); };
+  s.act = () => { if (q.length === 1) { deal(); cr.forEach(c => { if (c.y !== G) c.jumpTo(c.tx, G, 10); }); return; } cr.forEach(c => { if (c.y !== G) c.size(0); }); const k = q.reduce((a, b) => a.th > b.th ? a : b); q = q.filter(c => c !== k); k.jumpTo(22, G - 7, 18); k.glad = 1; s.after(1.1, () => { if (k.y !== G) { k.y = G; k.tw = 15; k.th = 0; k.x = k.tx = 130; } }); };
+});
+mini('prune', s => { // learning which branches to cut
+  const k = s.add({ x: 22, y: G, w: 24, h: 24, c: R, shape: 'half' }), L = [[60, 26], [84, 20], [106, 34]].map((q, i) => ({ x: q[0], y: q[1], g: 1, f: 0, c: [B, Y, B][i] })); let snip = 0, cut = 2; s.auto = [2.6, 4.2];
+  s.act = () => { cut = Math.floor(rnd(0, 3)); k.tx = L[cut].x - 22; s.after(0.8, () => { k.hop(16); snip = 1; s.after(0.2, () => { L[cut].f = 0.01; k.glad = 1; }); }); s.after(2, () => { k.tx = 22; }); };
+  s.pre = dt => { snip = Math.max(0, snip - dt * 2.5); L.forEach(l => { if (l.f) { l.f += dt; if (l.f > 1.3) { l.f = 0; l.g = 0; } } else l.g = Math.min(1, l.g + dt * 0.9); }); };
+  s.under = c => { line(c, [[84, G], [84, 52]], K, 4); L.forEach(l => { const x = 84 + (l.x - 84) * l.g, y = 52 + (l.y - 52) * l.g, d = l.f ? 500 * l.f * l.f : 0; if (!l.f) line(c, [[84, 52], [x, y]], K, 3); disc(c, x, Math.min(G - 6, y + d), 8 * l.g, l.c); }); };
+  s.over = c => { const x = k.x + 12, y = k.y - k.z - 25, o = 0.25 + 0.5 * Math.abs(Math.sin(snip * 6)); [-1, 1].forEach(i => { line(c, [[x, y], [x + 13 * Math.cos(-0.9 + i * o), y + 13 * Math.sin(-0.9 + i * o)]], K, 2.6); ring(c, x - 4 + i * 3, y + 5 + i * 1.5, 3, K, 2); }); };
+});
+mini('waiter', s => { // go faster, drop more
+  const k = s.add({ x: 56, y: G, w: 28, h: 26, c: B, run: true }); let v = 1, o = 0, n = 5, D = []; s.floor = 0; s.auto = [2.8, 4.4]; s.act = () => { v = 2.8; k.tx = 72; [0.4, 0.75, 1.1].forEach(t => s.after(t, () => { if (n > 1) { n--; D.push({ x: k.x, y: 24, v: -60 }); } })); s.after(1.5, () => { v = 0.7; k.tx = 56; }); s.after(3, () => { n = 5; v = 1; k.glad = 0.7; }); };
+  s.pre = (dt, p, nap) => { if (!nap) o += dt * 80 * v; D.forEach(d => { d.v += 500 * dt; d.y += d.v * dt; d.x -= 70 * dt; }); D = D.filter(d => d.y < 96); };
+  s.over = (c, t) => { for (let i = 0; i < 5; i++) { const x = ((i * 26 - o) % 130 + 130) % 130 - 6; line(c, [[Math.max(2, x), G], [clamp(x + 14, 2, 118), G]], K, 2); } const P = (x, y) => { c.beginPath(); c.ellipse(x, y, 13, 2.6, 0, 0, TAU); c.fillStyle = W; c.fill(); c.strokeStyle = K; c.lineWidth = 1.5; c.stroke(); }; for (let i = 0; i < n; i++) P(k.x + Math.sin(t * 9 * v + i * 0.6) * i * 0.5 * v, k.y - k.lift - k.h - 4 - i * 4.5); D.forEach(d => P(d.x, d.y)); };
+});
+mini('dot', s => { // Earley's dot moves through the rule
+  const X = [22, 60, 98], cr = X.map((x, i) => s.add({ x, y: G, w: 23, h: 23, c: COL[i], shape: ['rect', 'circ', 'tri'][i] })), D = [4, 41, 79, 116], d = s.add({ x: 6, y: G, w: 11, h: 11, c: K, legs: false }); let i = 0; cr.forEach(c => { c.sleep = true; }); s.auto = [0.9, 1.5];
+  s.act = () => { if (i === 3) { i = 0; cr.forEach(c => { c.sleep = true; }); d.jumpTo(6, G, 44); return; } const c = cr[i++]; d.jumpTo(clamp(D[i], 6, 114), G, 40); s.after(0.35, () => { c.sleep = false; c.glad = 0.7; c.hop(4); if (i === 3) s.after(0.4, () => cr.forEach(q => { q.glad = 0.9; q.hop(9); })); }); };
+});
+mini('slide', s => { // down the sigmoid
+  const y = x => 27 + 47 / (1 + Math.exp(-(x - 60) / 9)), k = s.add({ x: 12, y: y(12), w: 22, h: 22, c: R, legs: false }), st = { x: 12, v: 0, on: false }; s.floor = 0; s.auto = [2.6, 4]; s.act = () => { if (st.on) return; if (st.x > 60) { st.x = 12; k.jumpTo(12, y(12), 4); k.x = 12; } st.on = true; st.v = 12; };
+  s.pre = dt => { if (!st.on) return; st.v += (y(st.x + 1) - y(st.x)) * 260 * dt - (st.x > 84 ? st.v * 3.2 * dt : 0); st.x += st.v * dt; if (st.x > 106 || st.v < 3) { st.on = false; st.x = Math.min(st.x, 106); } k.x = k.tx = st.x; k.y = y(st.x); k.glad = st.x > 40 ? 0.5 : 0; k.rot = Math.atan(y(st.x + 1) - y(st.x - 1)) * 0.45; };
+  s.under = c => { const P = []; for (let x = 2; x <= 118; x += 3) P.push([x, y(x) + 1.5]); line(c, P, K, 2.4); line(c, [[8, y(8)], [8, 82]], K, 2); };
+});
+mini('wait', s => { // sleep through the ones you can skip
+  const k = s.add({ x: 22, y: G, w: 32, h: 32, c: B, shape: 'half', sleep: true }), P = []; let gap = 0, left = 4; s.auto = null; s.act = () => { left = 0; };
+  s.pre = (dt, p, nap) => { if (nap) return; gap -= dt; if (gap < 0) { gap = 0.62; left--; const u = new Crit({ x: 128, y: G, w: 14, h: 14, c: left < 0 ? Y : DIM, shape: any(['circ', 'rect']), run: true }); u.gold = left < 0; if (u.gold) left = 3 + Math.floor(rnd(0, 5)); P.push(u); }
+    P.forEach(u => { if (u.got) return; u.x -= 38 * dt; u.tx = u.x; u.step(dt, null); if (u.gold && u.x < 62 && k.sleep) { k.sleep = false; k.hop(14); } if (u.gold && u.x < 42) { u.got = true; k.glad = 1.3; k.v_sq = -3; s.after(1.5, () => { k.sleep = true; }); } }); for (let i = P.length; i--;) if (P[i].got || P[i].x < 24) P.splice(i, 1); };
+  s.under = (c, t, nap) => { c.save(); c.beginPath(); c.rect(36, 0, 82, 90); c.clip(); P.forEach(u => u.draw(c, t, nap)); c.restore(); }; s.over = (c, t) => { if (k.sleep) [0, 1].forEach(i => { const u = (t * 0.5 + i * 0.5) % 1, x = 38 + u * 9, y = 40 - u * 22, z = 3 + u * 3; line(c, [[x, y], [x + z, y], [x, y + z], [x + z, y + z]], K, 1.5); }); };
+});
+mini('restart', s => { // gone too long? start over
+  const k = s.add({ x: 16, y: G, w: 24, h: 24, c: R }); let v = 26, goal = 74; s.auto = null; const back = () => { k.x = Math.min(k.x, 112); k.jumpTo(16, G, 40); v = rnd(16, 58); goal = 0; k.onland = () => { goal = 1; }; }; s.act = back; goal = 1;
+  s.pre = (dt, p, nap) => { if (nap || !goal) return; k.tx = k.x + v * 0.17; if (k.x > 96) { if (v > 40) { if (goal === 1) { goal = 2; k.glad = 1.3; k.hop(14); s.after(1.2, back); } k.tx = k.x; } } s.clock = (s.clock || 0) + dt; if (goal === 1 && s.clock > 2.1) { s.clock = 0; back(); } if (k.air) s.clock = 0; };
+  s.under = c => { line(c, [[106, G], [106, 38]], K, 2.4); poly(c, [[106, 38], [90, 45], [106, 52]], Y); const u = clamp((s.clock || 0) / 2.1, 0, 1); ring(c, 60, 20, 11, K, 2); c.beginPath(); c.moveTo(60, 20); c.arc(60, 20, 9.5, -Math.PI / 2, -Math.PI / 2 + TAU * u); c.closePath(); c.fillStyle = u > 0.8 ? R : B; c.fill(); };
+});
+mini('rankone', s => { // a column times a row nudges the whole matrix
+  const u = s.add({ x: 14, y: 82, w: 17, h: 52, c: R, shape: 'rect', legs: false, eyeAt: 0.8 }), v = s.add({ x: 71, y: 20, w: 76, h: 15, c: B, shape: 'rect', legs: false }), M = Array.from({ length: 12 }, () => ({ z: 1 })); s.floor = 0; s.auto = [2, 3.4];
+  s.act = () => { u.v_sq = -5; v.v_sq = -5; u.glad = v.glad = 0.9; M.forEach((m, i) => s.after(0.12 + 0.07 * (i % 4 + Math.floor(i / 4)), () => { m.v_z = 8; })); }; s.pre = dt => M.forEach(m => spring(m, 'z', 1, dt, 190, 9));
+  s.under = c => M.forEach((m, i) => { const x = 42 + (i % 4) * 19.4, y = 38 + Math.floor(i / 4) * 18, z = 15 * clamp(m.z, 0.5, 1.4); c.fillStyle = m.z > 1.06 ? K : Y; c.fillRect(x - z / 2, y - z / 2, z, z); });
+});
+mini('transduce', s => { // circles in, squares out
+  const m = s.add({ x: 60, y: G, w: 42, h: 44, c: K, shape: 'rect' }), I = []; let n = 0; s.auto = null; let gap = 0.3; s.act = () => { gap = 0; };
+  s.pre = (dt, p, nap) => { if (nap) return; gap -= dt; if (gap < 0) { gap = 1.7; I.push(new Crit({ x: -10, y: G, w: 17, h: 17, c: COL[n++ % 3] })); }
+    for (let i = I.length; i--;) { const u = I[i]; u.x += (u.out ? 34 : 30) * dt; u.tx = u.x; u.run = true; u.step(dt, null); if (!u.out && u.x > 50) { u.out = true; m.v_sq = -5; m.glad = 0.7; u.shape = 'rect'; u.x = 62; u.after = 0.35; } if (u.x > 130) I.splice(i, 1); } };
+  s.under = (c, t, nap) => { c.save(); c.beginPath(); c.rect(2, 0, 116, 90); c.clip(); I.forEach(u => u.draw(c, t, nap)); c.restore(); };
+});
+mini('pushdown', s => { // push, push, pop
+  const S = []; let up = true, n = 0; s.auto = [0.8, 1.3]; s.act = () => { if (S.length >= 4) up = false; if (!S.length) up = true; if (up) { const u = new Crit({ x: 60, y: G - S.length * 17, w: 30, h: 17, c: FOUR[n++ % 4], shape: 'rect', legs: false, z: 60, air: true }); S.push(u); } else { const u = S.pop(); u.glad = 1; u.jumpTo(104, G, 16); u.onland = () => u.size(0); s.gone = (s.gone || []).filter(g => g.w > 2).concat(u); } s.cr = S.concat(s.gone || []); };
+  for (let i = 0; i < 2; i++) s.act(); s.under = c => { line(c, [[41, 14], [41, G], [79, G], [79, 14]], K, 2.4); };
+});
+mini('failure', s => { // no arc here? fall back and try again
+  const pads = [[22, 74], [60, 52], [98, 30]], k = s.add({ x: 22, y: 74, w: 21, h: 21, c: R }); let i = 0, busy = false; s.floor = 0; s.auto = [1.3, 2.2];
+  s.act = () => { if (busy) return; if (i === 2) { i = 0; k.jumpTo(22, 74, 6); return; } if (Math.random() < 0.45) { busy = true; k.jumpTo((pads[i][0] + pads[i + 1][0]) / 2 + 6, 84, 34); k.onland = () => { i = 0; k.jumpTo(22, 74, 24); k.onland = () => { busy = false; }; }; } else { i++; k.jumpTo(pads[i][0], pads[i][1], 12); if (i === 2) k.glad = 1.2; } };
+  s.under = (c, t, nap) => { pads.forEach((p, j) => { c.beginPath(); c.ellipse(p[0], p[1] + 2, 15, 5, 0, 0, TAU); c.fillStyle = [B, Y, K][j]; c.fill(); }); c.setLineDash([3, 4]); curve(c, [92, 40], [76, 86], [38, 80], K, 1.6); c.setLineDash([]); poly(c, [[34, 78], [43, 76], [41, 85]], K); };
+});
+mini('adjoin', s => { // a tree squeezes into the middle of another tree
+  const st = { g: 0 }; let open = false; const w = s.add({ x: 104, y: G, w: 24, h: 14, c: Y, shape: 'rect', lf: 3 }), t0 = new Crit({ c: R }); s.auto = [2, 3.2]; s.act = () => { open = !open; if (open) { w.jumpTo(52, G - 30, 24); w.tw = 42; w.glad = 1; } else { w.jumpTo(104, G, 20); w.tw = 24; } }; s.pre = (dt, p) => { spring(st, 'g', open ? 18 : 0, dt, 80, 9); t0.x = 52; t0.y = 40 - st.g; t0.glad = open ? 0.2 : 0; t0.step(dt, p); };
+  s.under = c => { poly(c, [[37, 50], [67, 50], [82, 78], [22, 78]], B); poly(c, [[52, 20 - st.g + 0], [67.5, 49 - st.g], [36.5, 49 - st.g]].map(q => [q[0], q[1]]), R); face(c, 52, 41 - st.g, 2.8, t0, nap); };
+});
+mini('merge', s => { // byte-pair encoding: the closest pair becomes one
+  let cr = []; const lay = () => { let x = 60 - cr.reduce((a, c) => a + c.n * 17, 0) / 2; cr.forEach(c => { c.tx = x + c.n * 8.5; c.tw = c.n * 17 - 3; x += c.n * 17; }); s.cr = cr; }; const fresh = () => { cr = [R, B, Y, R, B, Y].map((c, i) => { const u = new Crit({ x: 17 + i * 17, y: G, w: 14, h: 22, c, shape: 'rect', z: 40 + i * 9, air: true }); u.n = 1; return u; }); lay(); }; fresh(); s.auto = [1.2, 1.9];
+  s.act = () => { if (cr.length === 1) { fresh(); return; } const i = Math.floor(rnd(0, cr.length - 1)), a = cr[i], b = cr[i + 1]; a.tx += 5; b.tx -= 5; a.hop(8); b.hop(8); s.after(0.22, () => { if (!cr.includes(a) || !cr.includes(b)) return; a.x = (a.x * a.n + b.x * b.n) / (a.n + b.n); a.w += b.w; a.n += b.n; a.glad = 0.9; a.v_sq = -4; cr.splice(i + 1, 1); lay(); }); };
+});
+
+// ---------- off the clock (200 x 170, floor at 156) ----------
+const fun = (n, f) => { ACTS[n] = f; f.floor = 156; }, H0 = 156;
+fun('climb', s => {
+  const H = [[50, 128], [86, 112], [58, 90], [98, 76], [70, 54], [112, 42], [92, 20]], C = [R, Y, K, R, Y, R, Y]; let i = 0; const k = s.add({ x: 66, y: 156, w: 32, h: 32, c: B, legs: false }), p = { x: 68, y: 140 }; let fall = false; s.auto = [0.9, 1.7]; s.own = true;
+  s.act = u => { if (fall) return; if (u && i > 1) { fall = true; } else if (i < H.length - 2) i++; else { k.glad = 1.4; s.after(1, () => { fall = true; }); } };
+  s.pre = dt => { if (fall) { p.v_y = (p.v_y || 0) + 700 * dt; p.y += p.v_y * dt; if (p.y > 140) { p.y = 140; p.v_y = 0; p.v_x = 0; fall = false; i = 0; k.v_sq = -9; } } else { const a = H[i], b = H[i + 1]; spring(p, 'x', (a[0] + b[0]) / 2, dt, 70, 11); spring(p, 'y', Math.max(a[1], b[1]) + 6, dt, 70, 11); } k.x = k.tx = p.x; k.y = p.y + 16; k.eye = fall ? { x: p.x, y: 300 } : { x: H[i + 1][0], y: H[i + 1][1] }; };
+  s.over = (c, t, nap) => { poly(c, [[24, 156], [38, 6], [150, 6], [128, 156]], DIM); H.forEach((h, j) => { c.beginPath(); c.ellipse(h[0], h[1], 8, 5.5, j, 0, TAU); c.fillStyle = C[j]; c.fill(); }); const f = Math.sin(t * 20) * 6, A = fall ? [[p.x - 26, p.y - 22 + f], [p.x + 26, p.y - 22 - f]] : [H[i], H[i + 1]].sort((a, b) => a[0] - b[0]); [[-1, A[0]], [1, A[1]]].forEach(q => curve(c, [p.x + q[0] * 11, p.y - 3], [p.x + q[0] * 24, p.y - 4], q[1], K, 3)); [-1, 1].forEach(q => line(c, [[p.x + q * 7, p.y + 13], [p.x + q * 13, p.y + 21 + (nap ? 0 : Math.sin(t * 3 + q) * 2)], [p.x + q * 9, p.y + 27]], K, 3)); k.draw(c, t, nap); };
+});
+fun('handstand', s => {
+  const k = s.add({ x: 60, y: H0, w: 40, h: 42, c: R, shape: 'half' }); let d = 1, tip = 0; s.own = true; s.auto = [3, 6]; s.act = () => { k.hop(20); k.glad = 1; tip = 1; }; s.pre = (dt, p, nap) => { tip = Math.max(0, tip - dt); if (nap) return; if (k.x > 160) d = -1; if (k.x < 40) d = 1; k.tx = k.x + d * 5; };
+  s.over = (c, t, nap) => { const go = nap ? 0 : Math.sin(t * 9), y = k.y - k.z - 18, x = k.x, l = (nap ? 0 : Math.sin(t * 4) * 5) + tip * Math.sin(t * 24) * 6; [-1, 1].forEach(i => { const hx = x + i * 13 + go * i * 7, hy = Math.min(H0, y + 18 - Math.max(0, go * i) * 5 + k.z * 0); line(c, [[x + i * 11, y - 6], [hx, y + 17 - Math.max(0, go * i) * 5], [hx + 5, y + 17 - Math.max(0, go * i) * 5]], K, 3); line(c, [[x + i * 9, y - 40], [x + i * 12 + l, y - 56], [x + i * 6 + l * 1.6, y - 66], [x + i * 6 + l * 1.6 + 6, y - 66]], K, 3); }); c.save(); c.translate(x, y - 42 / 2); c.rotate(Math.PI + d * 0.06); c.translate(0, 21); c.scale(1 / Math.sqrt(k.sq), k.sq); c.beginPath(); SHAPE.half(c, 40, 42); c.fillStyle = R; c.fill(); const o = Object.assign({}, k, { lx: -k.lx, ly: -k.ly }); face(c, 0, -23, 6, o, nap); c.restore(); };
+});
+fun('skate', s => {
+  const k = s.add({ x: 60, y: H0 - 7, w: 38, h: 40, c: B, shape: 'half', legs: false }), p = { x: 60, v: 70 }; let spin = 0; s.own = true; s.auto = [2.6, 5]; s.act = () => { if (k.air) return; k.hop(46); spin = 1; k.glad = 1; k.onland = () => { spin = 0; k.rot = 0; }; };
+  s.pre = (dt, q, nap) => { if (nap) { k.rot = 0; return; } p.x += p.v * dt; if (p.x > 166) p.v = -Math.abs(p.v); if (p.x < 34) p.v = Math.abs(p.v); k.x = k.tx = p.x; k.rot = spin ? k.rot + dt * 9.8 * Math.sign(p.v) : Math.sin(s.t * 3) * 0.12 + Math.sign(p.v) * 0.08; };
+  k.deco = (c, o) => { c.beginPath(); c.ellipse(0, -o.h + 17, o.w / 2 + 2, 19, 0, Math.PI, TAU); c.fillStyle = Y; c.fill(); line(c, [[-o.w / 2 - 2, -o.h + 17], [o.w / 2 + 2, -o.h + 17]], K, 2.5); [-11, 11].forEach(x => { line(c, [[x - 7, 0], [x + 7, 0]], K, 4); disc(c, x - 5, 4.5, 3.4, R); disc(c, x + 5, 4.5, 3.4, R); }); }; k.eyeAt = 0.36;
+  s.over = (c, t, nap) => { if (!nap && !k.air) [0, 1, 2].forEach(i => { const x = k.x - Math.sign(p.v) * (30 + i * 9); line(c, [[x, 128 + i * 9], [x - Math.sign(p.v) * 12, 128 + i * 9]], K, 2); }); k.draw(c, t, nap); };
+});
+fun('lowrider', s => {
+  const f = { a: 0, b: 0 }, k = s.add({ x: 92, y: 118, w: 26, h: 26, c: R, legs: false }); let a = 0, b = 0; s.own = true; s.auto = [1.4, 3]; const bump = (o, d) => { if (o) a = 30; else b = 30; s.after(d, () => { if (o) a = 0; else b = 0; }); };
+  s.act = p => { if (p) { [0, 0.45, 0.9].forEach((t, i) => s.after(t, () => { bump(i % 2 === 0, 0.22); if (i === 2) bump(false, 0.22); })); k.glad = 1.6; } else bump(Math.random() < 0.6, 0.25); };
+  s.pre = dt => { spring(f, 'a', a, dt, 190, 9); spring(f, 'b', b, dt, 190, 9); };
+  s.over = (c, t, nap) => { const an = Math.atan2(f.b - f.a, 110), m = (f.a + f.b) / 2; c.save(); c.translate(100, 138 - m); c.rotate(-an * -1); k.x = k.tx = -14; k.y = -20; poly(c, [[-46, -19], [-32, -48], [24, -48], [42, -19]], null, B); c.save(); c.beginPath(); c.rect(-60, -80, 120, 62); c.clip(); k.draw(c, t, nap); c.restore(); poly(c, [[-90, -20], [88, -20], [92, -4], [92, 6], [-92, 6], [-92, -12]], B); line(c, [[-90, -7], [90, -7]], Y, 3); disc(c, 87, -14, 4, Y); c.restore(); [[-56, f.b], [56, f.a]].forEach(w => { disc(c, 100 + w[0], 141, 15, K); disc(c, 100 + w[0], 141, 10, Y); for (let i = 0; i < 6; i++) { const q = i * Math.PI / 6 + (nap ? 0 : t * 1.6); line(c, [[100 + w[0] - 9 * Math.cos(q), 141 - 9 * Math.sin(q)], [100 + w[0] + 9 * Math.cos(q), 141 + 9 * Math.sin(q)]], K, 1.1); } }); };
+});
+fun('dog', s => {
+  const k = s.add({ x: 70, y: H0, w: 50, h: 54, c: B, shape: 'half' }), d = s.add({ x: 0, y: 0, w: 32, h: 28, c: K, legs: false }); let dir = 1, out = false; s.own = true; s.auto = [4, 7];
+  d.deco = (c, o, t, nap) => { [-1, 1].forEach(i => poly(c, [[i * 15, -20], [i * 11 + (nap ? 0 : Math.sin(t * 5 + i)), -41], [i * 2, -27]], K)); c.beginPath(); c.ellipse(0, -7, 9, 7, 0, 0, TAU); c.fillStyle = W; c.fill(); disc(c, 0, -10, 2.6, K); if (o.glad > 0) { c.beginPath(); c.ellipse(2, -2, 3, 5, 0, 0, TAU); c.fillStyle = R; c.fill(); } }; d.eyeAt = 0.68;
+  s.act = () => { if (out) return; out = true; d.legs = true; d.z = 0; d.y = d.py; d.jumpTo(clamp(k.x - dir * 66, 24, 176), H0, 30); d.glad = 2; s.after(1.7, () => { d.jumpTo(k.x - dir * 25, H0 - 34, 26); s.after(0.5, () => { out = false; d.legs = false; d.air = false; d.z = 0; }); }); };
+  s.pre = (dt, p, nap) => { if (k.x > 140) dir = -1; if (k.x < 60) dir = 1; if (!nap && !out) k.tx = k.x + dir * 4; d.py = k.y - k.z - 34; if (!out) { d.x = d.tx = k.x - dir * 25; d.y = d.py + (nap ? 0 : Math.sin(s.t * 6)); } };
+  s.over = (c, t, nap) => { if (!out) d.draw(c, t, nap); c.fillStyle = Y; const x = k.x - dir * 28, y = k.y - k.z - 12; c.beginPath(); c.ellipse(x, y - 16, 14, 20, 0, 0, TAU); c.fill(); line(c, [[x - 8, y - 15], [x + 8, y - 15]], K, 2); k.draw(c, t, nap); if (out) { d.draw(c, t, nap); if (!nap) curve(c, [d.x + dir * -14, d.y - d.z - 12], [d.x - dir * 24, d.y - d.z - 16], [d.x - dir * 24, d.y - d.z - 28 + Math.sin(t * 22) * 5], K, 3.5); } };
+});
+ACTS.sleeper = s => { s.auto = null; s.floor = 0; s.add({ x: 30, y: 52, w: 34, h: 32, c: R, shape: 'half' }); };
+
+// ---------- running the show ----------
+const root = document.documentElement, mq = matchMedia('(prefers-reduced-motion: reduce)'), stages = [], seen = new Set(); let nap = mq.matches, ptr = null, last = 0, raf = 0;
+const io = new IntersectionObserver(es => { es.forEach(e => { const s = e.target._s; if (e.isIntersecting) { seen.add(s); fit(s); s.paintNow(); } else seen.delete(s); }); wake(); }, { rootMargin: '60px' });
+function fit(s) { const r = s.cv.getBoundingClientRect(), d = Math.min(2, devicePixelRatio || 1); if (!r.width) return; const w = Math.round(r.width * d), h = Math.round(r.height * d); if (s.cv.width !== w || s.cv.height !== h) { s.cv.width = w; s.cv.height = h; } }
+function mount(cv) {
+  const f = ACTS[cv.dataset.act], s = new Stage(cv), size = (cv.dataset.size || '120x90').split('x'); if (!f) return;
+  s.H = +size[1]; s.W = size[0] === 'auto' ? Math.max(280, cv.getBoundingClientRect().width || 900) * s.H / (cv.getBoundingClientRect().height || s.H) : +size[0]; s.floor = f.floor;
+  f(s); for (let i = 0; i < 20; i++) s.step(1 / 60, null, true);
+  s.paintNow = () => { const c = s.c; c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, cv.width, cv.height); const k = cv.width / s.W; c.setTransform(k, 0, 0, k, 0, 0); s.paint(nap); };
+  s.local = p => { const r = cv.getBoundingClientRect(); return { x: (p.x - r.left) / r.width * s.W, y: (p.y - r.top) / r.height * s.H }; };
+  s.poke = p => { if (!s.act) return; if (nap) { s.act(p); for (let i = 0; i < 900; i++) s.step(1 / 180, null, true); s.paintNow(); } else { s.act(p); s.next = rnd(4, 8); } };
+  cv._s = s; stages.push(s); io.observe(cv); return s;
+}
+function tick(now) {
+  const dt = last ? Math.min(0.05, (now - last) / 1000) : 0.016; last = now;
+  seen.forEach(s => { const p = ptr ? s.local(ptr) : null; for (let i = 0; i < 3; i++) s.step(dt / 3, p, nap); s.paintNow(); });
+  raf = nap || !seen.size ? 0 : requestAnimationFrame(tick);
+}
+function wake() { if (!raf && !nap && seen.size) { last = 0; raf = requestAnimationFrame(tick); } }
+function setNap(v) { nap = v; if (nap) seen.forEach(s => { for (let i = 0; i < 300; i++) s.step(1 / 180, null, true); s.paintNow(); }); wake(); document.dispatchEvent(new Event('nap')); }

@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Tim Vieira</title>
+<!-- Built by critters/build.py from papers.yaml and blog_posts.yaml. Edit template.html, stage.js or page.js, not index.html. -->
+<link rel="canonical" href="https://timvieira.github.io/">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Tim Vieira makes language models more controllable and programmable, using probabilistic inference.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Libre+Caslon+Text:ital,wght@0,400;0,700;1,400&display=swap">
+<style>
+:root{color-scheme:light;--paper:#f7f0dd;--ink:#14110f;--soft:#5a5146;--red:#b81d17}
+*{box-sizing:border-box;min-width:0}
+html{scroll-behavior:smooth;scroll-padding-top:16px}
+body{margin:0;background:var(--paper);color:var(--ink);font:16.5px/1.52 'Libre Caslon Text','Big Caslon',Georgia,serif;overflow-x:clip}
+.wrap{max-width:1160px;margin:0 auto;padding:0 20px}
+a{color:inherit;text-decoration-thickness:1px;text-underline-offset:4px}a:hover{color:var(--red)}
+h1,h2,h3{font-weight:400;margin:0;line-height:1.15;text-wrap:balance}h2{font-size:38px}h3{font-size:25px;margin-bottom:6px}
+p{margin:0 0 12px}ul,ol{list-style:none;margin:0;padding:0}
+canvas{display:block;width:100%;height:auto}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.btn{min-height:44px;padding:8px 20px;border:2px solid var(--ink)}.btn:hover{background:var(--ink);color:var(--paper)}
+.poke{display:block;width:100%}
+:focus-visible{outline:3px solid #0d4f9e;outline-offset:4px}
+[hidden]{display:none!important}
+section{border-top:2px solid var(--ink);padding:44px 0 52px}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+</style>
+</head>
+<body>
+
+<style>
+header .wrap{display:flex;flex-wrap:wrap;gap:12px 56px;align-items:flex-end;padding-top:12px}
+header h1{flex:1 1 320px;max-width:520px}header h1 canvas{aspect-ratio:452/270}
+.intro{flex:1 1 320px;padding-bottom:12px}.intro .big{font-size:25px;line-height:1.35;text-wrap:pretty}
+nav{display:flex;flex-wrap:wrap;gap:0 20px}nav a{padding:9px 0}
+.parade{height:120px;margin-top:8px}.parade canvas{height:120px}
+</style>
+<header>
+<div class="wrap">
+<h1><button type="button" class="poke" aria-label="Tim Vieira"><canvas data-act="wordmark" data-size="452x270"></canvas></button></h1>
+<div class="intro">
+<p class="big">I make language models more controllable and programmable, using probabilistic inference.</p>
+<nav aria-label="On this page"><a href="#research">Research</a><a href="#blog">Blog</a><a href="#papers">Papers</a><a href="#about">About</a><a href="#fun">Fun</a></nav>
+<nav aria-label="Elsewhere"><a href="https://scholar.google.com/citations?user=Avtv7FkAAAAJ&amp;hl=en">Scholar</a><a href="https://github.com/timvieira">GitHub</a><a href="https://x.com/xtimv">X</a><a href="https://www.linkedin.com/in/tim-vieira-608b0396/">LinkedIn</a><a href="https://www.instagram.com/tim.vieira/">Instagram</a></nav>
+</div>
+</div>
+<button type="button" class="poke parade" aria-label="Make the crowd jump"><canvas data-act="parade" data-size="autox120"></canvas></button>
+</header>
+
+<style>
+.duo{display:flex;flex-wrap:wrap;gap:12px 56px;align-items:center;margin-top:44px}.duo>:first-child{flex:1.35 1 320px}.duo>:last-child{flex:1 1 300px}
+.duo.flip>:first-child{order:2}@media(max-width:760px){.duo.flip>:first-child{order:0}}
+.rel{border-top:1px solid var(--ink);padding-top:10px;margin-top:14px}.rel li{margin-bottom:8px}
+.trio{display:grid;grid-template-columns:repeat(auto-fit,minmax(270px,1fr));gap:36px 48px;margin-top:52px}
+.r320{aspect-ratio:320/220}.head{display:flex;align-items:flex-end;gap:14px}.head canvas{width:112px;aspect-ratio:4/3;flex:none}.head div{flex:1 1 0}@media(max-width:600px){.head{gap:10px}.head canvas{width:84px}h2{font-size:32px}}.head p{margin:4px 0 0;max-width:62ch}
+</style>
+<section id="research" style="border-top:0"><div class="wrap">
+<div class="head"><canvas data-act="inspect" aria-hidden="true"></canvas><div><h2>Research</h2><p>Everyone here has a job to do. Give someone a poke.</p></div></div>
+
+<div class="duo">
+<canvas id="box" data-act="box" data-size="640x380" style="aspect-ratio:640/380" role="img" aria-label="Three critters hold the walls of a parallelepiped"></canvas>
+<div><h3>Diverse sampling</h3>
+<p>Each critter is a sample, and each one holds a wall. The more they differ, the bigger the box, and the likelier all three get picked together.</p>
+<p>Drag blue along the floor, or yellow up and down. This trio's weight, the volume squared, is <b id="weight">93%</b> of the most it could be.</p>
+<button type="button" class="btn" id="again">Let them try another</button>
+<ul class="rel"><li><a href="https://arxiv.org/abs/2611.25003">A Model of Diverse Sampling from Language Models</a>, <i>NeurIPS 2026</i></li></ul></div>
+</div>
+
+<div class="duo flip">
+<button type="button" class="poke" aria-label="Poke the caterpillar"><canvas id="tok" data-act="tokenizer" data-size="320x180" style="aspect-ratio:320/180"></canvas></button>
+<div><h3>Tokenization</h3>
+<p>Poke the caterpillar and it regrows its segments: same letters, different tokens. Right now it has <span id="toks">4</span>. The probability of a string adds up over every way to cut it.</p>
+<ul class="rel"><li><a href="https://arxiv.org/abs/2412.03719">From Language Models over Tokens to Language Models over Characters</a>, <i>ICML 2025 spotlight</i></li><li><a href="https://arxiv.org/abs/2506.07956">Language Models over Canonical Byte-Pair Encodings</a>, <i>ICML 2025</i></li><li><a href="#papers" data-topic="tokenization">All {{N_tokenization}} tokenization papers</a></li></ul></div>
+</div>
+
+<div class="duo">
+<button type="button" class="poke" aria-label="Weigh the drafts"><canvas id="smc" data-act="drafts" data-size="320x180" style="aspect-ratio:320/180"></canvas></button>
+<div><h3>Controlled generation</h3>
+<p>Write several drafts at once and weigh each against what you asked for. <span id="smcs">Good drafts swell up and split in two. Bad ones shrink away.</span></p>
+<ul class="rel"><li><a href="https://arxiv.org/abs/2504.13139">Syntactic and Semantic Control of Large Language Models via Sequential Monte Carlo</a>, <i>ICLR 2025 oral</i></li><li><a href="https://arxiv.org/abs/2504.05410">Fast Controlled Generation from Language Models with Adaptive Weighted Rejection Sampling</a>, <i>CoLM 2025 Outstanding Paper</i></li><li><a href="#papers" data-topic="generation">All {{N_generation}} controlled generation papers</a></li></ul></div>
+</div>
+
+<div class="duo flip">
+<button type="button" class="poke" aria-label="Join or split the triangle"><canvas data-act="parse" data-size="320x200" style="aspect-ratio:320/200"></canvas></button>
+<div><h3>Dynamic programming</h3>
+<p>Two finished parts shuffle together and the rest drops on top. To parse a whole sentence, try every split and keep what works.</p>
+<ul class="rel"><li><a href="https://arxiv.org/abs/2603.13242">Automating the Analysis and Improvement of Dynamic Programming Algorithms with Applications to Natural Language Processing</a>, <i>PhD dissertation</i></li><li><a href="https://arxiv.org/abs/2604.21191">Prefix Parsing is Just Parsing</a>, <i>ACL 2026</i></li><li><a href="#papers" data-topic="dp">All {{N_dp}} dynamic programming papers</a></li></ul></div>
+</div>
+
+<div class="trio">
+<div><button type="button" class="poke" aria-label="Make the three jump"><canvas class="r320" data-act="gumbels" data-size="320x220"></canvas></button><h3>The Gumbel trick</h3><p>Everyone jumps a random height, and whoever's head gets highest is the sample. <a href="https://timvieira.github.io/blog/post/2014/07/31/gumbel-max-trick/">Read the post</a></p></div>
+<div><button type="button" class="poke" aria-label="Pick one from the bench"><canvas class="r320" id="bench" data-act="bench" data-size="320x220"></canvas></button><h3>Sampling without replacement</h3><p><span id="benches">Someone gets picked and hops down, and the rest spread out to fill the bench.</span> <a href="https://timvieira.github.io/blog/post/2019/09/16/algorithms-for-sampling-without-replacement/">Read the post</a></p></div>
+<div><button type="button" class="poke" aria-label="Choose a group of three"><canvas class="r320" data-act="committee" data-size="320x220"></canvas></button><h3>Diverse committees</h3><p>Three step forward. Lookalikes rarely go together, so the group usually comes out mixed. <a href="https://dpp-lm.github.io/demo/">Try the demo</a></p></div>
+</div>
+</div></section>
+
+<style>
+.items{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,460px),1fr));gap:26px 48px;margin:28px 0}
+.items li{display:flex;gap:16px;align-items:flex-start}.items canvas{width:104px;aspect-ratio:4/3;flex:none;cursor:pointer}
+.items .t{font-size:18px;line-height:1.3;text-wrap:pretty}.items p{margin:3px 0 0;font-size:14.5px;line-height:1.45;color:var(--soft)}.items b{font-weight:400;color:var(--ink)}.items .note{color:var(--red)}
+.l{display:flex;flex-wrap:wrap;gap:0 14px}.l a{padding:3px 0}
+.chips{display:flex;flex-wrap:wrap;gap:0 18px;margin-top:22px}.chips button{min-height:42px;color:var(--soft)}.chips button[aria-pressed=true]{color:var(--ink);text-decoration:underline;text-decoration-thickness:3px;text-underline-offset:7px}.chips small{font-size:13px}
+</style>
+<section id="blog"><div class="wrap">
+<div class="head"><canvas data-act="write" aria-hidden="true"></canvas><div><h2>Graduate Descent</h2><p>My blog, where I explore many of these topics in a more tutorial style. <a href="https://timvieira.github.io/blog/">Go to the blog</a></p></div></div>
+<ul class="items" id="postlist">
+{{POSTS}}
+</ul>
+<button type="button" class="btn" id="morep">Show all posts</button>
+</div></section>
+
+<section id="papers"><div class="wrap">
+<div class="head"><canvas data-act="carry" aria-hidden="true"></canvas><div><h2>Papers</h2><p>All {{NP}} of them, newest first, each with somebody acting it out.</p></div></div>
+<div class="chips" id="chips" role="group" aria-label="Topic">{{CHIPS}}</div>
+<p id="shown" role="status" style="margin:6px 0 0;color:var(--soft)"></p>
+<ul class="items" id="paperlist">
+{{PAPERS}}
+</ul>
+<button type="button" class="btn" id="more">Show all papers</button>
+</div></section>
+
+<style>
+.about{display:flex;flex-wrap:wrap;gap:20px 56px;align-items:flex-start}.photo{flex:1 1 280px;max-width:440px}.photo canvas{height:64px}.photo img{display:block;width:100%;aspect-ratio:4/3;object-fit:cover}
+.about .txt{flex:1.4 1 320px;max-width:66ch}
+.jour{height:150px;margin-top:36px}.jour canvas{height:150px}
+#stops{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:18px 32px;margin-top:18px}#stops li{border-top:2px solid transparent;padding-top:8px}#stops li.on{border-color:var(--ink)}
+</style>
+<section id="about"><div class="wrap">
+<div class="about">
+<div class="photo"><canvas data-act="perch" data-size="autox64" aria-hidden="true"></canvas><img src="../img/tim-maia.jpg" alt="Tim, in sunglasses, with a husky-like dog riding in his backpack"></div>
+<div class="txt"><h2 style="margin-bottom:14px">About</h2>
+<p>I am a computer scientist driven by an allergy to inefficiency and a love of elegant solutions to tough problems. I believe that investing in the right theoretical foundations leads to solutions that are more general, more interpretable, and longer-lasting.</p>
+<p>My current work focuses on making language models more controllable and programmable using probabilistic inference techniques. My broader interests include dynamic programming, tokenization, structured prediction, automatic differentiation, sampling methods, beam search, formal language theory, logic programming, and reinforcement learning. The <a href="https://timvieira.github.io/experimental/research-graph.html">research graph</a> shows how they connect.</p>
+<p>My path has taken me through several institutions, where I've had the privilege of working with great collaborators and mentors.</p></div>
+</div>
+<button type="button" class="poke jour" aria-label="Send the traveler to the next place"><canvas id="journey" data-act="journey" data-size="autox150"></canvas></button>
+<ol id="stops">
+<li><b>UIUC.</b> BS in computer science, minor in mathematics. Research with <a href="https://www.cis.upenn.edu/~danroth/">Dan Roth</a> on textual entailment.</li>
+<li><b>UMass.</b> Research programmer with <a href="http://www.cs.umass.edu/~mccallum/">Andrew McCallum</a>. Worked on Rexa (a research paper search engine) and <a href="http://factorie.cs.umass.edu/">Factorie</a> (a probabilistic programming framework).</li>
+<li><b>Johns Hopkins.</b> PhD with <a href="http://cs.jhu.edu/~jason">Jason Eisner</a>. Developed <a href="https://github.com/timvieira/dyna-pi">dyna-pi</a>, a system for automatically analyzing and improving dynamic programming algorithms.</li>
+<li><b>ETH Zürich.</b> Consulting research scientist with <a href="http://rycolab.io">Ryan Cotterell</a>, remote from NYC.</li>
+</ol>
+</div></section>
+
+<style>.play{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:26px 28px;margin-top:28px}.play canvas{aspect-ratio:200/170}.play p{margin:8px 0 0;text-align:center}</style>
+<section id="fun"><div class="wrap">
+<h2 style="margin-bottom:12px">Fun</h2>
+<p style="max-width:66ch">When I'm not in front of a whiteboard or computer, I'm probably climbing things, walking around on my hands, or hanging out with <a href="http://dirichlet.net">Hanna Wallach</a>, our adorable dog, and our newest family member.</p>
+<div class="play">
+<div><button type="button" class="poke" aria-label="Poke the climber"><canvas data-act="climb" data-size="200x170"></canvas></button><p><a href="https://www.instagram.com/p/BCmaClQTQO4/?taken-by=tim.vieira">Climbing things</a></p></div>
+<div><button type="button" class="poke" aria-label="Poke the one on its hands"><canvas data-act="handstand" data-size="200x170"></canvas></button><p><a href="https://www.youtube.com/watch?v=fMwk8XgqCc8">Walking on my hands</a></p></div>
+<div><button type="button" class="poke" aria-label="Make the skater jump"><canvas data-act="skate" data-size="200x170"></canvas></button><p>Roller derby</p></div>
+<div><button type="button" class="poke" aria-label="Bounce the lowrider"><canvas data-act="lowrider" data-size="200x170"></canvas></button><p><a href="http://www.youtube.com/watch?v=iIXSJnfQK68">Lowriders</a></p></div>
+<div><button type="button" class="poke" aria-label="Let the dog out"><canvas data-act="dog" data-size="200x170"></canvas></button><p><a href="https://www.instagram.com/maia.the.pomsky/">Our adorable dog</a></p></div>
+</div>
+</div></section>
+
+<style>
+footer{border-top:2px solid var(--ink);padding-top:32px}footer .wrap{padding-bottom:20px}
+#nap{position:fixed;right:14px;bottom:14px;z-index:5;display:flex;align-items:center;gap:8px;min-height:52px;padding:4px 18px 4px 10px;background:var(--paper);border:2px solid var(--ink)}#nap canvas{width:44px;aspect-ratio:1}@media(max-width:760px){#nap{padding:2px 4px}#nap span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}}
+</style>
+<footer>
+<div class="wrap"><p>That's everybody. The shapes and colors come from Oliver Byrne's 1847 edition of Euclid. The plainer page is at <a href="https://timvieira.github.io/">timvieira.github.io</a>.</p></div>
+<button type="button" class="poke parade" style="margin:0" aria-label="Make the crowd jump"><canvas data-act="parade" data-size="autox120"></canvas></button>
+</footer>
+<button type="button" id="nap" aria-pressed="false"><canvas data-act="sleeper" data-size="60x60" aria-hidden="true"></canvas><span>Nap time</span></button>
+
+<script>
+{{SCRIPT}}
+</script>
+</body>
+</html>

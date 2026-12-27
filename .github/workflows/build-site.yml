@@ -10,6 +10,7 @@ on:
       - papers.yaml
       - blog_posts.yaml
       - build.py
+      - critters/**
       - experimental/build_graph_data.py
       - experimental/precompute_embeddings.py
       - experimental/research-graph.html
@@ -75,6 +76,9 @@ jobs:
           python build_graph_data.py
           python precompute_embeddings.py
 
+      - name: Build critters page
+        run: python critters/build.py _blog/content
+
       - name: Save cache
         uses: actions/cache/save@v4
         with:
@@ -86,7 +90,7 @@ jobs:
       - name: Commit generated files
         id: commit
         run: |
-          git add index.html generated_index.html experimental/research-graph.html
+          git add index.html generated_index.html experimental/research-graph.html critters/index.html
           if git diff --cached --quiet; then
             echo "No changes to generated files."
             exit 0
