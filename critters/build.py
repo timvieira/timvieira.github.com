@@ -10,7 +10,7 @@ HERE = os.path.dirname(os.path.abspath(__file__)); S = os.path.dirname(HERE); BL
 P, B = yaml.safe_load(open(f'{S}/papers.yaml')), yaml.safe_load(open(f'{S}/blog_posts.yaml'))
 esc = lambda s: html.escape(s.replace('{', '').replace('}', ''))
 TH = dict(tokenization='Tokenization', generation='Controlled generation', sampling='Sampling', dp='Dynamic programming', parsing='Structured prediction', automata='Formal languages', autodiff='Gradients', beam='Beam search', alignment='Alignment', semantics='Language understanding', ml='Machine learning', rl='Reinforcement learning')
-TH['logic-programming'] = 'Logic programming'
+TH['logic-programming'] = 'Programming languages'  # the Dyna papers; "Logic programming" in the research graph
 # Every paper and post has an act of its own, drawn from what it says. One that is not listed here borrows its topic's
 # until it gets one, and the build says so.
 ACT = {
@@ -123,7 +123,8 @@ def paper(p):
     note = f'<br><i class="note">{text}</i>' if text and not won else ''
     prize = f'''<p class="won"><canvas data-act="{'trophy" data-size="70x96' if 'Outstanding' in text or text.startswith('Best') else 'rosette" data-size="70x70'}" aria-hidden="true"></canvas><i class="note">{text}</i></p>''' if won else ''
     v = p['venue'] if str(p['year']) in p['venue'] else f"{p['venue']} {p['year']}"
-    return f'''<li data-t="{' '.join(p['themes'])}">{mini(act(ACT.get(p['id']), p['themes']))}<div><a class="t" href="{esc(l['url'])}">{esc(p['title'])}</a><p>{au}</p><p><i>{esc(v)}</i>{note}</p>{prize}<p class="l">{' '.join(f'<a href="{esc(u)}">{esc(n)}</a>' for n, u in ln)}</p></div></li>'''
+    u = str(p.get('venue_url') or ''); vh = f'<a href="{esc(u)}">{esc(v)}</a>' if u.startswith('http') else esc(v)
+    return f'''<li data-t="{' '.join(p['themes'])}">{mini(act(ACT.get(p['id']), p['themes']))}<div><a class="t" href="{esc(l['url'])}">{esc(p['title'])}</a><p>{au}</p><p><i>{vh}</i>{note}</p>{prize}<p class="l">{' '.join(f'<a href="{esc(u)}">{esc(n)}</a>' for n, u in ln)}</p></div></li>'''
 dates, tags = {}, {}
 for f in glob.glob(f'{BL}/*.md'):
     s = open(f).read()[:1500]; t = re.search(r'^title: *(.*)', s, re.M); d = re.search(r'^date: *(\S+)', s, re.M)
@@ -143,7 +144,7 @@ for b in sorted(B, key=when, reverse=True):
     if when(b)[:4] != yr: yr = when(b)[:4]; posts += f'<li class="yr">{yr}</li>\n'
     posts += post(b) + '\n'
 out = open(f'{HERE}/template.html').read()
-for k, v in dict(PAPERS='\n'.join(map(paper, P)), POSTS=posts, TAGS='<button type="button" data-g="" aria-pressed="true">All</button>' + ''.join(tagchip(g) for g, _ in tn.most_common()) + '<button type="button" id="moretags">More tags</button>', CHIPS='<button type="button" data-t="">All</button>' + ''.join(f'<button type="button" data-t="{t}">{TH.get(t, t)} <small>{n}</small></button>' for t, n in cnt.most_common()), NP=str(len(P)), NB=str(len(B)), SCRIPT=''.join(open(f'{HERE}/{f}.js').read() for f in ('stage', 'acts_papers', 'acts_posts', 'page')), ).items():
+for k, v in dict(PAPERS='\n'.join(map(paper, P)), POSTS=posts, TAGS='<button type="button" data-g="" aria-pressed="true">All</button>' + ''.join(tagchip(g) for g, _ in tn.most_common()) + '<button type="button" id="moretags">More tags</button>', CHIPS='<button type="button" data-t="">All</button>' + ''.join(f'<button type="button" data-t="{t}">{TH.get(t, t)} <small>{n}</small></button>' for t, n in cnt.most_common()) + '<a href="https://timvieira.github.io/experimental/research-graph.html">Research graph</a>', NP=str(len(P)), NB=str(len(B)), SCRIPT=''.join(open(f'{HERE}/{f}.js').read() for f in ('stage', 'acts_papers', 'acts_posts', 'page')), ).items():
     out = out.replace('{{' + k + '}}', v)
 assert '{{' not in re.sub(r'<script>.*</script>', '', out, flags=re.S), re.findall(r'\{\{\w+', out)
 open(f'{HERE}/index.html', 'w').write(out)
@@ -151,4 +152,7 @@ print(f'critters/index.html: {len(P)} papers, {len(B)} posts')
 used = collections.Counter(re.findall(r'data-act="(\w+)"', re.sub(r'<script>.*</script>', '', out, flags=re.S)))
 for p in P + B:
     if p.get('id') not in ACT and p['title'] not in PACT: print('needs an act of its own:', p['title'])
+js = ''.join(open(f'{HERE}/{f}.js').read() for f in ('stage', 'acts_papers', 'acts_posts'))
+lost = [a for a in used if not re.search(rf"(ACTS\.{a}\b|(mini|fun)\('{a}')", js)]
+assert not lost, f'no such act: {lost}'
 print('acts used twice:', [a for a, n in used.items() if n > 1 and a not in ('parade', 'entry', 'washline', 'tagger', 'title')] or 'none')
