@@ -56,5 +56,6 @@ All of that is `ACTS.works`, a canvas over the window whose jobs move the real p
 The small sign (`badge`) leads back outside. The Blog room is the archive: every post, by year, with the blog's own tags read from the posts' `tags:` lines;
 `#tag=x` and `#tags=x,y` filter it.
 The Topics and Tags filters are folded behind a button; opened, they hang on washing lines run out by critters (`washline`), and one sits on whatever is picked.
+Section titles are drawn from the same letter kit as the sign (`KIT`, `ACTS.title`): in `data-text`, capitals have a living, colored part and small letters are solid.
 Characters may recur where they mean the same thing: the critter shaped like ∇ (`shape: 'nabla'`, `deco: nablaInk`)
 is always the gradient.
