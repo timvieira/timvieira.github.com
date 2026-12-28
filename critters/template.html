@@ -61,6 +61,7 @@ nav{display:flex;flex-wrap:wrap;gap:0 20px}nav a{padding:9px 0}
 #doors{position:sticky;top:0;z-index:4;display:block;background:var(--paper);border-bottom:2px solid var(--ink)}.chips button:disabled{opacity:.35;cursor:default}#moretags{text-decoration:underline;text-underline-offset:4px}
 #doors .wrap{display:flex;align-items:flex-end;gap:clamp(12px,4vw,40px);padding-top:8px}#guide{position:absolute;inset:0;height:100%;pointer-events:none}#home{padding:0 0 5px;width:clamp(88px,11vw,124px);flex:none;margin-right:auto}
 #doors a[href^="#"]:not(#home){font-size:clamp(18px,2.4vw,24px);line-height:1.2;padding:28px 0 10px;text-decoration:none;color:var(--soft)}#doors a[aria-current]{color:var(--ink)!important;box-shadow:inset 0 -6px 0 var(--ink)}
+@media(max-width:360px){#doors .wrap{gap:10px}#doors a[href^="#"]:not(#home){font-size:16px}#home{width:72px}}
 #rooms{position:relative;overflow:clip;min-height:70vh}#rooms>section{border-top:0;background:var(--paper)}#rooms.moving>section{box-shadow:0 0 0 2px var(--ink)}
 #haul{position:absolute;top:0;left:0;width:240px;aspect-ratio:240/120;z-index:2;pointer-events:none}
 .items .yr{grid-column:1/-1;font-size:25px;line-height:1;border-bottom:1px solid var(--ink);padding-bottom:8px;margin-top:10px}
@@ -72,7 +73,7 @@ nav{display:flex;flex-wrap:wrap;gap:0 20px}nav a{padding:9px 0}
 <canvas id="haul" data-act="haul" data-size="240x120" aria-hidden="true" hidden></canvas>
 
 <style>
-.head{display:flex;align-items:flex-end;gap:14px}.head canvas{width:112px;aspect-ratio:4/3;flex:none}.head div{flex:1 1 0}@media(max-width:600px){.head{gap:10px}.head canvas{width:84px}h2{font-size:32px}}.head p{margin:4px 0 0;max-width:76ch;text-wrap:pretty}
+.head{display:flex;flex-wrap:wrap;align-items:flex-end;gap:0 14px}.head .sift{flex:0 0 auto;max-width:100%;display:flex;align-items:center;margin-left:auto}.sift button{min-height:44px;font-size:18px;display:flex;align-items:center;gap:8px}@media(hover:hover){.sift button:hover{color:var(--red)}}.sift button{text-align:right}.sift svg{flex:none}.sift [aria-expanded=true] svg{transform:rotate(180deg)}.sift .clear{font-size:26px;line-height:1;padding:0 4px 3px 14px}.head canvas{width:112px;aspect-ratio:4/3;flex:none}.head div{flex:1 0 auto}@media(max-width:600px){.head{gap:10px}.head canvas{width:84px}h2{font-size:32px}}.head p{margin:4px 0 0;max-width:76ch;text-wrap:pretty}
 .topic{margin-top:18px;padding-bottom:30px;border-bottom:1px solid var(--ink)}.topic button{max-width:560px;margin:0 auto}.topic canvas[data-size="120x90"]{max-width:440px;margin:0 auto}
 </style>
 <style>
@@ -84,8 +85,8 @@ nav{display:flex;flex-wrap:wrap;gap:0 20px}nav a{padding:9px 0}
 .chips{display:flex;flex-wrap:wrap;gap:0 18px;margin-top:22px}.chips button{min-height:42px;color:var(--soft)}.chips button[aria-pressed=true]{color:var(--ink);text-decoration:underline;text-decoration-thickness:3px;text-underline-offset:7px}.chips small{font-size:13px}
 </style>
 <section id="papers" style="border-top:0"><div class="wrap">
-<div class="head"><canvas data-act="carry" aria-hidden="true"></canvas><div><h2>Papers</h2></div></div>
-<div class="chips" id="chips" role="group" aria-label="Topic">{{CHIPS}}</div>
+<div class="head"><canvas data-act="carry" aria-hidden="true"></canvas><div><h2>Papers</h2></div><div class="sift"><button type="button" id="bytopic" aria-expanded="false" aria-controls="chips"><span>Topics</span><svg viewBox="0 0 12 8" width="12" height="8" aria-hidden="true"><path d="M1 1l5 5 5-5" fill="none" stroke="currentColor" stroke-width="2"/></svg></button><button type="button" class="clear" aria-label="Show all" hidden>&times;</button></div></div>
+<div class="chips" id="chips" hidden role="group" aria-label="Topic">{{CHIPS}}</div>
 <div id="topics">
 <div class="topic" data-t="dp" hidden>
 <button type="button" class="poke" aria-label="Join or split the triangle"><canvas data-act="parse" data-size="320x200" style="aspect-ratio:320/200"></canvas></button>
@@ -135,8 +136,8 @@ nav{display:flex;flex-wrap:wrap;gap:0 20px}nav a{padding:9px 0}
 </div></section>
 
 <section id="blog"><div class="wrap">
-<div class="head"><canvas data-act="write" aria-hidden="true"></canvas><div><h2>Blog</h2></div></div>
-<div class="chips" id="tags" role="group" aria-label="Tag">{{TAGS}}</div>
+<div class="head"><canvas data-act="write" aria-hidden="true"></canvas><div><h2>Blog</h2></div><div class="sift"><button type="button" id="bytag" aria-expanded="false" aria-controls="tags"><span>Tags</span><svg viewBox="0 0 12 8" width="12" height="8" aria-hidden="true"><path d="M1 1l5 5 5-5" fill="none" stroke="currentColor" stroke-width="2"/></svg></button><button type="button" class="clear" aria-label="Show all" hidden>&times;</button></div></div>
+<div class="chips" id="tags" hidden role="group" aria-label="Tag">{{TAGS}}</div>
 <p id="shownp" role="status" style="position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)"></p>
 <ul class="items" id="postlist">
 {{POSTS}}
