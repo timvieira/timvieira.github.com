@@ -17,13 +17,25 @@ button.poke{display:block;width:100%;padding:0;border:0;background:none;cursor:p
 .top p{display:flex;flex-wrap:wrap;gap:0 14px;margin:12px 0 0;padding:0;font-size:16px;line-height:1.5;color:var(--soft);font-style:italic;text-transform:none}
 .top p a{color:inherit;font-style:normal;white-space:nowrap}.top p a:hover{color:var(--red)}
 .entry-content,.post-closing{max-width:720px;margin-left:0;margin-right:0}
-.entry-content p,.entry-content li{hyphens:manual;text-align:left;text-wrap:pretty}
+.entry-content,.entry-content :is(p,li,th,td){hyphens:manual;text-align:left}.entry-content :is(p,li){text-wrap:pretty}
+.entry-content :is(sup,sub){display:inline;position:relative;font-size:.7em;line-height:0;vertical-align:baseline}
+/* math and the punctuation around it, kept on one line (blog.js wraps them) */
+.held{white-space:nowrap}
 .entry-content h1,.entry-content h2,.entry-content h3{font:900 25px/1.2 Jost,Futura,'Avenir Next','Century Gothic',sans-serif;margin:1.9em 0 .6em;padding:0;background:none;text-wrap:balance}
 .entry-content h1{font-size:29px}.entry-content h3{font-size:20px}
 .entry-content h4,.entry-content h5{font:700 19px/1.35 'Libre Caslon Text',Georgia,serif;margin:1.6em 0 .5em}
 .entry-content :is(h1,h2,h3,h4,h5),.margin-note{text-align:left;hyphens:manual}
+/* Lists: the old theme pulled every ul up by 1.25em (over the heading above it) and gave a list's paragraphs no space between them */
+.entry-content :is(ul,ol):not(.toc *){margin:0 0 1.5em;padding:0}
+.entry-content li>:is(ul,ol):not(.toc *){margin:.4em 0 .8em}
+.entry-content :is(ul,ol):not(.toc *)>li:first-child{margin-top:0}
+.entry-content p:has(+:is(ul,ol)){margin-bottom:.7em}
+.entry-content li>p{margin:0}.entry-content li>p+p{margin-top:.7em}
+:is(h1,h2,h3,h4)+.footnote>hr{display:none}
 .entry-content strong,.entry-content b{font-weight:700}
-.entry-content img{max-width:100%;height:auto}
+.entry-content img{box-sizing:border-box;max-width:100%;height:auto;border:1.5px solid var(--ink);border-radius:0;box-shadow:none}
+.entry-content figure{margin:0 0 1.5em}.entry-content figure p{margin:0}.entry-content figure img{display:block}.entry-content figcaption{margin-top:.4em;font-size:.85em;color:var(--soft)}
+.entry-content .animation{display:block;max-width:100%}.entry-content input[type=range].anim-slider{width:100%;max-width:374px}
 .entry-content blockquote{font-size:1em;margin:0 0 1.5em;padding:2px 0 2px 20px;border-left:5px solid var(--ink)}
 .entry-content blockquote>:last-child{margin-bottom:0}
 code,pre,.entry-content code,.entry-content pre{font-family:Menlo,Monaco,Consolas,'Liberation Mono',monospace}
@@ -33,10 +45,16 @@ code,pre,.entry-content code,.entry-content pre{font-family:Menlo,Monaco,Consola
 .entry-content .highlight{background:none}.jp-RenderedText pre,.entry-content .jp-RenderedText pre{border:0;background:none}
 .entry-content hr{height:0;border:0;border-top:1.5px solid var(--ink);margin:2em 0}
 .entry-content table th{border-bottom:2px solid var(--ink)}
+@media(max-width:735px){.entry-content>table{font-size:.84em}.entry-content>table :is(th,td){padding:5px 6px}}
 details.derivation,div.derivation,div.theorem,.pseudocode,.post-closing{background:#fffdf6;border:1.5px solid var(--ink);border-radius:0}
-div.theorem{padding:14px 18px}div.theorem details.derivation{background:none;border:0;border-top:1.5px solid transparent}div.theorem details.derivation[open]{border-top-color:var(--ink)}
+details.derivation{margin:0 0 1.5em}details.derivation:has(+details.derivation){margin-bottom:10px}
+/* a title with math in it is one run of text, not a column for each piece */
+details.derivation>summary{display:block;position:relative;padding-left:17px}details.derivation>summary::before{position:absolute;left:0;top:.8em;margin-top:-5px}
+div.theorem{padding:14px 18px}div.theorem details.derivation{margin:0;background:none;border:0;border-top:1.5px solid transparent}div.theorem details.derivation[open]{border-top-color:var(--ink)}
 /* The Wobbly Table Theorem: its panel goes under the scene, since the text column leaves no room beside it */
 #viz-layout #side-panel{position:static;width:auto;margin-top:16px}
+#cps .bar-td svg{overflow:visible}.entry-content #cps table{display:table;overflow:visible}
+#explanation{color:inherit;font-size:1em}#explanation em{color:inherit}
 .margin-note{color:var(--soft);border-left:2px solid var(--ink)}
 /* on a wide screen the text hangs under the title, and notes sit to its left, under the critter */
 @media(min-width:1061px){.top,.post{--hang:334px}.entry-content,.post-closing{margin-left:var(--hang)}.margin-note{float:left;clear:left;width:230px;margin:0 0 0 -264px}}
@@ -52,4 +70,4 @@ a.verified{background:#e9dfc4;color:var(--soft)}a.verified:hover{background:var(
 .cite-bar{background:none;border-bottom:1.5px solid var(--ink);color:var(--ink);font-family:inherit}.cite-block pre{border:0}.cite-copy{border-radius:0;font:inherit;color:var(--ink)}.cite-copy:hover{background:var(--ink);color:#fffdf6}
 /* MathJax's hidden copy of each formula, for screen readers, keeps its full width in Safari and made pages wider than a phone */
 .post .entry-content mjx-assistive-mml{width:1px!important;height:1px!important}
-@media(max-width:735px){.entry-content table{display:block;max-width:100%;overflow-x:auto}#doors{position:relative}html{scroll-padding-top:16px}html>body{font-size:17px}.top{flex-direction:column;align-items:flex-start;gap:0;padding-top:20px;border-bottom:0;margin-bottom:26px}.top canvas{width:200px;margin-bottom:-16.7px}.top .say{border-top:4px solid var(--ink);padding:18px 0 0;align-self:stretch}.entry-content pre{font-size:13px}}
+@media(max-width:735px){main.wrap{overflow-x:clip}.entry-content table{display:block;max-width:100%;overflow-x:auto}#doors{position:relative}html{scroll-padding-top:16px}html>body{font-size:17px}.top{flex-direction:column;align-items:flex-start;gap:0;padding-top:20px;border-bottom:0;margin-bottom:26px}.top canvas{width:200px;margin-bottom:-16.7px}.top .say{border-top:4px solid var(--ink);padding:18px 0 0;align-self:stretch}.entry-content pre{font-size:13px}}
