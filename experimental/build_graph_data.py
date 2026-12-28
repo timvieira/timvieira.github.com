@@ -8,6 +8,7 @@ Reads:  ../papers.yaml, ../blog_posts.yaml
 Writes: updates research-graph.html in-place (replaces the papers/blogs arrays)
 """
 
+import unicodedata
 import json, re, sys
 from pathlib import Path
 
@@ -16,6 +17,13 @@ import yaml
 SCRIPT_DIR = Path(__file__).resolve().parent
 SITE_ROOT = SCRIPT_DIR.parent
 HTML_PATH = SCRIPT_DIR / "research-graph.html"
+
+
+def blog_address(b):
+    """Every post at its address on the blog, also those with a site of their own (the blog frames them)."""
+    t = unicodedata.normalize("NFKD", b["title"]).encode("ascii", "ignore").decode().lower()
+    slug = re.sub(r"[-\s]+", "-", re.sub(r"[^\w\s-]", "", t)).strip("-")   # as the blog's build.py does
+    return f"https://timvieira.github.io/blog/{slug}/"
 
 
 def load_papers():
@@ -66,7 +74,7 @@ def load_blogs():
             "title": b["title"],
             "year": b["year"],
             "tags": tags_str,
-            "url": b.get("url", ""),
+            "url": blog_address(b),
             "themes": b.get("themes", []),
         })
     return result

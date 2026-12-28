@@ -50,7 +50,6 @@ jobs:
         run: |
           pip install torch --index-url https://download.pytorch.org/whl/cpu
           pip install -r experimental/requirements.txt
-          python -m venv --system-site-packages /tmp/blogenv && /tmp/blogenv/bin/pip install -r _blog/requirements.txt
 
       # Downloaded PDFs, fetched pages, finished embeddings and the model itself.
       # Saved under a new key each run (see "Save cache") so the cache rolls forward.
@@ -78,9 +77,6 @@ jobs:
 
       - name: Build homepage
         run: python critters/build.py _blog/content
-
-      - name: Build the blog in the homepage's style (critters/blog)
-        run: /tmp/blogenv/bin/python critters/blog.py _blog
 
       - name: Save cache
         uses: actions/cache/save@v4
