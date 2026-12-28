@@ -89,12 +89,12 @@ nav{display:flex;flex-wrap:wrap;gap:0 20px}nav a{padding:9px 0}
 .items{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,460px),1fr));gap:26px 48px;margin:28px 0}
 .items li{display:flex;gap:16px;align-items:flex-start}.items canvas{width:104px;aspect-ratio:4/3;flex:none;cursor:pointer}
 .items .t{font-size:18px;line-height:1.3;text-wrap:pretty}.items p{margin:3px 0 0;font-size:14.5px;line-height:1.45;color:var(--soft)}.items b{font-weight:400;color:var(--ink)}.items .note{color:var(--red)}
-.after{display:flex;flex-wrap:wrap;align-items:center;gap:10px 26px}.items p i a{text-decoration:none}.items p i a:hover{text-decoration:underline}
+.items p i a{text-decoration:none}.items p i a:hover{text-decoration:underline}
 .items .won{display:flex;align-items:center;gap:8px;font-size:16px}.items .won canvas{width:70px;aspect-ratio:1}.items .won canvas[data-act=trophy]{aspect-ratio:70/96}
 .l{display:flex;flex-wrap:wrap;gap:0 14px}.l a{padding:3px 0}
 .chips{display:flex;flex-wrap:wrap;gap:0 18px;margin-top:22px}.chips button{min-height:42px;color:var(--soft)}.chips button[aria-pressed=true]{color:var(--ink);text-decoration:underline;text-decoration-thickness:3px;text-underline-offset:7px}.chips small{font-size:13px}
 .chips{position:relative;gap:20px 10px;margin:8px 0 6px;padding:24px 32px 14px 12px}.chips canvas{position:absolute;inset:0;height:100%;pointer-events:none;z-index:1}
-.chips button{min-height:38px;padding:5px 11px 3px;background:#fffdf6;color:var(--ink);border:1.5px solid var(--ink);transform-origin:50% 0;font-size:16px}.chips button[aria-pressed=true]{background:var(--ink);color:#fffdf6;text-decoration:none}.chips button:disabled{opacity:1;color:#b3a88e;border-color:#d3c7a8}#moretags{background:none;border-style:dashed}
+.chips button,.chips a{display:inline-flex;align-items:center;gap:6px;min-height:38px;padding:5px 11px 3px;background:#fffdf6;color:var(--ink);border:1.5px solid var(--ink);transform-origin:50% 0;font-size:16px}.chips button[aria-pressed=true]{background:var(--ink);color:#fffdf6;text-decoration:none}.chips button:disabled{opacity:1;color:#b3a88e;border-color:#d3c7a8}#moretags,.chips a{background:none;border-style:dashed}.chips a:hover{color:var(--red)}
 .head .sift canvas{width:44px;aspect-ratio:44/46;flex:none;margin:-8px -4px 0 0}
 </style>
 <section id="papers" style="border-top:0"><div class="wrap">
@@ -145,7 +145,6 @@ nav{display:flex;flex-wrap:wrap;gap:0 20px}nav a{padding:9px 0}
 <ul class="items" id="paperlist">
 {{PAPERS}}
 </ul>
-<div class="after"><button type="button" class="btn" id="more">Show all papers</button><a href="https://timvieira.github.io/experimental/research-graph.html">Research graph</a></div>
 </div></section>
 
 <section id="blog"><div class="wrap">
@@ -187,8 +186,8 @@ nav{display:flex;flex-wrap:wrap;gap:0 20px}nav a{padding:9px 0}
 <div class="play">
 <div><button type="button" class="poke" aria-label="Poke the climber"><canvas data-act="climb" data-size="200x170"></canvas></button><p><a href="https://www.instagram.com/p/BCmaClQTQO4/?taken-by=tim.vieira">Climbing things</a></p></div>
 <div><button type="button" class="poke" aria-label="Poke the one on its hands"><canvas data-act="handstand" data-size="200x170"></canvas></button><p><a href="https://www.youtube.com/watch?v=fMwk8XgqCc8">Walking on my hands</a></p></div>
-<div><button type="button" class="poke" aria-label="Make the skater jump"><canvas data-act="skate" data-size="200x170"></canvas></button><p>Roller derby</p></div>
-<div><button type="button" class="poke" aria-label="Make the streetboarder jump"><canvas data-act="streetboard" data-size="200x170"></canvas></button><p><a href="http://www.youtube.com/watch?v=BFVBQBDtxUw">Streetboarding</a></p></div>
+<div><button type="button" class="poke" aria-label="Start a hip check"><canvas data-act="skate" data-size="200x170"></canvas></button><p>Roller derby</p></div>
+<div><button type="button" class="poke" aria-label="Call for another McTwist"><canvas data-act="streetboard" data-size="200x170"></canvas></button><p><a href="http://www.youtube.com/watch?v=BFVBQBDtxUw">Streetboarding</a></p></div>
 <div><button type="button" class="poke" aria-label="Bounce the lowrider"><canvas data-act="lowrider" data-size="200x170"></canvas></button><p>Lowriders: <a href="http://www.youtube.com/watch?v=iIXSJnfQK68">Fifth Ave</a>, <a href="http://www.youtube.com/watch?v=HDZezucXcZg">Buick</a></p></div>
 <div><button type="button" class="poke" aria-label="Let the dog out"><canvas data-act="dog" data-size="200x170"></canvas></button><p><a href="https://www.instagram.com/maia.the.pomsky/">Our adorable dog</a></p></div>
 </div>
@@ -203,7 +202,7 @@ footer{border-top:2px solid var(--ink);padding-top:32px}
 </footer>
 </div>
 
-<noscript><style>canvas,.site,.sift,.chips,#topics,#doors,#more,footer{display:none!important}#lobby{min-height:0;padding-top:40px}#lobby .wrap{grid-template-columns:1fr;pointer-events:auto}h1{width:auto;aspect-ratio:auto}h1 span,h2 span{position:static;width:auto;height:auto;clip-path:none;font:900 34px/1.1 Jost,Futura,sans-serif;text-transform:uppercase}h1 span{font-size:64px}#entries{justify-items:start;padding:14px 0 30px}#entries a{text-align:left;text-decoration:underline}#pavement{display:none}</style></noscript>
+<noscript><style>canvas,.site,.sift,.chips,#topics,#doors,footer{display:none!important}#lobby{min-height:0;padding-top:40px}#lobby .wrap{grid-template-columns:1fr;pointer-events:auto}h1{width:auto;aspect-ratio:auto}h1 span,h2 span{position:static;width:auto;height:auto;clip-path:none;font:900 34px/1.1 Jost,Futura,sans-serif;text-transform:uppercase}h1 span{font-size:64px}#entries{justify-items:start;padding:14px 0 30px}#entries a{text-align:left;text-decoration:underline}#pavement{display:none}</style></noscript>
 <script>
 {{SCRIPT}}
 </script>
