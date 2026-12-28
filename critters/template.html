@@ -7,6 +7,17 @@
 <link rel="canonical" href="https://timvieira.github.io/">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="description" content="Tim Vieira makes language models more controllable and programmable, using probabilistic inference.">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Tim Vieira">
+<meta property="og:description" content="I make language models more controllable and programmable, using probabilistic inference.">
+<meta property="og:url" content="https://timvieira.github.io/critters/">
+<meta property="og:image" content="https://timvieira.github.io/critters/preview.png">
+<meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Little geometric characters building a sign that says Tim Vieira, on a building with four doors: Papers, Blog, About and Fun">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="icon" href="icon.png" sizes="32x32" type="image/png">
+<link rel="apple-touch-icon" href="touch-icon.png">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jost:wght@900&family=Libre+Caslon+Text:ital,wght@0,400;0,700;1,400&display=swap">
 <style>
 :root{color-scheme:light;--paper:#f7f0dd;--ink:#14110f;--soft:#5a5146;--red:#b81d17}
@@ -78,6 +89,7 @@ nav{display:flex;flex-wrap:wrap;gap:0 20px}nav a{padding:9px 0}
 .items{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,460px),1fr));gap:26px 48px;margin:28px 0}
 .items li{display:flex;gap:16px;align-items:flex-start}.items canvas{width:104px;aspect-ratio:4/3;flex:none;cursor:pointer}
 .items .t{font-size:18px;line-height:1.3;text-wrap:pretty}.items p{margin:3px 0 0;font-size:14.5px;line-height:1.45;color:var(--soft)}.items b{font-weight:400;color:var(--ink)}.items .note{color:var(--red)}
+.after{display:flex;flex-wrap:wrap;align-items:center;gap:10px 26px}.items p i a{text-decoration:none}.items p i a:hover{text-decoration:underline}
 .items .won{display:flex;align-items:center;gap:8px;font-size:16px}.items .won canvas{width:70px;aspect-ratio:1}.items .won canvas[data-act=trophy]{aspect-ratio:70/96}
 .l{display:flex;flex-wrap:wrap;gap:0 14px}.l a{padding:3px 0}
 .chips{display:flex;flex-wrap:wrap;gap:0 18px;margin-top:22px}.chips button{min-height:42px;color:var(--soft)}.chips button[aria-pressed=true]{color:var(--ink);text-decoration:underline;text-decoration-thickness:3px;text-underline-offset:7px}.chips small{font-size:13px}
@@ -133,7 +145,7 @@ nav{display:flex;flex-wrap:wrap;gap:0 20px}nav a{padding:9px 0}
 <ul class="items" id="paperlist">
 {{PAPERS}}
 </ul>
-<button type="button" class="btn" id="more">Show all papers</button>
+<div class="after"><button type="button" class="btn" id="more">Show all papers</button><a href="https://timvieira.github.io/experimental/research-graph.html">Research graph</a></div>
 </div></section>
 
 <section id="blog"><div class="wrap">
@@ -157,8 +169,7 @@ nav{display:flex;flex-wrap:wrap;gap:0 20px}nav a{padding:9px 0}
 <div class="photo"><div class="pola"><canvas data-act="perch" data-size="autox64" aria-hidden="true"></canvas><div class="card"><img src="../img/tim-maia.jpg" alt="Tim, in sunglasses, with a husky-like dog riding in his backpack"></div></div></div>
 <div class="txt"><h2 style="margin-bottom:14px"><span>About</span><canvas data-act="title" data-text="ABOut" aria-hidden="true"></canvas></h2>
 <p>I am a computer scientist driven by an allergy to inefficiency and a love of elegant solutions to tough problems. I believe that investing in the right theoretical foundations leads to solutions that are more general, more interpretable, and longer-lasting.</p>
-<p>My current work focuses on making language models more controllable and programmable using probabilistic inference techniques. My broader interests include dynamic programming, tokenization, structured prediction, automatic differentiation, sampling methods, beam search, formal language theory, logic programming, and reinforcement learning. The <a href="https://timvieira.github.io/experimental/research-graph.html">research graph</a> shows how they connect.</p>
-<p>My path has taken me through several institutions, where I've had the privilege of working with great collaborators and mentors.</p></div>
+<p>My current work focuses on making language models more controllable and programmable using probabilistic inference techniques.</p></div>
 </div>
 <button type="button" class="poke jour" aria-label="Send the traveler to the next place"><canvas id="journey" data-act="journey" data-size="autox150"></canvas></button>
 <ol id="stops">
@@ -169,7 +180,7 @@ nav{display:flex;flex-wrap:wrap;gap:0 20px}nav a{padding:9px 0}
 </ol>
 </div></section>
 
-<style>.play{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:26px 20px;margin-top:28px}.play canvas{aspect-ratio:200/170}.play p{margin:8px 0 0;text-align:center}</style>
+<style>.play{display:grid;grid-template-columns:repeat(6,1fr);gap:26px 20px;margin-top:28px}.play canvas{aspect-ratio:200/170}.play p{margin:8px 0 0;text-align:center}@media(max-width:1080px){.play{grid-template-columns:repeat(3,1fr)}}@media(max-width:560px){.play{grid-template-columns:repeat(2,1fr)}}</style>
 <section id="fun"><div class="wrap">
 <h2 style="margin-bottom:12px"><span>Fun</span><canvas data-act="title" data-text="fUN" aria-hidden="true"></canvas></h2>
 <p style="max-width:66ch">When I'm not in front of a whiteboard or computer, I'm probably climbing things, walking around on my hands, or hanging out with <a href="http://dirichlet.net">Hanna Wallach</a>, our adorable dog, and our newest family member.</p>
@@ -178,7 +189,7 @@ nav{display:flex;flex-wrap:wrap;gap:0 20px}nav a{padding:9px 0}
 <div><button type="button" class="poke" aria-label="Poke the one on its hands"><canvas data-act="handstand" data-size="200x170"></canvas></button><p><a href="https://www.youtube.com/watch?v=fMwk8XgqCc8">Walking on my hands</a></p></div>
 <div><button type="button" class="poke" aria-label="Make the skater jump"><canvas data-act="skate" data-size="200x170"></canvas></button><p>Roller derby</p></div>
 <div><button type="button" class="poke" aria-label="Make the streetboarder jump"><canvas data-act="streetboard" data-size="200x170"></canvas></button><p><a href="http://www.youtube.com/watch?v=BFVBQBDtxUw">Streetboarding</a></p></div>
-<div><button type="button" class="poke" aria-label="Bounce the lowrider"><canvas data-act="lowrider" data-size="200x170"></canvas></button><p><a href="http://www.youtube.com/watch?v=iIXSJnfQK68">Lowriders</a></p></div>
+<div><button type="button" class="poke" aria-label="Bounce the lowrider"><canvas data-act="lowrider" data-size="200x170"></canvas></button><p>Lowriders: <a href="http://www.youtube.com/watch?v=iIXSJnfQK68">Fifth Ave</a>, <a href="http://www.youtube.com/watch?v=HDZezucXcZg">Buick</a></p></div>
 <div><button type="button" class="poke" aria-label="Let the dog out"><canvas data-act="dog" data-size="200x170"></canvas></button><p><a href="https://www.instagram.com/maia.the.pomsky/">Our adorable dog</a></p></div>
 </div>
 </div></section>
@@ -192,6 +203,7 @@ footer{border-top:2px solid var(--ink);padding-top:32px}
 </footer>
 </div>
 
+<noscript><style>canvas,.site,.sift,.chips,#topics,#doors,#more,footer{display:none!important}#lobby{min-height:0;padding-top:40px}#lobby .wrap{grid-template-columns:1fr;pointer-events:auto}h1{width:auto;aspect-ratio:auto}h1 span,h2 span{position:static;width:auto;height:auto;clip-path:none;font:900 34px/1.1 Jost,Futura,sans-serif;text-transform:uppercase}h1 span{font-size:64px}#entries{justify-items:start;padding:14px 0 30px}#entries a{text-align:left;text-decoration:underline}#pavement{display:none}</style></noscript>
 <script>
 {{SCRIPT}}
 </script>

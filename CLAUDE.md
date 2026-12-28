@@ -57,5 +57,7 @@ The small sign (`badge`) leads back outside. The Blog room is the archive: every
 `#tag=x` and `#tags=x,y` filter it.
 The Topics and Tags filters are folded behind a button; opened, they hang on washing lines run out by critters (`washline`), and one sits on whatever is picked.
 Section titles are drawn from the same letter kit as the sign (`KIT`, `ACTS.title`): in `data-text`, capitals have a living, colored part and small letters are solid.
+`preview.png` (link previews, 1200×630) is a screenshot of the finished front page, and `icon.svg`, `icon.png` and `touch-icon.png` show the red guide. Without JavaScript the
+page is one plain long list (the `noscript` styles at the end of `template.html`).
 Characters may recur where they mean the same thing: the critter shaped like ∇ (`shape: 'nabla'`, `deco: nablaInk`)
 is always the gradient.
