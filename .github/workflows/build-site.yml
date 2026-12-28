@@ -78,6 +78,14 @@ jobs:
       - name: Build homepage
         run: python critters/build.py _blog/content
 
+      - name: Draw link previews for new posts
+        run: |
+          python critters/previews.py --check || {
+            pip install playwright pillow
+            playwright install --with-deps chromium
+            python critters/previews.py
+          }
+
       - name: Save cache
         uses: actions/cache/save@v4
         with:
@@ -89,7 +97,7 @@ jobs:
       - name: Commit generated files
         id: commit
         run: |
-          git add index.html classic/index.html experimental/research-graph.html critters/index.html critters/critters.js critters/frame.css critters/archive.css critters/blog
+          git add index.html classic/index.html experimental/research-graph.html critters/index.html critters/critters.js critters/frame.css critters/archive.css critters/previews critters/blog
           if git diff --cached --quiet; then
             echo "No changes to generated files."
             exit 0
