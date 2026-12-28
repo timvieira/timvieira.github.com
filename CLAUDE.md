@@ -51,7 +51,7 @@ The header (`builders` in `stage.js`) is one scene: the crowd builds the TIM VIE
 scaffold), straightens crooked letters and repairs ones that get knocked loose. They always forget the second I of VIEIRA first, because everybody does.
 The front page is only the building site, with a door to each room. Papers, Blog, About and Fun are rooms (`page.js`), one shown at a time, at `#papers`,
 `#blog`, `#about` and `#fun`. Changing rooms has no zooms, fades or slides: critters take the page apart (`takeApart`: tumbling, lasers, shrink rays or lassos,
-a different crew each time) and build the next one (`build`: papers are carried in, posts are written, About is towed and lowered on wires, Fun comes out of pipes).
+a different crew each time) and build the next one (`build`: papers are carried in, posts come on a roll of paper that critters log-roll down the page, About is towed and lowered on wires, Fun comes out of pipes).
 All of that is `ACTS.works`, a canvas over the window whose jobs move the real page elements; a tap skips it. The sign itself travels between the roof and the corner.
 The small sign (`badge`) leads back outside. The Blog room is the archive: every post, by year, with the blog's own tags read from the posts' `tags:` lines;
 `#tag=x` and `#tags=x,y` filter it.
