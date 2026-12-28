@@ -578,6 +578,12 @@ ACTS.entry = s => { // a door, with somebody from that room holding it; it opens
       c.restore(); hole(c); c.strokeStyle = K; c.lineWidth = 2; c.stroke(); disc(c, b - 8, 78, 3, kind === 'blog' ? K : W); c.restore(); }
   };
 };
+ACTS.dangle = s => { // hanging off the bottom edge of a room as it comes down like a backdrop, or goes back up
+  s.floor = 0; s.own = true; s.auto = null; const D = [[B, 'circ', 33], [Y, 'rect', 29], [R, 'half', 32], [K, 'circ', 27], [B, 'tri', 33]].map(q => s.add({ y: 74, w: q[2], h: q[2], c: q[0], shape: q[1], edge: 3 })); let n = 3;
+  s.lay = () => { n = s.W < 700 ? 3 : 5; D.forEach((k, i) => { k.x = k.tx = s.W * (i + 0.5 + (i % 2 ? 0.12 : -0.1)) / n; }); };
+  s.over = (c, t, nap) => { line(c, [[-9, 4], [s.W + 9, 4]], K, 8); D.slice(0, n).forEach((k, i) => { const x = k.x, w = Math.sin(t * 7 + i * 1.7); k.rot = w * 0.16; k.x = x + w * 5; k.y = 72 + (i % 2) * 5; k.draw(c, t, nap); [-1, 1].forEach(e => k.arm(c, e, [x + e * 9, 7], 2.8)); k.x = x; }); };
+  s.lay();
+};
 ACTS.badge = s => { // the finished sign, small
   s.floor = 0; s.own = true; s.auto = [1.6, 4]; const L = LOGO.map(q => { const v = q[7]; return { d: new Path2D(q[0]), k: v && s.add({ x: v[0], y: v[1], w: v[2], h: v[3], shape: v[4], c: v[5], legs: false }) }; });
   s.act = p => { p ? s.cr.forEach((k, i) => s.after(i * 0.07, () => { k.hop(18).glad = 1; })) : any(s.cr).hop(12); };

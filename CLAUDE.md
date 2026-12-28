@@ -50,7 +50,7 @@ its topic's act until then, and the build lists it as needing its own.
 The header (`builders` in `stage.js`) is one scene: the crowd builds the TIM VIEIRA logo (by hand, by wire, by rolling
 scaffold), straightens crooked letters and repairs ones that get knocked loose. They always forget the second I of VIEIRA first, because everybody does.
 The front page is only the building site, with a door to each room. Papers, Blog, About and Fun are rooms (`page.js`), one shown at a time, at `#papers`,
-`#blog`, `#about` and `#fun`: you walk in through a door (`entry`), and going from room to room, the next one is towed in by its own team (`haul`).
+`#blog`, `#about` and `#fun`: pick a door (`entry`) and the room is pulled down over the building like a backdrop (`dangle`), and going from room to room, the next one is towed in by its own team (`haul`).
 The small sign (`badge`) leads back outside. The Blog room is the archive: every post, by year, with the blog's own tags read from the posts' `tags:` lines;
 `#tag=x` and `#tags=x,y` filter it.
 Characters may recur where they mean the same thing: the critter shaped like ∇ (`shape: 'nabla'`, `deco: nablaInk`)

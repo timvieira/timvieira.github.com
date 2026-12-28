@@ -40,8 +40,8 @@ h1{width:min(56vw,700px,78vh);aspect-ratio:452/262}h1 span{position:absolute;wid
 nav{display:flex;flex-wrap:wrap;gap:0 20px}nav a{padding:9px 0}
 .away{font-size:15px;font-style:italic;color:var(--soft)}
 .parade{height:120px;margin-top:8px}.parade canvas{height:120px}
-#lobby.walking{will-change:transform}
-@media(max-width:735px){#lobby{padding-bottom:9vh}#lobby .wrap{grid-template-columns:1fr}h1{width:min(100%,54vh)}.intro{order:9;padding:20px 0 0}}
+#drop{position:fixed;left:0;top:0;width:100%;height:96px;z-index:6;pointer-events:none}
+@media(max-width:735px){#lobby{padding-bottom:9vh}#lobby .wrap{grid-template-columns:1fr}h1{width:min(100%,54vh)}.intro{padding:18px 0 6px}#entries{padding-top:10px}}
 </style>
 <header id="lobby">
 <button type="button" class="poke site" aria-label="Knock a letter loose"><canvas data-act="builders" data-size="fit"></canvas></button>
@@ -66,6 +66,7 @@ nav{display:flex;flex-wrap:wrap;gap:0 20px}nav a{padding:9px 0}
 .next{display:flex;align-items:flex-end;justify-content:flex-end;gap:12px;margin-top:36px;font-size:24px;text-decoration:none}.next canvas{width:104px;aspect-ratio:120/132}.next:hover{text-decoration:underline}
 .items .yr{grid-column:1/-1;font-size:25px;line-height:1;border-bottom:1px solid var(--ink);padding-bottom:8px;margin-top:10px}
 </style>
+<canvas id="drop" data-act="dangle" data-size="fit" aria-hidden="true" hidden></canvas>
 <div id="inside">
 <nav id="doors" aria-label="Sections"><canvas id="guide" data-act="guide" data-size="fit" aria-hidden="true"></canvas><div class="wrap"><a id="home" href="#" aria-label="Tim Vieira, back outside"><canvas data-act="badge" data-size="452x262" style="aspect-ratio:452/262"></canvas></a><a href="#papers">Papers</a><a href="#blog">Blog</a><a href="#about">About</a><a href="#fun">Fun</a></div></nav>
 <main id="rooms">
@@ -875,6 +876,12 @@ ACTS.entry = s => { // a door, with somebody from that room holding it; it opens
       c.restore(); hole(c); c.strokeStyle = K; c.lineWidth = 2; c.stroke(); disc(c, b - 8, 78, 3, kind === 'blog' ? K : W); c.restore(); }
   };
 };
+ACTS.dangle = s => { // hanging off the bottom edge of a room as it comes down like a backdrop, or goes back up
+  s.floor = 0; s.own = true; s.auto = null; const D = [[B, 'circ', 33], [Y, 'rect', 29], [R, 'half', 32], [K, 'circ', 27], [B, 'tri', 33]].map(q => s.add({ y: 74, w: q[2], h: q[2], c: q[0], shape: q[1], edge: 3 })); let n = 3;
+  s.lay = () => { n = s.W < 700 ? 3 : 5; D.forEach((k, i) => { k.x = k.tx = s.W * (i + 0.5 + (i % 2 ? 0.12 : -0.1)) / n; }); };
+  s.over = (c, t, nap) => { line(c, [[-9, 4], [s.W + 9, 4]], K, 8); D.slice(0, n).forEach((k, i) => { const x = k.x, w = Math.sin(t * 7 + i * 1.7); k.rot = w * 0.16; k.x = x + w * 5; k.y = 72 + (i % 2) * 5; k.draw(c, t, nap); [-1, 1].forEach(e => k.arm(c, e, [x + e * 9, 7], 2.8)); k.x = x; }); };
+  s.lay();
+};
 ACTS.badge = s => { // the finished sign, small
   s.floor = 0; s.own = true; s.auto = [1.6, 4]; const L = LOGO.map(q => { const v = q[7]; return { d: new Path2D(q[0]), k: v && s.add({ x: v[0], y: v[1], w: v[2], h: v[3], shape: v[4], c: v[5], legs: false }) }; });
   s.act = p => { p ? s.cr.forEach((k, i) => s.after(i * 0.07, () => { k.hop(18).glad = 1; })) : any(s.cr).hop(12); };
@@ -1243,16 +1250,16 @@ const remount = cv => { const o = cv._s; io.unobserve(cv); seen.delete(o); stage
 const lobby = $('lobby'), inside = $('inside'), ROOMS = ['papers', 'blog', 'about', 'fun'].map($), doors = [...document.querySelectorAll('#doors a:not(#home)')], entries = [...document.querySelectorAll('#entries a')], haul = $('haul'); let room = -1, finish = null;
 entries.forEach(a => { const s = a.querySelector('canvas')._s; a.onfocus = () => { s.focus = a.matches(':focus-visible'); }; a.onblur = () => { s.focus = false; }; });
 const hello = r => { if (!nap) [...r.querySelectorAll('canvas')].filter(c => c.offsetWidth).slice(0, 14).forEach((c, i) => c._s.after(0.1 + i * 0.06, () => c._s.cr.forEach(k => { if (k.legs && !k.air) k.hop(9); }))); };
-function arrive(i, jump) { ROOMS.forEach((r, k) => { if (k === i) r.hidden = false; }); doors.forEach((a, k) => k === i ? a.setAttribute('aria-current', 'true') : a.removeAttribute('aria-current')); ROOMS[i].querySelectorAll('canvas[data-size^=auto]').forEach(remount); const g = stageOf('guide'), r = g.cv.getBoundingClientRect(); g.W = r.width; g.H = r.height; fit(g); g.go(i, jump); }
+function arrive(i, jump) { ROOMS.forEach((r, k) => { if (k === i) r.hidden = false; }); doors.forEach((a, k) => k === i ? a.setAttribute('aria-current', 'true') : a.removeAttribute('aria-current')); ROOMS[i].querySelectorAll('canvas[data-size^=auto]').forEach(remount); const g = stageOf('guide'), r = g.cv.getBoundingClientRect(); g.W = r.width; g.H = r.height; fit(g); g.go(i, jump); if (!jump) g.paintNow(); [$('home'), ROOMS[i]].forEach(e => [...e.querySelectorAll('canvas')].filter(c => c.offsetWidth).slice(0, 24).forEach(c => { fit(c._s); c._s.paintNow(); })); }
 const outside = () => { const b = document.querySelector('.site canvas')._s; b.W = b.cv.clientWidth; b.H = b.cv.clientHeight; fit(b); b.lay(); };
 const top0 = () => scrollTo({ top: 0, behavior: 'instant' });
-function through(i, into) { // walk in or out: the doorway grows until it is the whole screen, or shrinks back to a door
-  const cv = entries[i].querySelector('canvas'), sy = scrollY, W = document.documentElement.clientWidth, H = innerHeight, s = cv._s; document.documentElement.style.overflow = 'clip'; lobby.hidden = inside.hidden = false;
-  Object.assign(lobby.style, { position: 'fixed', top: (into ? -sy : 0) + 'px', left: 0, width: W + 'px' }); Object.assign(inside.style, { position: 'fixed', top: (into ? 0 : -sy) + 'px', left: 0, width: W + 'px', zIndex: 5 }); lobby.classList.add('walking');
-  if (into) { arrive(i, false); top0(); } else outside(); const r = cv.getBoundingClientRect(), u = r.width / 120, d = { l: r.left + 30 * u, r: r.left + 92 * u, t: r.top + 16 * u, b: r.top + 128 * u }, cx = (d.l + d.r) / 2, cy = (d.t + d.b) / 2, S = 1.02 * Math.max(cx / (cx - d.l), (W - cx) / (d.r - cx), cy / (cy - d.t), (H - cy) / (d.b - cy)), up = into ? 0 : sy, ph = inside.offsetHeight, lt = into ? -sy : 0;
-  const clip = z => `inset(${cy - (cy - d.t) * z + up}px ${W - cx - (d.r - cx) * z}px ${ph - up - cy - (d.b - cy) * z}px ${cx - (cx - d.l) * z}px)`; lobby.style.transformOrigin = `${cx}px ${cy - lt}px`;
-  const o = { duration: into ? 750 : 650, easing: into ? 'cubic-bezier(.6,0,.6,1)' : 'cubic-bezier(.3,0,.3,1)', fill: 'both', direction: into ? 'normal' : 'reverse' }, A = [lobby.animate([{ transform: 'none' }, { transform: `scale(${S})` }], o), inside.animate([{ clipPath: clip(1) }, { clipPath: clip(S) }], o)];
-  const mine = finish = () => { finish = null; A.forEach(a => a.cancel()); lobby.removeAttribute('style'); inside.removeAttribute('style'); lobby.classList.remove('walking'); document.documentElement.style.overflow = ''; (into ? lobby : inside).hidden = true; if (!into) ROOMS[i].hidden = true; top0(); s.reset(); if (into) hello(ROOMS[i]); }; A[0].onfinish = () => { if (finish === mine) mine(); };
+function through(i, into) { // in or out: the room comes down over the building like a backdrop, or is hoisted off it
+  const s = entries[i].querySelector('canvas')._s, sy = scrollY, H = innerHeight, drop = $('drop'); document.documentElement.style.overflow = 'clip'; lobby.hidden = inside.hidden = drop.hidden = false; lobby.classList.add('walking');
+  Object.assign(lobby.style, { position: 'fixed', top: (into ? -sy : 0) + 'px', left: 0, right: 0 }); Object.assign(inside.style, { position: 'fixed', top: 0, left: 0, right: 0, height: H + 'px', minHeight: 0, overflow: 'hidden', zIndex: 5 });
+  if (into) { arrive(i, false); top0(); } else { inside.scrollTop = sy; outside(); const b = document.querySelector('.site canvas')._s; b.cr.forEach(c => { c.glad = 1.5; }); }
+  const d = drop._s; d.W = drop.clientWidth; d.H = drop.clientHeight; fit(d); d.lay(); d.paintNow(); drop.style.top = H - 4 + 'px';
+  const y = v => ({ transform: `translateY(${v}px)` }), up = -H - 100, F = into ? [{ ...y(up), easing: 'cubic-bezier(.5,0,.75,.6)' }, { ...y(0), offset: 0.72, easing: 'ease-out' }, { ...y(-H * 0.035), offset: 0.85, easing: 'ease-in' }, y(0)] : [{ ...y(0), easing: 'ease-out' }, { ...y(-H * 0.05), offset: 0.22, easing: 'ease-in-out' }, { ...y(-H * 0.03), offset: 0.34, easing: 'cubic-bezier(.5,0,.7,.7)' }, y(up)], A = [inside, drop].map(e => e.animate(F, { duration: into ? 900 : 950, fill: 'both' }));
+  const mine = finish = () => { finish = null; A.forEach(a => a.cancel()); [lobby, inside, drop].forEach(e => e.removeAttribute('style')); drop.hidden = true; lobby.classList.remove('walking'); document.documentElement.style.overflow = ''; (into ? lobby : inside).hidden = true; if (!into) ROOMS[i].hidden = true; top0(); s.reset(); if (into) hello(ROOMS[i]); }; A[0].onfinish = () => { if (finish === mine) mine(); };
 }
 function tow(from, i) { // side by side: the next room's own team pulls it in
   const d = i > from ? 1 : -1, out = ROOMS[from], into = ROOMS[i], was = scrollY; arrive(i, true); if (was) top0(); const W = $('rooms').offsetWidth, w = 240, o = { duration: W < 700 ? 1000 : 1300, easing: 'cubic-bezier(.45,.05,.35,1)', fill: 'both' }, x = v => `translateX(${v}px)`;
