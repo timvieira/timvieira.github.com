@@ -578,11 +578,13 @@ ACTS.entry = s => { // a door, with somebody from that room holding it; it opens
       c.restore(); hole(c); c.strokeStyle = K; c.lineWidth = 2; c.stroke(); disc(c, b - 8, 78, 3, kind === 'blog' ? K : W); c.restore(); }
   };
 };
-ACTS.dangle = s => { // hanging off the bottom edge of a room as it comes down like a backdrop, or goes back up
-  s.floor = 0; s.own = true; s.auto = null; const D = [[B, 'circ', 33], [Y, 'rect', 29], [R, 'half', 32], [K, 'circ', 27], [B, 'tri', 33]].map(q => s.add({ y: 74, w: q[2], h: q[2], c: q[0], shape: q[1], edge: 3 })); let n = 3;
-  s.lay = () => { n = s.W < 700 ? 3 : 5; D.forEach((k, i) => { k.x = k.tx = s.W * (i + 0.5 + (i % 2 ? 0.12 : -0.1)) / n; }); };
-  s.over = (c, t, nap) => { line(c, [[-9, 4], [s.W + 9, 4]], K, 8); D.slice(0, n).forEach((k, i) => { const x = k.x, w = Math.sin(t * 7 + i * 1.7); k.rot = w * 0.16; k.x = x + w * 5; k.y = 72 + (i % 2) * 5; k.draw(c, t, nap); [-1, 1].forEach(e => k.arm(c, e, [x + e * 9, 7], 2.8)); k.x = x; }); };
-  s.lay();
+ACTS.riders = s => { // a room rises from its door with the critter who lives there, and friends, riding on its top edge
+  const F = 90, who = { papers: [R, 'rect'], blog: [B, 'half'], about: [Y, 'circ'], fun: [R, 'half'] }; s.floor = 0; s.own = true; s.auto = null; let kind = 'papers', n = 3;
+  const D = [[R, 'rect', 38], [B, 'tri', 30], [Y, 'rect', 27], [K, 'circ', 26], [B, 'circ', 30]].map(q => s.add({ y: F, w: q[2], h: q[2], c: q[0], shape: q[1], edge: 3 }));
+  s.go = (k, x) => { kind = k; [D[0].c, D[0].shape] = who[k]; n = s.W < 700 ? 3 : 5; const side = i => x + (i % 2 ? -1 : 1) * (s.W < 700 ? 74 : 92 + 70 * (i > 2)); D.forEach((c, i) => { let u = i ? side(i) : x; if (u < 22) u = x + (s.W < 700 ? 140 : 190); if (u > s.W - 22) u = x - (s.W < 700 ? 140 : 190); c.x = c.tx = u; c.z = c.vz = 0; c.air = false; c.glad = 2; s.after(0.12 + i * 0.13, () => c.hop(i ? 9 : 13)); }); };
+  s.over = (c, t) => { line(c, [[-9, F + 2], [s.W + 9, F + 2]], K, 5); D.slice(0, n).forEach((k, i) => { k.draw(c, t, false); const y = k.y - k.z - k.lift - k.h; [-1, 1].forEach(e => k.arm(c, e, [k.x + e * (k.w * 0.5 + 6 + Math.sin(t * 15 + i + e) * 3), y - 3], 2.6)); });
+    const k = D[0], top = k.y - k.z - k.lift - k.h, x = k.x; if (kind === 'about') { const y = top + k.h * 0.42; [-1, 1].forEach(e => { c.beginPath(); c.ellipse(x + e * 7.5, y, 7, 5.8, 0, 0, TAU); c.fillStyle = K; c.fill(); }); line(c, [[x - 14, y - 2], [x + 14, y - 2]], K, 2.4); } if (kind === 'fun') { c.beginPath(); c.ellipse(x, top + 14, 21, 18, 0, Math.PI, TAU); c.fillStyle = B; c.fill(); line(c, [[x - 21, top + 14], [x + 21, top + 14]], K, 2.4); }
+    if (kind === 'papers') for (let q = 0; q < 3; q++) { c.fillStyle = [W, Y, W][q]; c.fillRect(x - 15, top - 6 - q * 7, 30, 6); c.strokeStyle = K; c.lineWidth = 1.3; c.strokeRect(x - 15, top - 6 - q * 7, 30, 6); } };
 };
 ACTS.badge = s => { // the finished sign, small
   s.floor = 0; s.own = true; s.auto = [1.6, 4]; const L = LOGO.map(q => { const v = q[7]; return { d: new Path2D(q[0]), k: v && s.add({ x: v[0], y: v[1], w: v[2], h: v[3], shape: v[4], c: v[5], legs: false }) }; });
@@ -596,7 +598,7 @@ function fit(s) { const r = s.cv, d = Math.min(2, devicePixelRatio || 1); if (!r
 function mount(cv) {
   const f = ACTS[cv.dataset.act], s = new Stage(cv), size = (cv.dataset.size || '120x90').split('x'); if (!f) return;
   s.H = +size[1]; s.W = size[0] === 'auto' ? Math.max(280, cv.getBoundingClientRect().width || 900) * s.H / (cv.getBoundingClientRect().height || s.H) : +size[0]; s.floor = f.floor;
-  if (size[0] === 'fit') { const r = cv.getBoundingClientRect(); s.W = r.width; s.H = r.height; new ResizeObserver(() => { const r = cv.getBoundingClientRect(); if (r.width < 2 || cv.closest('.walking')) return; s.W = r.width; s.H = r.height; fit(s); s.lay(); if (nap) s.paintNow(); }).observe(cv); }
+  if (size[0] === 'fit') { const r = cv.getBoundingClientRect(); s.W = r.width; s.H = r.height; new ResizeObserver(() => { const r = cv.getBoundingClientRect(); if (r.width < 2 || cv.closest('.walking')) return; s.W = r.width; s.H = r.height; fit(s); if (s.lay) s.lay(); if (nap) s.paintNow(); }).observe(cv); }
   f(s); for (let i = 0; i < 20; i++) s.step(1 / 60, null, true);
   s.paintNow = () => { const c = s.c; c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, cv.width, cv.height); const k = cv.width / s.W; c.setTransform(k, 0, 0, k, 0, 0); s.paint(nap); };
   s.local = p => { const r = cv.getBoundingClientRect(); return { x: (p.x - r.left) / r.width * s.W, y: (p.y - r.top) / r.height * s.H }; };

@@ -40,7 +40,7 @@ h1{width:min(56vw,700px,78vh);aspect-ratio:452/262}h1 span{position:absolute;wid
 nav{display:flex;flex-wrap:wrap;gap:0 20px}nav a{padding:9px 0}
 .away{font-size:15px;font-style:italic;color:var(--soft)}
 .parade{height:120px;margin-top:8px}.parade canvas{height:120px}
-#drop{position:fixed;left:0;top:0;width:100%;height:96px;z-index:6;pointer-events:none}
+#riders{position:fixed;left:0;top:-92px;width:100%;height:96px;z-index:6;pointer-events:none}
 @media(max-width:735px){#lobby{padding-bottom:9vh}#lobby .wrap{grid-template-columns:1fr}h1{width:min(100%,54vh)}.intro{padding:18px 0 6px}#entries{padding-top:10px}}
 </style>
 <header id="lobby">
@@ -66,7 +66,7 @@ nav{display:flex;flex-wrap:wrap;gap:0 20px}nav a{padding:9px 0}
 #haul{position:absolute;top:0;left:0;width:240px;aspect-ratio:240/120;z-index:2;pointer-events:none}
 .items .yr{grid-column:1/-1;font-size:25px;line-height:1;border-bottom:1px solid var(--ink);padding-bottom:8px;margin-top:10px}
 </style>
-<canvas id="drop" data-act="dangle" data-size="fit" aria-hidden="true" hidden></canvas>
+<canvas id="riders" data-act="riders" data-size="fit" aria-hidden="true" hidden></canvas>
 <div id="inside">
 <nav id="doors" aria-label="Sections"><canvas id="guide" data-act="guide" data-size="fit" aria-hidden="true"></canvas><div class="wrap"><a id="home" href="#" aria-label="Tim Vieira, back outside"><canvas data-act="badge" data-size="452x262" style="aspect-ratio:452/262"></canvas></a><a href="#papers">Papers</a><a href="#blog">Blog</a><a href="#about">About</a><a href="#fun">Fun</a></div></nav>
 <main id="rooms">
@@ -872,11 +872,13 @@ ACTS.entry = s => { // a door, with somebody from that room holding it; it opens
       c.restore(); hole(c); c.strokeStyle = K; c.lineWidth = 2; c.stroke(); disc(c, b - 8, 78, 3, kind === 'blog' ? K : W); c.restore(); }
   };
 };
-ACTS.dangle = s => { // hanging off the bottom edge of a room as it comes down like a backdrop, or goes back up
-  s.floor = 0; s.own = true; s.auto = null; const D = [[B, 'circ', 33], [Y, 'rect', 29], [R, 'half', 32], [K, 'circ', 27], [B, 'tri', 33]].map(q => s.add({ y: 74, w: q[2], h: q[2], c: q[0], shape: q[1], edge: 3 })); let n = 3;
-  s.lay = () => { n = s.W < 700 ? 3 : 5; D.forEach((k, i) => { k.x = k.tx = s.W * (i + 0.5 + (i % 2 ? 0.12 : -0.1)) / n; }); };
-  s.over = (c, t, nap) => { line(c, [[-9, 4], [s.W + 9, 4]], K, 8); D.slice(0, n).forEach((k, i) => { const x = k.x, w = Math.sin(t * 7 + i * 1.7); k.rot = w * 0.16; k.x = x + w * 5; k.y = 72 + (i % 2) * 5; k.draw(c, t, nap); [-1, 1].forEach(e => k.arm(c, e, [x + e * 9, 7], 2.8)); k.x = x; }); };
-  s.lay();
+ACTS.riders = s => { // a room rises from its door with the critter who lives there, and friends, riding on its top edge
+  const F = 90, who = { papers: [R, 'rect'], blog: [B, 'half'], about: [Y, 'circ'], fun: [R, 'half'] }; s.floor = 0; s.own = true; s.auto = null; let kind = 'papers', n = 3;
+  const D = [[R, 'rect', 38], [B, 'tri', 30], [Y, 'rect', 27], [K, 'circ', 26], [B, 'circ', 30]].map(q => s.add({ y: F, w: q[2], h: q[2], c: q[0], shape: q[1], edge: 3 }));
+  s.go = (k, x) => { kind = k; [D[0].c, D[0].shape] = who[k]; n = s.W < 700 ? 3 : 5; const side = i => x + (i % 2 ? -1 : 1) * (s.W < 700 ? 74 : 92 + 70 * (i > 2)); D.forEach((c, i) => { let u = i ? side(i) : x; if (u < 22) u = x + (s.W < 700 ? 140 : 190); if (u > s.W - 22) u = x - (s.W < 700 ? 140 : 190); c.x = c.tx = u; c.z = c.vz = 0; c.air = false; c.glad = 2; s.after(0.12 + i * 0.13, () => c.hop(i ? 9 : 13)); }); };
+  s.over = (c, t) => { line(c, [[-9, F + 2], [s.W + 9, F + 2]], K, 5); D.slice(0, n).forEach((k, i) => { k.draw(c, t, false); const y = k.y - k.z - k.lift - k.h; [-1, 1].forEach(e => k.arm(c, e, [k.x + e * (k.w * 0.5 + 6 + Math.sin(t * 15 + i + e) * 3), y - 3], 2.6)); });
+    const k = D[0], top = k.y - k.z - k.lift - k.h, x = k.x; if (kind === 'about') { const y = top + k.h * 0.42; [-1, 1].forEach(e => { c.beginPath(); c.ellipse(x + e * 7.5, y, 7, 5.8, 0, 0, TAU); c.fillStyle = K; c.fill(); }); line(c, [[x - 14, y - 2], [x + 14, y - 2]], K, 2.4); } if (kind === 'fun') { c.beginPath(); c.ellipse(x, top + 14, 21, 18, 0, Math.PI, TAU); c.fillStyle = B; c.fill(); line(c, [[x - 21, top + 14], [x + 21, top + 14]], K, 2.4); }
+    if (kind === 'papers') for (let q = 0; q < 3; q++) { c.fillStyle = [W, Y, W][q]; c.fillRect(x - 15, top - 6 - q * 7, 30, 6); c.strokeStyle = K; c.lineWidth = 1.3; c.strokeRect(x - 15, top - 6 - q * 7, 30, 6); } };
 };
 ACTS.badge = s => { // the finished sign, small
   s.floor = 0; s.own = true; s.auto = [1.6, 4]; const L = LOGO.map(q => { const v = q[7]; return { d: new Path2D(q[0]), k: v && s.add({ x: v[0], y: v[1], w: v[2], h: v[3], shape: v[4], c: v[5], legs: false }) }; });
@@ -890,7 +892,7 @@ function fit(s) { const r = s.cv, d = Math.min(2, devicePixelRatio || 1); if (!r
 function mount(cv) {
   const f = ACTS[cv.dataset.act], s = new Stage(cv), size = (cv.dataset.size || '120x90').split('x'); if (!f) return;
   s.H = +size[1]; s.W = size[0] === 'auto' ? Math.max(280, cv.getBoundingClientRect().width || 900) * s.H / (cv.getBoundingClientRect().height || s.H) : +size[0]; s.floor = f.floor;
-  if (size[0] === 'fit') { const r = cv.getBoundingClientRect(); s.W = r.width; s.H = r.height; new ResizeObserver(() => { const r = cv.getBoundingClientRect(); if (r.width < 2 || cv.closest('.walking')) return; s.W = r.width; s.H = r.height; fit(s); s.lay(); if (nap) s.paintNow(); }).observe(cv); }
+  if (size[0] === 'fit') { const r = cv.getBoundingClientRect(); s.W = r.width; s.H = r.height; new ResizeObserver(() => { const r = cv.getBoundingClientRect(); if (r.width < 2 || cv.closest('.walking')) return; s.W = r.width; s.H = r.height; fit(s); if (s.lay) s.lay(); if (nap) s.paintNow(); }).observe(cv); }
   f(s); for (let i = 0; i < 20; i++) s.step(1 / 60, null, true);
   s.paintNow = () => { const c = s.c; c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, cv.width, cv.height); const k = cv.width / s.W; c.setTransform(k, 0, 0, k, 0, 0); s.paint(nap); };
   s.local = p => { const r = cv.getBoundingClientRect(); return { x: (p.x - r.left) / r.width * s.W, y: (p.y - r.top) / r.height * s.H }; };
@@ -1254,13 +1256,13 @@ const hello = r => { if (!nap) [...r.querySelectorAll('canvas')].filter(c => c.o
 function arrive(i, jump) { ROOMS.forEach((r, k) => { if (k === i) r.hidden = false; }); doors.forEach((a, k) => k === i ? a.setAttribute('aria-current', 'true') : a.removeAttribute('aria-current')); ROOMS[i].querySelectorAll('canvas[data-size^=auto]').forEach(remount); const g = stageOf('guide'), r = g.cv.getBoundingClientRect(); g.W = r.width; g.H = r.height; fit(g); g.go(i, jump); if (!jump) g.paintNow(); [$('home'), ROOMS[i]].forEach(e => [...e.querySelectorAll('canvas')].filter(c => c.offsetWidth).slice(0, 24).forEach(c => { fit(c._s); c._s.paintNow(); })); }
 const outside = () => { const b = document.querySelector('.site canvas')._s; b.W = b.cv.clientWidth; b.H = b.cv.clientHeight; fit(b); b.lay(); };
 const top0 = () => scrollTo({ top: 0, behavior: 'instant' });
-function through(i, into) { // in or out: the room comes down over the building like a backdrop, or is hoisted off it
-  const s = entries[i].querySelector('canvas')._s, sy = scrollY, H = innerHeight, drop = $('drop'); document.documentElement.style.overflow = 'clip'; lobby.hidden = inside.hidden = drop.hidden = false; lobby.classList.add('walking');
+function through(i, into) { // in or out: the room rises from its door, over the building, and sinks back down to it
+  const s = entries[i].querySelector('canvas')._s, sy = scrollY, H = innerHeight, ride = $('riders'); document.documentElement.style.overflow = 'clip'; lobby.hidden = inside.hidden = ride.hidden = false; lobby.classList.add('walking');
   Object.assign(lobby.style, { position: 'fixed', top: (into ? -sy : 0) + 'px', left: 0, right: 0 }); Object.assign(inside.style, { position: 'fixed', top: 0, left: 0, right: 0, height: H + 'px', minHeight: 0, overflow: 'hidden', zIndex: 5 });
   if (into) { arrive(i, false); top0(); } else { inside.scrollTop = sy; outside(); const b = document.querySelector('.site canvas')._s; b.cr.forEach(c => { c.glad = 1.5; }); }
-  const d = drop._s; d.W = drop.clientWidth; d.H = drop.clientHeight; fit(d); d.lay(); d.paintNow(); drop.style.top = H - 4 + 'px';
-  const y = v => ({ transform: `translateY(${v}px)` }), up = -H - 100, F = into ? [{ ...y(up), easing: 'cubic-bezier(.5,0,.75,.6)' }, { ...y(0), offset: 0.72, easing: 'ease-out' }, { ...y(-H * 0.035), offset: 0.85, easing: 'ease-in' }, y(0)] : [{ ...y(0), easing: 'ease-out' }, { ...y(-H * 0.05), offset: 0.22, easing: 'ease-in-out' }, { ...y(-H * 0.03), offset: 0.34, easing: 'cubic-bezier(.5,0,.7,.7)' }, y(up)], A = [inside, drop].map(e => e.animate(F, { duration: into ? 900 : 950, fill: 'both' }));
-  const mine = finish = () => { finish = null; A.forEach(a => a.cancel()); [lobby, inside, drop].forEach(e => e.removeAttribute('style')); drop.hidden = true; lobby.classList.remove('walking'); document.documentElement.style.overflow = ''; (into ? lobby : inside).hidden = true; if (!into) ROOMS[i].hidden = true; top0(); s.reset(); if (into) hello(ROOMS[i]); }; A[0].onfinish = () => { if (finish === mine) mine(); };
+  const d = ride._s, door = entries[i].getBoundingClientRect(); d.W = ride.clientWidth; d.H = ride.clientHeight; fit(d); d.go(ROOMS[i].id, door.left + door.width / 2); d.paintNow();
+  const y = v => ({ transform: `translateY(${v}px)` }), low = H + 100, F = into ? [{ ...y(low), easing: 'cubic-bezier(.45,.05,.4,1)' }, { ...y(0), offset: 0.8, easing: 'ease-out' }, { ...y(H * 0.018), offset: 0.9, easing: 'ease-in' }, y(0)] : [{ ...y(0), easing: 'ease-out' }, { ...y(H * 0.03), offset: 0.15, easing: 'cubic-bezier(.45,0,.6,.9)' }, y(low)], A = [inside, ride].map(e => e.animate(F, { duration: into ? 950 : 800, fill: 'both' }));
+  const mine = finish = () => { finish = null; A.forEach(a => a.cancel()); [lobby, inside, ride].forEach(e => e.removeAttribute('style')); ride.hidden = true; lobby.classList.remove('walking'); document.documentElement.style.overflow = ''; (into ? lobby : inside).hidden = true; if (!into) ROOMS[i].hidden = true; top0(); s.reset(); if (into) hello(ROOMS[i]); }; A[0].onfinish = () => { if (finish === mine) mine(); };
 }
 function tow(from, i) { // side by side: the next room's own team pulls it in
   const d = i > from ? 1 : -1, out = ROOMS[from], into = ROOMS[i], was = scrollY; arrive(i, true); if (was) top0(); const W = $('rooms').offsetWidth, w = 240, o = { duration: W < 700 ? 1000 : 1300, easing: 'cubic-bezier(.45,.05,.35,1)', fill: 'both' }, x = v => `translateX(${v}px)`;
@@ -1272,7 +1274,7 @@ function enter(i, move) {
   if (i === room) return; if (finish) finish(); const from = room; room = i;
   if (!move || nap) { ROOMS.forEach(r => { r.hidden = true; }); lobby.hidden = i >= 0; inside.hidden = i < 0; if (i >= 0) arrive(i, false); else outside(); if (move) top0(); return; }
   if (from >= 0 && i >= 0) { tow(from, i); return; } if (from >= 0) { through(from, false); return; }
-  entries[i].querySelector('canvas')._s.enter(); const t = setTimeout(() => { finish = null; through(i, true); }, 380); finish = () => { clearTimeout(t); finish = null; entries[i].querySelector('canvas')._s.reset(); ROOMS.forEach(r => { r.hidden = true; }); lobby.hidden = true; inside.hidden = false; arrive(i, false); };
+  entries[i].querySelector('canvas')._s.enter(); const t = setTimeout(() => { finish = null; through(i, true); }, 280); finish = () => { clearTimeout(t); finish = null; entries[i].querySelector('canvas')._s.reset(); ROOMS.forEach(r => { r.hidden = true; }); lobby.hidden = true; inside.hidden = false; arrive(i, false); };
 }
 const here = () => /^#tags?=/.test(location.hash) ? 1 : ROOMS.findIndex(r => '#' + r.id === location.hash);
 ROOMS.forEach(r => { r.hidden = true; }); inside.hidden = true; enter(here(), false);
