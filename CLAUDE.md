@@ -10,8 +10,8 @@ editing locally.
 To regenerate by hand instead:
 
 ```
-python build.py                                  # -> cv/cv.bib, cv/blog-count.tex, generated_index.html
-cp generated_index.html index.html               # promote regenerated publications list
+python build.py                                  # -> cv/cv.bib, cv/blog-count.tex, publications list in classic/index.html
+python critters/build.py <blog repo>/content     # -> index.html (the homepage)
 cd experimental && python build_graph_data.py    # -> experimental/research-graph.html
 BLOG_CONTENT=<blog repo>/content python precompute_embeddings.py   # -> semantic embeddings
 ```
@@ -34,14 +34,13 @@ Keep `experimental/research-graph-design.md` in sync with any changes to the
 visualization's data model, visual encoding, layout algorithms, interaction
 behavior, or semantic mode.
 
-## Critters page (`critters/`)
+## Homepage (`critters/`)
 
-A playful version of the homepage, at https://timvieira.github.io/critters/. The **Build site**
-workflow rebuilds `critters/index.html` from `papers.yaml` and `blog_posts.yaml`; by hand:
-`python critters/build.py <blog repo>/content`. Edit `template.html` (text and the topic
+The homepage, https://timvieira.github.io/, is built from `critters/`. The **Build site** workflow rebuilds `index.html` from
+`papers.yaml` and `blog_posts.yaml`; by hand: `python critters/build.py <blog repo>/content`. Edit `template.html` (text and the topic
 scenes), `stage.js` (the engine and shared acts), `acts_papers.js`, `acts_posts.js` or `page.js` (page
-behavior), never `critters/index.html`. The text in `template.html`
-is a copy, so changes to the bio or links in `index.html` need making there too.
+behavior), never `index.html`. `critters/index.html` only redirects to the front page.
+The previous homepage is kept at `/classic/` as a backup: edit `classic/index.html` directly; `build.py` refreshes its publications list.
 A 🏆 in a paper's `note` gives it a proud critter beside the award.
 
 Every paper and post has an act of its own, with no duplicates, based on what it actually says: read the

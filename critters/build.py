@@ -1,4 +1,4 @@
-"""Builds critters/index.html from papers.yaml, blog_posts.yaml, template.html, stage.js and page.js.
+"""Builds the homepage, index.html, from papers.yaml, blog_posts.yaml, template.html, stage.js and page.js.
 
     python critters/build.py <blog repo>/content
 
@@ -147,8 +147,22 @@ out = open(f'{HERE}/template.html').read()
 for k, v in dict(PAPERS='\n'.join(map(paper, P)), POSTS=posts, TAGS='<button type="button" data-g="" aria-pressed="true">All</button>' + ''.join(tagchip(g) for g, _ in tn.most_common()) + '<button type="button" id="moretags">More tags</button>', CHIPS='<button type="button" data-t="">All</button>' + ''.join(f'<button type="button" data-t="{t}">{TH.get(t, t)} <small>{n}</small></button>' for t, n in cnt.most_common()) + '<a href="https://timvieira.github.io/experimental/research-graph.html">Research graph</a>', NP=str(len(P)), NB=str(len(B)), SCRIPT=''.join(open(f'{HERE}/{f}.js').read() for f in ('stage', 'acts_papers', 'acts_posts', 'page')), ).items():
     out = out.replace('{{' + k + '}}', v)
 assert '{{' not in re.sub(r'<script>.*</script>', '', out, flags=re.S), re.findall(r'\{\{\w+', out)
-open(f'{HERE}/index.html', 'w').write(out)
-print(f'critters/index.html: {len(P)} papers, {len(B)} posts')
+open(f'{S}/index.html', 'w').write(out)
+open(f'{HERE}/index.html', 'w').write('''<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Tim Vieira</title>
+<!-- The page moved to the front of the site. Built by critters/build.py. -->
+<link rel="canonical" href="https://timvieira.github.io/">
+<meta name="robots" content="noindex">
+<script>location.replace('../' + location.hash)</script>
+<meta http-equiv="refresh" content="0; url=../">
+</head>
+<body><a href="../">timvieira.github.io</a></body>
+</html>
+''')
+print(f'index.html: {len(P)} papers, {len(B)} posts')
 used = collections.Counter(re.findall(r'data-act="(\w+)"', re.sub(r'<script>.*</script>', '', out, flags=re.S)))
 for p in P + B:
     if p.get('id') not in ACT and p['title'] not in PACT: print('needs an act of its own:', p['title'])
