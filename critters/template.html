@@ -40,7 +40,7 @@ h1{width:min(56vw,700px,78vh);aspect-ratio:452/262}h1 span{position:absolute;wid
 nav{display:flex;flex-wrap:wrap;gap:0 20px}nav a{padding:9px 0}
 .away{font-size:15px;font-style:italic;color:var(--soft)}
 .parade{height:120px;margin-top:8px}.parade canvas{height:120px}
-#riders{position:fixed;left:0;top:-92px;width:100%;height:96px;z-index:6;pointer-events:none}
+#works{position:fixed;inset:0;height:100%;z-index:6;pointer-events:none}.working #inside,.working #rooms>section,.working #doors{background:none}.working #doors{border-color:transparent}.working footer{border-color:transparent}.working #rooms{overflow:visible}
 @media(max-width:735px){#lobby{padding-bottom:9vh}#lobby .wrap{grid-template-columns:1fr}h1{width:min(100%,54vh)}.intro{padding:18px 0 6px}#entries{padding-top:10px}}
 </style>
 <header id="lobby">
@@ -62,15 +62,13 @@ nav{display:flex;flex-wrap:wrap;gap:0 20px}nav a{padding:9px 0}
 #doors .wrap{display:flex;align-items:flex-end;gap:clamp(12px,4vw,40px);padding-top:8px}#guide{position:absolute;inset:0;height:100%;pointer-events:none}#home{padding:0 0 5px;width:clamp(88px,11vw,124px);flex:none;margin-right:auto}
 #doors a[href^="#"]:not(#home){font-size:clamp(18px,2.4vw,24px);line-height:1.2;padding:28px 0 10px;text-decoration:none;color:var(--soft)}#doors a[aria-current]{color:var(--ink)!important;box-shadow:inset 0 -6px 0 var(--ink)}
 @media(max-width:360px){#doors .wrap{gap:10px}#doors a[href^="#"]:not(#home){font-size:16px}#home{width:72px}}
-#rooms{position:relative;overflow:clip;min-height:70vh}#rooms>section{border-top:0;background:var(--paper)}#rooms.moving>section{box-shadow:0 0 0 2px var(--ink)}
-#haul{position:absolute;top:0;left:0;width:240px;aspect-ratio:240/120;z-index:2;pointer-events:none}
+#rooms{position:relative;overflow:clip;min-height:70vh}#rooms>section{border-top:0;background:var(--paper)}
 .items .yr{grid-column:1/-1;font-size:25px;line-height:1;border-bottom:1px solid var(--ink);padding-bottom:8px;margin-top:10px}
 </style>
-<canvas id="riders" data-act="riders" data-size="fit" aria-hidden="true" hidden></canvas>
+<canvas id="works" data-act="works" data-size="fit" aria-hidden="true" hidden></canvas>
 <div id="inside">
 <nav id="doors" aria-label="Sections"><canvas id="guide" data-act="guide" data-size="fit" aria-hidden="true"></canvas><div class="wrap"><a id="home" href="#" aria-label="Tim Vieira, back outside"><canvas data-act="badge" data-size="452x262" style="aspect-ratio:452/262"></canvas></a><a href="#papers">Papers</a><a href="#blog">Blog</a><a href="#about">About</a><a href="#fun">Fun</a></div></nav>
 <main id="rooms">
-<canvas id="haul" data-act="haul" data-size="240x120" aria-hidden="true" hidden></canvas>
 
 <style>
 .head{display:flex;flex-wrap:wrap;align-items:flex-end;gap:0 14px}.head .sift{flex:0 0 auto;max-width:100%;display:flex;align-items:center;margin-left:auto}.sift button{min-height:44px;font-size:18px;display:flex;align-items:center;gap:8px}@media(hover:hover){.sift button:hover{color:var(--red)}}.sift button{text-align:right}.sift svg{flex:none}.sift [aria-expanded=true] svg{transform:rotate(180deg)}.sift .clear{font-size:26px;line-height:1;padding:0 4px 3px 14px}.head canvas{width:112px;aspect-ratio:4/3;flex:none}.head div{flex:1 0 auto}@media(max-width:600px){.head{gap:10px}.head canvas{width:84px}h2{font-size:32px}}.head p{margin:4px 0 0;max-width:76ch;text-wrap:pretty}

@@ -50,7 +50,9 @@ its topic's act until then, and the build lists it as needing its own.
 The header (`builders` in `stage.js`) is one scene: the crowd builds the TIM VIEIRA logo (by hand, by wire, by rolling
 scaffold), straightens crooked letters and repairs ones that get knocked loose. They always forget the second I of VIEIRA first, because everybody does.
 The front page is only the building site, with a door to each room. Papers, Blog, About and Fun are rooms (`page.js`), one shown at a time, at `#papers`,
-`#blog`, `#about` and `#fun`: pick a door (`entry`) and the room rises from it, with the critter who lives there riding on top (`riders`), and sinks back when you leave, and going from room to room, the next one is towed in by its own team (`haul`).
+`#blog`, `#about` and `#fun`. Changing rooms has no zooms, fades or slides: critters take the page apart (`takeApart`: tumbling, lasers, shrink rays or lassos,
+a different crew each time) and build the next one (`build`: papers are carried in, posts are written, About is towed and lowered on wires, Fun comes out of pipes).
+All of that is `ACTS.works`, a canvas over the window whose jobs move the real page elements; a tap skips it. The sign itself travels between the roof and the corner.
 The small sign (`badge`) leads back outside. The Blog room is the archive: every post, by year, with the blog's own tags read from the posts' `tags:` lines;
 `#tag=x` and `#tags=x,y` filter it.
 Characters may recur where they mean the same thing: the critter shaped like ∇ (`shape: 'nabla'`, `deco: nablaInk`)
