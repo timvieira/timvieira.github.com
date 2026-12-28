@@ -52,8 +52,7 @@ nav{display:flex;flex-wrap:wrap;gap:0 20px}nav a{padding:9px 0}
 
 <style>
 .head{display:flex;align-items:flex-end;gap:14px}.head canvas{width:112px;aspect-ratio:4/3;flex:none}.head div{flex:1 1 0}@media(max-width:600px){.head{gap:10px}.head canvas{width:84px}h2{font-size:32px}}.head p{margin:4px 0 0;max-width:76ch;text-wrap:pretty}
-.topic{display:flex;flex-wrap:wrap;gap:8px 56px;align-items:center;margin-top:18px;min-height:390px;padding-bottom:30px;border-bottom:1px solid var(--ink)}.topic>:first-child{flex:1.35 1 320px;max-width:620px}.topic>:last-child{flex:1 1 300px;max-width:46ch}.topic canvas[data-size="120x90"]{max-width:500px;margin:0 auto}
-@media(max-width:760px){.topic{min-height:0}}
+.topic{margin-top:18px;padding-bottom:30px;border-bottom:1px solid var(--ink)}.topic button{max-width:560px;margin:0 auto}.topic canvas[data-size="120x90"]{max-width:440px;margin:0 auto}
 </style>
 <style>
 .items{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,460px),1fr));gap:26px 48px;margin:28px 0}
@@ -69,55 +68,42 @@ nav{display:flex;flex-wrap:wrap;gap:0 20px}nav a{padding:9px 0}
 <div id="topics">
 <div class="topic" data-t="dp" hidden>
 <button type="button" class="poke" aria-label="Join or split the triangle"><canvas data-act="parse" data-size="320x200" style="aspect-ratio:320/200"></canvas></button>
-<div><h3>Dynamic programming</h3><p>Two finished parts shuffle together and the rest drops on top. To solve the whole thing, try every split and keep what works.</p></div>
 </div>
 <div class="topic" data-t="parsing" hidden>
 <button type="button" class="poke" aria-label="Poke the parse"><canvas data-act="arcs" data-size="120x90" style="aspect-ratio:4/3"></canvas></button>
-<div><h3>Structured prediction</h3><p>Every word hangs from another word. Of all the ways to hang them, find the one that holds up best.</p></div>
 </div>
 <div class="topic" data-t="generation" hidden>
 <button type="button" class="poke" aria-label="Weigh the drafts"><canvas id="smc" data-act="drafts" data-size="320x180" style="aspect-ratio:320/180"></canvas></button>
-<div><h3>Controlled generation</h3><p>Write several drafts at once and weigh each against what you asked for. Good drafts swell up and split in two. Bad ones shrink away.</p></div>
 </div>
 <div class="topic" data-t="sampling" hidden>
 <button type="button" class="poke" aria-label="Make the three jump"><canvas data-act="gumbels" data-size="320x230" style="aspect-ratio:320/230"></canvas></button>
-<div><h3>Sampling</h3><p>Everyone jumps a random height, and whoever's head gets highest is the sample.</p></div>
 </div>
 <div class="topic" data-t="automata" hidden>
 <button type="button" class="poke" aria-label="Send it to the next state"><canvas data-act="states" data-size="120x90" style="aspect-ratio:4/3"></canvas></button>
-<div><h3>Formal languages</h3><p>Read a symbol, hop to the next state, and see whether you end up somewhere that counts.</p></div>
 </div>
 <div class="topic" data-t="tokenization" hidden>
 <button type="button" class="poke" aria-label="Poke the caterpillar"><canvas id="tok" data-act="tokenizer" data-size="320x180" style="aspect-ratio:320/180"></canvas></button>
-<div><h3>Tokenization</h3><p>Same letters, different tokens. The probability of a string adds up over every way to cut it.</p></div>
 </div>
 <div class="topic" data-t="autodiff" hidden>
 <button type="button" class="poke" aria-label="Grow the rectangle"><canvas data-act="growth" data-size="120x90" style="aspect-ratio:4/3"></canvas></button>
-<div><h3>Gradients</h3><p>Grow both sides of a rectangle a little. The change is the red strip plus the blue one, and the black corner is too small to matter.</p></div>
 </div>
 <div class="topic" data-t="logic-programming" hidden>
 <button type="button" class="poke" aria-label="Prove it again"><canvas data-act="therefore" data-size="120x90" style="aspect-ratio:4/3"></canvas></button>
-<div><h3>Logic programming</h3><p>If red and blue both hold, then so does black. Write down rules like that and let the computer work out how to use them.</p></div>
 </div>
 <div class="topic" data-t="beam" hidden>
 <button type="button" class="poke" aria-label="Grow the next level"><canvas data-act="treebeam" data-size="120x90" style="aspect-ratio:4/3"></canvas></button>
-<div><h3>Beam search</h3><p>Grow every branch, but only the best two get to stay awake.</p></div>
 </div>
 <div class="topic" data-t="semantics" hidden>
 <button type="button" class="poke" aria-label="Poke the one inside"><canvas data-act="nest" data-size="120x90" style="aspect-ratio:4/3"></canvas></button>
-<div><h3>Language understanding</h3><p>Whatever is true of everything inside yellow is true of the little red one too.</p></div>
 </div>
 <div class="topic" data-t="ml" hidden>
 <button type="button" class="poke" aria-label="Change their heights"><canvas data-act="fitline" data-size="120x90" style="aspect-ratio:4/3"></canvas></button>
-<div><h3>Machine learning</h3><p>However tall they grow, the line finds its best fit.</p></div>
 </div>
 <div class="topic" data-t="alignment" hidden>
 <button type="button" class="poke" aria-label="Ask again"><canvas data-act="verdict" data-size="120x90" style="aspect-ratio:4/3"></canvas></button>
-<div><h3>Alignment</h3><p>Show somebody two answers, ask which one they like better, and learn from what they say.</p></div>
 </div>
 <div class="topic" data-t="rl" hidden>
 <button type="button" class="poke" aria-label="Go for the coin"><canvas data-act="coin" data-size="120x90" style="aspect-ratio:4/3"></canvas></button>
-<div><h3>Reinforcement learning</h3><p>Do something, get a reward, and do more of whatever worked.</p></div>
 </div>
 </div>
 <p id="shown" role="status" style="position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)"></p>
