@@ -21,6 +21,7 @@ button.poke{display:block;width:100%;padding:0;border:0;background:none;cursor:p
 .entry-content h1,.entry-content h2,.entry-content h3{font:900 25px/1.2 Jost,Futura,'Avenir Next','Century Gothic',sans-serif;margin:1.9em 0 .6em;padding:0;background:none;text-wrap:balance}
 .entry-content h1{font-size:29px}.entry-content h3{font-size:20px}
 .entry-content h4,.entry-content h5{font:700 19px/1.35 'Libre Caslon Text',Georgia,serif;margin:1.6em 0 .5em}
+.entry-content :is(h1,h2,h3,h4,h5),.margin-note{text-align:left;hyphens:manual}
 .entry-content strong,.entry-content b{font-weight:700}
 .entry-content img{max-width:100%;height:auto}
 .entry-content blockquote{font-size:1em;margin:0 0 1.5em;padding:2px 0 2px 20px;border-left:5px solid var(--ink)}
@@ -34,6 +35,8 @@ code,pre,.entry-content code,.entry-content pre{font-family:Menlo,Monaco,Consola
 .entry-content table th{border-bottom:2px solid var(--ink)}
 details.derivation,div.derivation,div.theorem,.pseudocode,.post-closing{background:#fffdf6;border:1.5px solid var(--ink);border-radius:0}
 div.theorem{padding:14px 18px}div.theorem details.derivation{background:none;border:0;border-top:1.5px solid transparent}div.theorem details.derivation[open]{border-top-color:var(--ink)}
+/* The Wobbly Table Theorem: its panel goes under the scene, since the text column leaves no room beside it */
+#viz-layout #side-panel{position:static;width:auto;margin-top:16px}
 .margin-note{color:var(--soft);border-left:2px solid var(--ink)}
 /* on a wide screen the text hangs under the title, and notes sit to its left, under the critter */
 @media(min-width:1061px){.top,.post{--hang:334px}.entry-content,.post-closing{margin-left:var(--hang)}.margin-note{float:left;clear:left;width:230px;margin:0 0 0 -264px}}

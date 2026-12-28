@@ -61,12 +61,15 @@ page is one plain long list (the `noscript` styles at the end of `template.html`
 Characters may recur where they mean the same thing: the critter shaped like ∇ (`shape: 'nabla'`, `deco: nablaInk`)
 is always the gradient.
 
-### The blog in the same style (`critters/blog/`)
+### The blog (`critters/blog.py`)
 
-A preview of the blog's future look, at https://timvieira.github.io/critters/blog/: the archive, and every article with its own critter in
-the heading. Nothing links to it yet, it asks search engines not to list it, and the live `/blog/` and the satellite posts are untouched.
-`python critters/blog.py <blog repo>` builds it (after `critters/build.py`), so never edit anything in `critters/blog/`. It renders the posts with the
-blog repo's own `build.py` and `template.html`, takes the archive from the homepage's Blog room, and changes only the frame and the look:
-edit `article.css` (it sits above the live `/blog/css/blog.css`, which is loaded in a lower cascade layer) and `blog.js`.
+The blog, https://timvieira.github.io/blog/, wears the same style: the archive, and every article with its own critter in the heading.
+The blog repo's Publish workflow checks out this repo and runs `python critters/blog.py <blog repo>` over the output of the blog's own `build.py`, on every push
+there and once a day, so changes here reach the blog's pages within a day (or run that workflow by hand). It renders posts with the blog's `build.py` and
+`template.html`, takes the archive from the homepage's Blog room, and changes only the frame and the look: edit `article.css` (it sits above
+`/blog/css/blog.css`, which is loaded in a lower cascade layer) and `blog.js`. `article.css` and `critters.js` load from `/critters/`, so changes to those two are live at once;
+don't rename or drop an act that the blog's pages may still use.
+Posts with a site of their own (`external_url`) are framed at `/blog/<slug>/` from their live page; their own site keeps its look.
+`critters/` and `critters/blog/` (where these pages were first shown) only redirect to the real addresses.
 `critters/build.py` also writes `critters/critters.js`: all the critter scripts wrapped in one function (other pages have scripts of their own), with
-`window.critters` to find an item's act by its title and mount it. The blog pages and the research graph use it; never edit it.
+`window.critters` to find an item's act by its title and mount it. The blog and the research graph use it; never edit it.

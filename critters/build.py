@@ -5,7 +5,7 @@
 The blog's content folder gives the posts their dates. A new paper or post gets the act of its first
 matching theme (ORDER); give it one of its own in ACT or PACT.
 """
-import collections, glob, html, json, os, re, sys, yaml
+import collections, glob, html, json, os, re, shutil, sys, unicodedata, yaml
 HERE = os.path.dirname(os.path.abspath(__file__)); S = os.path.dirname(HERE); BL = sys.argv[1]
 P, B = yaml.safe_load(open(f'{S}/papers.yaml')), yaml.safe_load(open(f'{S}/blog_posts.yaml'))
 esc = lambda s: html.escape(s.replace('{', '').replace('}', ''))
@@ -134,7 +134,10 @@ MON = 'January February March April May June July August September October Novem
 def post(b):
     y, m, d = when(b).split('-')
     day = f'{MON[int(m) - 1]} {int(d)}, {y}' if b['title'] in dates else y
-    return f'''<li data-g="{esc(' '.join(tags.get(b['title'], [])))}">{mini(act(PACT.get(b['title']), b['themes']))}<div><a class="t" href="{esc(b['url'])}">{esc(b['title'])}</a><p><i>{day}</i></p></div></li>'''
+    u = AT.get(b['url'].rstrip('/'), b['url'])
+    return f'''<li data-g="{esc(' '.join(tags.get(b['title'], [])))}">{mini(act(PACT.get(b['title']), b['themes']))}<div><a class="t" href="{esc(u)}">{esc(b['title'])}</a><p><i>{day}</i></p></div></li>'''
+slugify = lambda t: re.sub(r'[-\s]+', '-', re.sub(r'[^\w\s-]', '', unicodedata.normalize('NFKD', t).encode('ascii', 'ignore').decode().lower())).strip('-')  # as the blog's build.py does
+AT = {b['url'].rstrip('/'): f"https://timvieira.github.io/blog/{slugify(b['title'])}/" for b in B}  # every post at its address on the blog, also those with a site of their own
 cnt = collections.Counter(t for p in P for t in p['themes'])
 posts, yr = '', ''
 tn = collections.Counter(g for b in B for g in tags.get(b['title'], []))  # the blog's own tags; rarer ones wait behind "More tags"
@@ -148,20 +151,26 @@ for k, v in dict(PAPERS='\n'.join(map(paper, P)), POSTS=posts, TAGS='<button typ
     out = out.replace('{{' + k + '}}', v)
 assert '{{' not in re.sub(r'<script>.*</script>', '', out, flags=re.S), re.findall(r'\{\{\w+', out)
 open(f'{S}/index.html', 'w').write(out)
-open(f'{HERE}/index.html', 'w').write('''<!DOCTYPE html>
+# Redirects from where these pages were first shown: critters/ to the front page, critters/blog/ to the blog.
+def moved(path, to):
+    os.makedirs(f'{HERE}/{path}', exist_ok=True)
+    open(f'{HERE}/{path}index.html', 'w').write(f'''<!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
 <title>Tim Vieira</title>
-<!-- The page moved to the front of the site. Built by critters/build.py. -->
-<link rel="canonical" href="https://timvieira.github.io/">
+<!-- This page moved. Built by critters/build.py. -->
+<link rel="canonical" href="https://timvieira.github.io{to}">
 <meta name="robots" content="noindex">
-<script>location.replace('../' + location.hash)</script>
-<meta http-equiv="refresh" content="0; url=../">
+<script>location.replace('{to}' + location.hash)</script>
+<meta http-equiv="refresh" content="0; url={to}">
 </head>
-<body><a href="../">timvieira.github.io</a></body>
+<body><a href="{to}">timvieira.github.io{to}</a></body>
 </html>
 ''')
+shutil.rmtree(f'{HERE}/blog', ignore_errors=True)
+moved('', '/'); moved('blog/', '/blog/')
+for b in B: s = slugify(b['title']); moved(f'blog/{s}/', f'/blog/{s}/')
 print(f'index.html: {len(P)} papers, {len(B)} posts')
 used = collections.Counter(re.findall(r'data-act="(\w+)"', re.sub(r'<script>.*</script>', '', out, flags=re.S)))
 for p in P + B:
