@@ -66,7 +66,7 @@ def frame(title, root, live, styles, body, more='', tail=''):
 <footer><button type="button" class="poke parade" style="margin:0" aria-label="Make the crowd jump"><canvas data-act="parade" data-size="autox120"></canvas></button></footer>
 </div>
 <noscript><style>canvas,.sift,.chips,footer{{display:none!important}}h2 span{{position:static!important;width:auto!important;height:auto!important;clip-path:none!important;font:900 34px/1.1 Jost,Futura,sans-serif}}</style></noscript>
-<script src="{root}critters.js"></script>
+<script src="{root}../critters.js"></script>
 {tail}</body>
 </html>
 '''
@@ -90,9 +90,6 @@ def article(p):
 
 if OUT.exists(): shutil.rmtree(OUT)
 OUT.mkdir()
-js = lambda f: (HERE / f'{f}.js').read_text()
-(OUT / 'critters.js').write_text('// Built by critters/blog.py from the scripts in critters/; do not edit. Wrapped, so that nothing here gets in the way of an article\'s own scripts.\n(() => {\n'
-    + ''.join(map(js, ('stage', 'acts_papers', 'acts_posts', 'common', 'blog'))) + "\nif ($('postlist')) {\n" + js('tags') + '}\n})();\n')
 shutil.copy(HERE / 'article.css', OUT / 'article.css')
 (OUT / 'index.html').write_text(frame('Blog, Tim Vieira', '', B.FEED_URL + '/', f'<style>{base}{doors}#inside{{min-height:0}}#blog{{border-top:0}}{head}{items}{PARADE}</style>', f'<main id="rooms">{room}</main>'))
 for p in posts:

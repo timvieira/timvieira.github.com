@@ -5,7 +5,7 @@
 The blog's content folder gives the posts their dates. A new paper or post gets the act of its first
 matching theme (ORDER); give it one of its own in ACT or PACT.
 """
-import collections, glob, html, os, re, sys, yaml
+import collections, glob, html, json, os, re, sys, yaml
 HERE = os.path.dirname(os.path.abspath(__file__)); S = os.path.dirname(HERE); BL = sys.argv[1]
 P, B = yaml.safe_load(open(f'{S}/papers.yaml')), yaml.safe_load(open(f'{S}/blog_posts.yaml'))
 esc = lambda s: html.escape(s.replace('{', '').replace('}', ''))
@@ -166,7 +166,17 @@ print(f'index.html: {len(P)} papers, {len(B)} posts')
 used = collections.Counter(re.findall(r'data-act="(\w+)"', re.sub(r'<script>.*</script>', '', out, flags=re.S)))
 for p in P + B:
     if p.get('id') not in ACT and p['title'] not in PACT: print('needs an act of its own:', p['title'])
-js = ''.join(open(f'{HERE}/{f}.js').read() for f in ('stage', 'acts_papers', 'acts_posts'))
+src = lambda *fs: ''.join(open(f'{HERE}/{f}.js').read() for f in fs)
+js = src('stage', 'acts_papers', 'acts_posts')
+# The same critters for the other pages: critters/blog/ and the research graph, which shows an item's act by its title.
+acts = {p['title'].replace('{', '').replace('}', ''): act(ACT.get(p['id']), p['themes']) for p in P} | {b['title']: act(PACT.get(b['title']), b['themes']) for b in B}
+open(f'{HERE}/critters.js', 'w').write('''// Built by critters/build.py from the scripts in critters/; do not edit. Wrapped, so that nothing here gets in the way of a page's own scripts.
+(() => {
+''' + js + src('common') + "if ($('guide')) {\n" + src('blog') + "}\nif ($('postlist')) {\n" + src('tags') + "}\n"
+    + 'const ACTS_OF = ' + json.dumps(acts, ensure_ascii=False) + ''';
+window.critters = { mount, act: title => ACTS_OF[title], unmount: cv => { const s = cv._s; if (!s) return; io.unobserve(cv); seen.delete(s); stages.splice(stages.indexOf(s), 1); } };
+})();
+''')
 lost = [a for a in used if not re.search(rf"(ACTS\.{a}\b|(mini|fun)\('{a}')", js)]
 assert not lost, f'no such act: {lost}'
 print('acts used twice:', [a for a, n in used.items() if n > 1 and a not in ('parade', 'entry', 'washline', 'tagger', 'title')] or 'none')

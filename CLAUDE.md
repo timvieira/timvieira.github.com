@@ -68,4 +68,5 @@ the heading. Nothing links to it yet, it asks search engines not to list it, and
 `python critters/blog.py <blog repo>` builds it (after `critters/build.py`), so never edit anything in `critters/blog/`. It renders the posts with the
 blog repo's own `build.py` and `template.html`, takes the archive from the homepage's Blog room, and changes only the frame and the look:
 edit `article.css` (it sits above the live `/blog/css/blog.css`, which is loaded in a lower cascade layer) and `blog.js`.
-Critter scripts are wrapped in one function there, because articles have scripts of their own.
+`critters/build.py` also writes `critters/critters.js`: all the critter scripts wrapped in one function (other pages have scripts of their own), with
+`window.critters` to find an item's act by its title and mount it. The blog pages and the research graph use it; never edit it.
