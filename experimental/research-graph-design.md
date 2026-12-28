@@ -29,37 +29,61 @@ Each theme has a human-readable label and a fixed color:
 
 | Key            | Label                   | Color     |
 |----------------|-------------------------|-----------|
-| `parsing`      | Structured Prediction   | <span style="background-color:#3a5a8c;color:#fff;padding:2px 6px;border-radius:3px;font-family:monospace">#3a5a8c</span> |
-| `tokenization` | Tokenization            | <span style="background-color:#6a8a52;color:#fff;padding:2px 6px;border-radius:3px;font-family:monospace">#6a8a52</span> |
-| `generation`   | Controlled Generation   | <span style="background-color:#8c4a3a;color:#fff;padding:2px 6px;border-radius:3px;font-family:monospace">#8c4a3a</span> |
-| `beam`         | Beam Search             | <span style="background-color:#3a7a7a;color:#fff;padding:2px 6px;border-radius:3px;font-family:monospace">#3a7a7a</span> |
-| `gumbel`       | Gumbel Trick            | <span style="background-color:#2a8a6a;color:#fff;padding:2px 6px;border-radius:3px;font-family:monospace">#2a8a6a</span> |
-| `automata`     | Formal Language Theory  | <span style="background-color:#7a5a8a;color:#fff;padding:2px 6px;border-radius:3px;font-family:monospace">#7a5a8a</span> |
-| `dp`           | Dynamic Programming     | <span style="background-color:#5a6a7a;color:#fff;padding:2px 6px;border-radius:3px;font-family:monospace">#5a6a7a</span> |
-| `alignment`    | Alignment               | <span style="background-color:#8a5a6a;color:#fff;padding:2px 6px;border-radius:3px;font-family:monospace">#8a5a6a</span> |
-| `semantics`    | Language Understanding  | <span style="background-color:#6a6a4a;color:#fff;padding:2px 6px;border-radius:3px;font-family:monospace">#6a6a4a</span> |
-| `sampling`     | Sampling                | <span style="background-color:#b06030;color:#fff;padding:2px 6px;border-radius:3px;font-family:monospace">#b06030</span> |
-| `swor`         | Sampling w/o Replacement| <span style="background-color:#c07848;color:#fff;padding:2px 6px;border-radius:3px;font-family:monospace">#c07848</span> |
-| `optimization` | Optimization            | <span style="background-color:#8a7a30;color:#fff;padding:2px 6px;border-radius:3px;font-family:monospace">#8a7a30</span> |
-| `autodiff`     | Gradients               | <span style="background-color:#6a4a3a;color:#fff;padding:2px 6px;border-radius:3px;font-family:monospace">#6a4a3a</span> |
-| `numerical`    | Numerical Methods       | <span style="background-color:#5a7a8a;color:#fff;padding:2px 6px;border-radius:3px;font-family:monospace">#5a7a8a</span> |
-| `ml`           | Machine Learning        | <span style="background-color:#5a8a6a;color:#fff;padding:2px 6px;border-radius:3px;font-family:monospace">#5a8a6a</span> |
-| `logic-programming` | Logic Programming | <span style="background-color:#4a7a9a;color:#fff;padding:2px 6px;border-radius:3px;font-family:monospace">#4a7a9a</span> |
-| `rl`           | Reinforcement Learning  | <span style="background-color:#a04870;color:#fff;padding:2px 6px;border-radius:3px;font-family:monospace">#a04870</span> |
+| `parsing`      | Structured Prediction   | <span style="background-color:#0d4f9e;color:#fff;padding:2px 6px;border-radius:3px;font-family:monospace">#0d4f9e</span> |
+| `tokenization` | Tokenization            | <span style="background-color:#f5b414;color:#fff;padding:2px 6px;border-radius:3px;font-family:monospace">#f5b414</span> |
+| `generation`   | Controlled Generation   | <span style="background-color:#d4261c;color:#fff;padding:2px 6px;border-radius:3px;font-family:monospace">#d4261c</span> |
+| `beam`         | Beam Search             | <span style="background-color:#12877f;color:#fff;padding:2px 6px;border-radius:3px;font-family:monospace">#12877f</span> |
+| `gumbel`       | Gumbel Trick            | <span style="background-color:#2fa866;color:#fff;padding:2px 6px;border-radius:3px;font-family:monospace">#2fa866</span> |
+| `automata`     | Formal Language Theory  | <span style="background-color:#7443a8;color:#fff;padding:2px 6px;border-radius:3px;font-family:monospace">#7443a8</span> |
+| `dp`           | Dynamic Programming     | <span style="background-color:#14110f;color:#fff;padding:2px 6px;border-radius:3px;font-family:monospace">#14110f</span> |
+| `alignment`    | Alignment               | <span style="background-color:#e06a9a;color:#fff;padding:2px 6px;border-radius:3px;font-family:monospace">#e06a9a</span> |
+| `semantics`    | Language Understanding  | <span style="background-color:#8d8f22;color:#fff;padding:2px 6px;border-radius:3px;font-family:monospace">#8d8f22</span> |
+| `sampling`     | Sampling                | <span style="background-color:#ef7d22;color:#fff;padding:2px 6px;border-radius:3px;font-family:monospace">#ef7d22</span> |
+| `swor`         | Sampling w/o Replacement| <span style="background-color:#f7a76c;color:#fff;padding:2px 6px;border-radius:3px;font-family:monospace">#f7a76c</span> |
+| `optimization` | Optimization            | <span style="background-color:#a9761b;color:#fff;padding:2px 6px;border-radius:3px;font-family:monospace">#a9761b</span> |
+| `autodiff`     | Gradients               | <span style="background-color:#8c2c1c;color:#fff;padding:2px 6px;border-radius:3px;font-family:monospace">#8c2c1c</span> |
+| `numerical`    | Numerical Methods       | <span style="background-color:#5aa0d8;color:#fff;padding:2px 6px;border-radius:3px;font-family:monospace">#5aa0d8</span> |
+| `ml`           | Machine Learning        | <span style="background-color:#6fae3a;color:#fff;padding:2px 6px;border-radius:3px;font-family:monospace">#6fae3a</span> |
+| `logic-programming` | Logic Programming | <span style="background-color:#3b6fe0;color:#fff;padding:2px 6px;border-radius:3px;font-family:monospace">#3b6fe0</span> |
+| `rl`           | Reinforcement Learning  | <span style="background-color:#a81d6d;color:#fff;padding:2px 6px;border-radius:3px;font-family:monospace">#a81d6d</span> |
 
 ---
+
+The colours are flat and strong, in keeping with the homepage's red, blue, yellow and
+black. `THEMES[k].hex` is the colour itself; `.on` is ink or paper, whichever reads on top
+of it (chips); `.color` is a CSS variable, brighter in dark mode; `.text` is a darker shade
+of the same hue for words on paper (slider labels, axis names, cluster names).
+
+## Page style
+
+The page matches the homepage: its paper (`#f7f0dd`), ink (`#14110f`), Libre Caslon Text, and
+Jost Black for headings and years; square boxes with ink outlines; and the same bar, with the
+small sign leading home and links to the four rooms. In dark mode the ground is near-black, and
+the canvases drawn by the homepage's engine (the sign, the acts) stand on a sheet of paper.
 
 ## Nodes
 
 ### Shape, color, and size
 
-All nodes have a uniform radius of **3.5 px**: papers are circles, blog posts are
-squares with slightly rounded corners. The fill color is the node's **primary
-theme** (first entry in `themes`). Papers use `fill-opacity: 0.75`, blogs
-`0.65` (both 0.92 in dark mode, `baseFill`). Award winners get a dashed gold ring (`#9a7b3c`) around the node. Under
-each node is an invisible disc of radius 12 px, so small nodes are still easy to
-hover and tap, and a solid backing in the page colour, so grid lines never show
-through a node.
+Every node is a little critter, as on the homepage: a **round** body for a paper, a
+**square** one for a blog post, with two legs and two eyes. The body has radius
+**7.5 px** (6 px on screens under 700 px wide) and the solid colour of the node's
+**primary theme** (first entry in `themes`). Award winners wear a small yellow
+rosette with red ribbons. Legs take the ink colour, so they show in dark mode too.
+Under each node is an invisible disc of radius 12 px, so nodes are easy to hover and
+tap, and a solid backing in the page colour, so grid lines never show through.
+
+Color is never the only cue for kind: the shape carries it, and the legend shows
+both critters.
+
+**Life** (off with reduced motion): legs step while a node is being moved by a layout,
+a slider or a turn of the 3D view; eyes follow the pointer, or wander when there is
+none; now and then somebody blinks; and a pinned node hops. When bodies are dimmed
+(a pinned item, a filter), `faces()` dims legs and eyes with them.
+
+**The item's own act.** The detail panel and the cards show the item's act from the
+homepage. `../critters/critters.js` (built by `critters/build.py`) finds it by title,
+through `window.critters`; without that script the page works, with no pictures.
 
 **Labels:** none on the nodes. The title is in the tooltip on hover and in the
 detail panel on tap. (Until Dec 2026 the titles were drawn beside the nodes,
@@ -94,17 +118,17 @@ for same-kind; 1 × 0.7 = 0.7 ≥ 0.55 for cross-type).
 <svg width="480" height="90" xmlns="http://www.w3.org/2000/svg" style="background:#faf9f7;border-radius:6px">
   <!-- Same-kind edges -->
   <text x="120" y="16" font-family="sans-serif" font-size="11" fill="#555" text-anchor="middle">Same-kind (solid)</text>
-  <line x1="20" y1="35" x2="220" y2="35" stroke="#3a5a8c" stroke-opacity="0.1" stroke-width="0.65"/>
+  <line x1="20" y1="35" x2="220" y2="35" stroke="#0d4f9e" stroke-opacity="0.1" stroke-width="0.65"/>
   <text x="235" y="38" font-family="sans-serif" font-size="9" fill="#888">weak</text>
-  <line x1="20" y1="55" x2="220" y2="55" stroke="#3a5a8c" stroke-opacity="0.15" stroke-width="1.25"/>
+  <line x1="20" y1="55" x2="220" y2="55" stroke="#0d4f9e" stroke-opacity="0.15" stroke-width="1.25"/>
   <text x="235" y="58" font-family="sans-serif" font-size="9" fill="#888">medium</text>
-  <line x1="20" y1="75" x2="220" y2="75" stroke="#3a5a8c" stroke-opacity="0.2" stroke-width="2.15"/>
+  <line x1="20" y1="75" x2="220" y2="75" stroke="#0d4f9e" stroke-opacity="0.2" stroke-width="2.15"/>
   <text x="235" y="78" font-family="sans-serif" font-size="9" fill="#888">strong</text>
   <!-- Cross-type edges -->
   <text x="390" y="16" font-family="sans-serif" font-size="11" fill="#555" text-anchor="middle">Cross-type (dashed)</text>
-  <line x1="300" y1="35" x2="480" y2="35" stroke="#8c4a3a" stroke-opacity="0.1" stroke-width="0.75" stroke-dasharray="3,3"/>
-  <line x1="300" y1="55" x2="480" y2="55" stroke="#8c4a3a" stroke-opacity="0.13" stroke-width="1.25" stroke-dasharray="3,3"/>
-  <line x1="300" y1="75" x2="480" y2="75" stroke="#8c4a3a" stroke-opacity="0.16" stroke-width="2.0" stroke-dasharray="3,3"/>
+  <line x1="300" y1="35" x2="480" y2="35" stroke="#d4261c" stroke-opacity="0.1" stroke-width="0.75" stroke-dasharray="3,3"/>
+  <line x1="300" y1="55" x2="480" y2="55" stroke="#d4261c" stroke-opacity="0.13" stroke-width="1.25" stroke-dasharray="3,3"/>
+  <line x1="300" y1="75" x2="480" y2="75" stroke="#d4261c" stroke-opacity="0.16" stroke-width="2.0" stroke-dasharray="3,3"/>
 </svg>
 
 | Property         | Same-kind edge                       | Cross-type edge                       |
@@ -173,19 +197,21 @@ Nodes are positioned by year along the x-axis. No link forces.
 
 The year range is taken from the data (earliest and latest `year` of any item),
 so a new year needs no code change. Year labels and dashed vertical gridlines
-are drawn for every other year, counting back from the latest year so that it is
+are drawn for every other year (every fourth on a phone), counting back from the latest year so that it is
 always labelled.
 
 ### 4. Theme clusters
 
 Nodes cluster around their primary theme's grid position. No link forces.
 
-Active themes are arranged in a 4-column grid. Each theme center is at:
+Every theme that is some item's primary theme gets a cell of a grid (4 columns; 3 on a
+phone) that fills the space between the bar and the legend. With `top = 105` and
+`bottom = H - 75` (140 and `H - 190` on a phone), each theme's center is at:
 
 ```
-col = index mod 4,  row = ⌊index / 4⌋
-x = W / (cols + 1) × (col + 1)
-y = H / (rows + 1) × (row + 1) + 20
+col = index mod cols,  row = ⌊index / cols⌋
+x = W / cols × (col + 0.5)
+y = top + (bottom - top) / rows × (row + 0.6)
 ```
 
 | Force       | Configuration                                   |
@@ -366,7 +392,7 @@ the origin at default sliders, and the plot is as large as possible: that
 sphere overfills the plot box by up to 25%, while 98% of the items (all of them
 on a phone) stay in the window at any 3D turn; the window is usually the limit
 (`plotScale`). The plot box spans the window below the mode switcher (top
-105 px) and above the legend (bottom 60 px), and on desktop stops short of the
+115 px; 135 px on a phone) and above the legend (bottom 60 px), and on desktop stops short of the
 slider panel's default place at the right. On a 1920×932 window the 3D cloud
 spans about 765×669 px. Each 3D axis runs 0.12 units past the items' range along it at default
 sliders (at least ±0.3), so it does not move with the sliders and its end stays

@@ -93,7 +93,7 @@ jobs:
       - name: Commit generated files
         id: commit
         run: |
-          git add index.html classic/index.html experimental/research-graph.html critters/index.html critters/blog
+          git add index.html classic/index.html experimental/research-graph.html critters/index.html critters/critters.js critters/blog
           if git diff --cached --quiet; then
             echo "No changes to generated files."
             exit 0
