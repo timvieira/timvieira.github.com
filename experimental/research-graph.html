@@ -159,6 +159,7 @@ document.documentElement.setAttribute('data-theme', rgWantedTheme());
      elements paint over ordinary content regardless of document order. */
   #plot3d{position:absolute;z-index:0;pointer-events:none;display:none;}
   #graph-container>svg{position:relative;z-index:1;}
+  #crew{position:absolute;top:0;left:0;z-index:2;pointer-events:none;}
   .legend{position:fixed;bottom:0.5rem;left:0.5rem;right:0.5rem;
     display:flex;flex-wrap:wrap;justify-content:center;
     gap:0.2rem 0.8rem;z-index:30;pointer-events:auto;
@@ -441,6 +442,8 @@ var THEMES={
 // Theme colours become CSS variables (--t-<key>), brighter in dark mode so they read on the dark
 // background; THEMES[k].color is the variable, THEMES[k].hex the original (for chips).
 (function() {
+  // The same hue, 38% of the way to ink.
+  function inkier(hex) { return '#' + [1, 3, 5].map(function(i, k) { return Math.round(parseInt(hex.slice(i, i + 2), 16) * 0.62 + [20, 17, 15][k] * 0.38).toString(16).padStart(2, '0'); }).join(''); }
   // Dark mode: keep the hue, raise the saturation and set a lightness that reads on dark.
   function forDark(hex) {
     var n = parseInt(hex.slice(1), 16), r = (n >> 16) / 255, g = ((n >> 8) & 255) / 255, b = (n & 255) / 255;
@@ -457,7 +460,7 @@ var THEMES={
     THEMES[k].hex = hex;
     var n = parseInt(hex.slice(1), 16);   // ink or paper on top of the colour, whichever reads
     THEMES[k].on = 0.3 * (n >> 16) + 0.59 * ((n >> 8) & 255) + 0.11 * (n & 255) > 125 ? '#14110f' : '#fffdf6';
-    light.push('--t-' + k + ':' + hex, '--x-' + k + ':color-mix(in srgb,' + hex + ' 62%,#14110f)');
+    light.push('--t-' + k + ':' + hex, '--x-' + k + ':' + inkier(hex));
     dark.push('--t-' + k + ':' + forDark(hex), '--x-' + k + ':var(--t-' + k + ')');
     THEMES[k].color = 'var(--t-' + k + ')';
     THEMES[k].text = 'var(--x-' + k + ')';   // the same hue, dark enough for words
@@ -469,9 +472,11 @@ var THEMES={
   document.head.appendChild(st);
 })();
 // A CSS colour as a concrete value (resolving var(--x)), for three.js.
+var cssColors = {};   // remembered until the theme changes
 function cssColor(v) {
   var m = /^var\((--[^)]+)\)$/.exec(v);
-  return m ? getComputedStyle(document.documentElement).getPropertyValue(m[1]).trim() : v;
+  if (!m) return v;
+  return cssColors[m[1]] || (cssColors[m[1]] = getComputedStyle(document.documentElement).getPropertyValue(m[1]).trim());
 }
 function isDark() {
   var t = document.documentElement.getAttribute('data-theme');
@@ -609,56 +614,93 @@ var zoneRight=g.append('text').attr('class','zone-label').attr('x',W*0.78).attr(
 var barrierLine=g.append('line').attr('x1',MID).attr('y1',30).attr('x2',MID).attr('y2',H-30).style('stroke','var(--ink)').attr('stroke-opacity',0).attr('stroke-width',1).attr('stroke-dasharray','6,6');
 
 // Theme links are drawn only in the force layout, where they shape it (see setLinksVisible).
-var linkLayer=g.append('g').style('display','none');
-var link=linkLayer.selectAll('line').data(edges).join('line')
-  .style('stroke',function(d){return THEMES[d.shared[0]].color;})
-  .attr('stroke-opacity',function(d){return d.crossType?0.07+d.strength*0.015:0.05+d.strength*0.025;})
-  .attr('stroke-width',function(d){return d.crossType?0.5+d.strength*0.25:0.35+d.strength*0.3;})
-  .attr('stroke-dasharray',function(d){return d.crossType?'3,3':null;});
+var linksOn=false;
+function linkLook(l){return l.crossType?[0.07+l.strength*0.015,0.5+l.strength*0.25]:[0.05+l.strength*0.025,0.35+l.strength*0.3];}
+function linkEnds(l){return[typeof l.source==='object'?l.source.id:l.source,typeof l.target==='object'?l.target.id:l.target];}
 
+// The nodes in the SVG are only invisible discs to hover, tap and drag; drawing happens on a canvas (see "The crew").
 var node=g.append('g').selectAll('g').data(allNodes).join('g').attr('cursor','pointer')
   .call(d3.drag().filter(function(e){return !is3D()&&!e.ctrlKey&&!e.button;}).on('start',function(e,d){if(!e.active)simulation.alphaTarget(0.3).restart();d.fx=d.x;d.fy=d.y;}).on('drag',function(e,d){d.fx=e.x;d.fy=e.y;}).on('end',function(e,d){if(!e.active)simulation.alphaTarget(0);d.fx=null;d.fy=null;}));
 
 // A larger invisible disc under each node, so small nodes are easy to hover and tap.
 node.append('circle').attr('class','hit').attr('r',12).attr('fill','transparent').attr('stroke','none');
-// A solid backing in the page colour under each node, so grid lines never show through it.
-node.each(function(d){var el=d3.select(this),r=nodeR(d);if(d.kind==='paper')el.append('circle').attr('class','backing').attr('r',r+0.75).style('fill','var(--bg)');else el.append('rect').attr('class','backing').attr('x',-r-0.75).attr('y',-r-0.75).attr('width',2*r+1.5).attr('height',2*r+1.5).attr('rx',1.5).style('fill','var(--bg)');});
-node.each(function(d){var el=d3.select(this);if(d.kind==='paper'){el.append('circle').attr('class','shape').attr('r',nodeR(d)).style('fill',nodeColor(d)).attr('fill-opacity',baseFill(d)).style('stroke',nodeColor(d)).attr('stroke-opacity',0.3).attr('stroke-width',1);}else{var r=nodeR(d);el.append('rect').attr('class','shape').attr('x',-r).attr('y',-r).attr('width',r*2).attr('height',r*2).attr('rx',1).attr('ry',1).style('fill',nodeColor(d)).attr('fill-opacity',baseFill(d)).style('stroke',nodeColor(d)).attr('stroke-opacity',0.25).attr('stroke-width',0.8);}});
-// Every node is a little critter: round for a paper, square for a post, with legs, and eyes that follow the pointer.
-var EYE='#fffdf6',PUPIL='#14110f';
-node.each(function(d){
-  var el=d3.select(this),r=nodeR(d),k=r/7.5;
-  d.legs=el.insert('path','.backing').attr('class','face legs').attr('fill','none').style('stroke','var(--ink)').attr('stroke-width',1.6*k).attr('stroke-linecap','round').attr('d',stride(r,0,0)).node();
-  var f=el.append('g').attr('class','face').attr('transform','scale('+k+')');
-  d.eyes=f.append('g').node();
-  var e=d3.select(d.eyes);
-  e.selectAll('ellipse').data([-2.8,2.8]).join('ellipse').attr('cx',function(x){return x;}).attr('cy',-1.5).attr('rx',2.3).attr('ry',2.6).attr('fill',EYE);
-  d.pupils=e.append('path').attr('d','M-2.8,-1.5h0M2.8,-1.5h0').attr('stroke',PUPIL).attr('stroke-width',2.5).attr('stroke-linecap','round').node();
-  if(d.award)f.append('g').html('<path d="M3.6,-5.2l-1.2,4.6 2.4,-1.3 1.6,2.2 1,-4.8z" fill="#d4261c"/><circle cx="6" cy="-7" r="3.4" fill="#f5b414" stroke="#14110f" stroke-width="0.9"/>');   // a rosette for an award
-});
-function stride(r,up,down){return'M'+(-r*0.4)+','+(r*0.7)+'V'+(r*1.5-up).toFixed(1)+'M'+(r*0.4)+','+(r*0.7)+'V'+(r*1.5-down).toFixed(1);}
-// How much of each critter shows: its legs and eyes dim along with its body.
-function faces(f){node.selectAll('.face').transition().duration(600).attr('opacity',f);}
-// Life: legs step while a critter is being moved, eyes look at the pointer (or wander), and now and then somebody blinks.
-(function(){
-  if(window.matchMedia('(prefers-reduced-motion: reduce)').matches)return;
-  var at=null,frame=0;
+// ═══════════════════════════════════════════════
+// The crew: every node is a little critter, round for a paper, square for a post, with legs, and eyes that follow the
+// pointer. They and the theme links are drawn on one canvas over the SVG, and only when something has changed, because
+// moving some 1,800 SVG elements every frame was too slow on phones.
+// ═══════════════════════════════════════════════
+var crew=(function(){
+  var cv=document.createElement('canvas'),c=cv.getContext('2d'),TAU=Math.PI*2,due=true,at=null,frame=0,looked=0,hits=true,lastT='',order=null;
+  cv.id='crew';document.getElementById('graph-container').appendChild(cv);
+  var calm=window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  allNodes.forEach(function(d){d.a=d.ta=1;d.gx=d.gy=0;d.look=Math.random()*TAU;d.q=0;d.depth=1;});
+  edges.forEach(function(l){var k=linkLook(l);l.o=l.to=k[0];l.w=l.tw=k[1];});
   addEventListener('pointermove',function(e){at=[e.clientX,e.clientY];},{passive:true});
   document.addEventListener('pointerleave',function(){at=null;});
   addEventListener('pointerup',function(e){if(e.pointerType!=='mouse')setTimeout(function(){at=null;},900);});
-  (function live(){
-    requestAnimationFrame(live);
-    if(document.hidden||currentMode==='cards'||++frame%2)return;
-    var t=d3.zoomTransform(svg.node()),p=at&&t.invert(at),now=performance.now();
-    allNodes.forEach(function(d,i){
-      var r=nodeR(d),dx=d.x-(d.px===undefined?d.x:d.px),dy=d.y-(d.py===undefined?d.y:d.py),v=Math.hypot(dx,dy);d.px=d.x;d.py=d.y;
-      if(v>0.15){d.step=(d.step||i)+Math.min(1.1,0.25+v*0.18);var q=Math.sin(d.step)*r*0.5;d.legs.setAttribute('d',stride(r,Math.max(0,q),Math.max(0,-q)));d.walking=true;}
-      else if(d.walking){d.walking=false;d.legs.setAttribute('d',stride(r,0,0));}
-      var a,m=1.1;if(p){var ex=p[0]-d.x,ey=p[1]-d.y,L=Math.hypot(ex,ey);m=Math.min(1.1,L/12);a=Math.atan2(ey,ex);}else a=Math.sin(now/2600+i*1.7)*3;
-      var g=(Math.cos(a)*m).toFixed(1)+','+(Math.sin(a)*m).toFixed(1);if(g!==d.gaze){d.gaze=g;d.pupils.setAttribute('transform','translate('+g+')');}
+  function near(o,k,to){var v=o[k],e=to-v;if(!e)return false;o[k]=calm||Math.abs(e)<0.004?to:v+e*0.16;return true;}
+  function body(d,r){c.beginPath();if(d.kind==='paper')c.arc(0,0,r,0,TAU);else c.rect(-r,-r,2*r,2*r);}
+  function critter(d,now,bg,ink){
+    var r=nodeR(d),k=r/7.5,a=d.a*d.depth,y=d.y,h=d.hop?(now-d.hop)/340:1;if(h<1)y-=36*h*(1-h);
+    c.save();c.translate(d.x,y);
+    if(a<0.99){c.globalAlpha=1;c.fillStyle=bg;body(d,r+0.75);c.fill();}   // nothing behind shows through a pale one
+    c.globalAlpha=a;c.strokeStyle=ink;c.lineWidth=1.6*k;c.beginPath();
+    c.moveTo(-r*0.4,r*0.7);c.lineTo(-r*0.4,r*1.5-Math.max(0,d.q)*r*0.5);c.moveTo(r*0.4,r*0.7);c.lineTo(r*0.4,r*1.5-Math.max(0,-d.q)*r*0.5);c.stroke();
+    c.fillStyle=cssColor(nodeColor(d));body(d,r);c.fill();c.scale(k,k);
+    var shut=now<d.blink;
+    c.fillStyle='#fffdf6';c.beginPath();
+    if(shut){c.rect(-5,-1.8,4.4,0.8);c.rect(0.6,-1.8,4.4,0.8);}
+    else{c.ellipse(-2.8,-1.5,2.3,2.6,0,0,TAU);c.moveTo(5.1,-1.5);c.ellipse(2.8,-1.5,2.3,2.6,0,0,TAU);}
+    c.fill();
+    if(!shut){c.fillStyle='#14110f';c.beginPath();c.arc(-2.8+d.gx,-1.5+d.gy,1.25,0,TAU);c.moveTo(4.05+d.gx,-1.5+d.gy);c.arc(2.8+d.gx,-1.5+d.gy,1.25,0,TAU);c.fill();}
+    if(d.award){   // a rosette
+      c.fillStyle='#d4261c';c.beginPath();c.moveTo(3.6,-5.2);c.lineTo(2.4,-0.6);c.lineTo(4.8,-1.9);c.lineTo(6.4,0.3);c.lineTo(7.4,-4.5);c.closePath();c.fill();
+      c.fillStyle='#f5b414';c.strokeStyle='#14110f';c.lineWidth=0.9;c.beginPath();c.arc(6,-7,3.4,0,TAU);c.fill();c.stroke();
+    }
+    c.restore();
+  }
+  function draw(t,now){
+    var k=Math.min(2,window.devicePixelRatio||1),w=Math.round(W*k),h=Math.round(H*k);
+    if(cv.width!==w||cv.height!==h){cv.width=w;cv.height=h;cv.style.width=W+'px';cv.style.height=H+'px';}
+    c.setTransform(1,0,0,1,0,0);c.clearRect(0,0,w,h);c.setTransform(k*t.k,0,0,k*t.k,k*t.x,k*t.y);c.lineCap='butt';
+    if(linksOn)edges.forEach(function(l){
+      var a=l.source,b=l.target;if(typeof a!=='object'||l.o<0.012)return;
+      c.globalAlpha=l.o;c.lineWidth=l.w;c.strokeStyle=cssColor(THEMES[l.shared[0]].color);c.setLineDash(l.crossType?[3,3]:[]);
+      c.beginPath();c.moveTo(a.x,a.y);c.lineTo(b.x,b.y);c.stroke();
     });
-    if(Math.random()<0.12){var b=allNodes[Math.floor(Math.random()*N)];b.eyes.setAttribute('transform','translate(0,-1.35) scale(1,0.1)');setTimeout(function(){b.eyes.removeAttribute('transform');},130);}
-  })();
+    c.setLineDash([]);c.lineCap='round';
+    var bg=cssColor('var(--bg)'),ink=cssColor('var(--ink)');
+    (is3D()&&order||allNodes).forEach(function(d){critter(d,now,bg,ink);});
+  }
+  // The hover and tap discs follow, a little less often while things are moving.
+  function place(){node.attr('transform',function(d){return'translate('+d.x.toFixed(1)+','+d.y.toFixed(1)+')';});}
+  function live(){
+    requestAnimationFrame(live);
+    if(document.hidden||currentMode==='cards')return;
+    var now=performance.now(),t=is3D()?d3.zoomIdentity:d3.zoomTransform(svg.node()),key=t.k+','+t.x+','+t.y,p=at&&t.invert(at),moved=false;frame++;
+    if(key!==lastT){lastT=key;due=true;}
+    var glance=!calm&&!p&&now-looked>1300;if(glance)looked=now;   // with no pointer, a few look somewhere else now and then
+    if(!calm&&Math.random()<0.03){var b=allNodes[Math.floor(Math.random()*N)];b.blink=now+130;due=true;setTimeout(function(){due=true;},140);}
+    allNodes.forEach(function(d,i){
+      var dx=d.x-(d.px===undefined?d.x:d.px),dy=d.y-(d.py===undefined?d.y:d.py),v=Math.hypot(dx,dy);d.px=d.x;d.py=d.y;
+      if(v>0.02){moved=due=true;}
+      if(v>0.1&&!calm){d.step=(d.step||i)+Math.min(0.6,0.13+v*0.16);d.q=Math.sin(d.step);}else if(d.q){d.q=0;due=true;}
+      if(near(d,'a',d.ta))due=true;
+      if(d.hop){due=true;if(now-d.hop>340)d.hop=0;}
+      if(calm)return;
+      var m=1.1;if(p){var ex=p[0]-d.x,ey=p[1]-d.y;m=Math.min(1.1,Math.hypot(ex,ey)/12);d.look=Math.atan2(ey,ex);}else if(glance&&Math.random()<0.16)d.look=Math.random()*TAU;
+      var gx=Math.round(Math.cos(d.look)*m*10)/10,gy=Math.round(Math.sin(d.look)*m*10)/10;if(gx!==d.gx||gy!==d.gy){d.gx=gx;d.gy=gy;due=true;}
+    });
+    if(linksOn)edges.forEach(function(l){var x=near(l,'o',l.to),y=near(l,'w',l.tw);if(x||y)due=true;});
+    if(moved)hits=true;if(hits&&(!moved||frame%8===0)){hits=moved;place();}
+    if(due){due=false;draw(t,now);}
+  }
+  requestAnimationFrame(live);
+  return{
+    dim:function(f){allNodes.forEach(function(d){d.ta=f?f(d):1;});},                         // how much of each critter shows
+    links:function(f){edges.forEach(function(l){var k=f?f(l):linkLook(l);l.to=k[0];l.tw=k[1];});},   // each link's opacity and width
+    stack:function(o){order=o;due=true;},hop:function(d){if(!calm)d.hop=performance.now();},redraw:function(){due=true;}
+  };
 })();
 
 // Tooltip + Detail Panel + Pinning
@@ -677,15 +719,10 @@ function getConnected(d) { var s = new Set(getSimilar(d)); s.add(d.id); return s
 
 function highlightNode(d){
   var conn=getConnected(d);
-  node.selectAll('.shape').transition().duration(600)
-    .attr('fill-opacity',function(n){return conn.has(n.id)?1:0.22;})
-    .attr('stroke-opacity',function(n){return conn.has(n.id)?0.5:0.12;});
-  faces(function(n){return conn.has(n.id)?1:0.22;});
+  crew.dim(function(n){return conn.has(n.id)?1:0.22;});
   // Theme links stay visible only between the item and its similar items.
-  var lit=function(l){var s=typeof l.source==='object'?l.source.id:l.source;var t=typeof l.target==='object'?l.target.id:l.target;return(s===d.id&&conn.has(t))||(t===d.id&&conn.has(s));};
-  link.transition().duration(600)
-    .attr('stroke-opacity',function(l){return lit(l)?0.4+l.strength*0.1:0.04;})
-    .attr('stroke-width',function(l){return lit(l)?1.2+l.strength*0.6:0.15;});
+  var lit=function(l){var e=linkEnds(l);return(e[0]===d.id&&conn.has(e[1]))||(e[1]===d.id&&conn.has(e[0]));};
+  crew.links(function(l){return lit(l)?[0.4+l.strength*0.1,1.2+l.strength*0.6]:[0.04,0.15];});
 }
 
 // The item's own act from the homepage (critters/critters.js); without that script there is just no picture.
@@ -777,7 +814,7 @@ function pinNode(d){
   tooltip.classList.remove('visible');
   highlightNode(d);
   showDetailPanel(d);
-  if(!reducedMotion)d3.select(d.eyes.parentNode.parentNode).selectAll('.shape,.face,.backing').interrupt('hop').transition('hop').duration(170).ease(d3.easeQuadOut).style('translate','0 -9px').transition().duration(170).ease(d3.easeQuadIn).style('translate','0 0px');
+  crew.hop(d);
 }
 
 function unpinNode(){
@@ -840,27 +877,29 @@ node.on('pointerdown.no-orbit',function(e){if(is3D())e.stopPropagation();});
 document.getElementById('detail-close').addEventListener('click',function(){unpinNode();});
 document.addEventListener('keydown',function(e){if(e.key==='Escape'){unpinNode();var hadFilter=activeFilter||activeKindFilter;activeFilter=null;activeKindFilter=null;if(hadFilter){document.querySelectorAll('.legend-item').forEach(function(el){el.classList.remove('dimmed');});document.querySelectorAll('.shape-filter').forEach(function(el){el.style.opacity='';});resetHL();}}});
 
-function baseFill(d){return 1;}
-function resetHL(){if(activeFilter||activeKindFilter)return;faces(1);node.selectAll('.shape').transition().duration(600).attr('fill-opacity',baseFill).attr('stroke-opacity',function(d){return d.kind==='paper'?0.3:0.25;});link.transition().duration(600).attr('stroke-opacity',function(d){return d.crossType?0.07+d.strength*0.015:0.05+d.strength*0.025;}).attr('stroke-width',function(d){return d.crossType?0.5+d.strength*0.25:0.35+d.strength*0.3;});}
+function resetHL(){if(activeFilter||activeKindFilter)return;crew.dim();crew.links();}
 
 // Legend
 var legendEl=document.getElementById('legend');
 var activeKindFilter=null;
+// Show one set of items (ids), and the links within it.
+function only(m){
+  crew.dim(function(n){return m.has(n.id)?1:0.08;});
+  crew.links(function(l){var e=linkEnds(l);return[m.has(e[0])&&m.has(e[1])?0.3:0.005,linkLook(l)[1]];});
+}
 function applyKindFilter(kind){
   if(activeKindFilter===kind){activeKindFilter=null;resetHL();document.querySelectorAll('.shape-filter').forEach(function(el){el.style.opacity='';});return;}
   activeKindFilter=kind;
   document.querySelectorAll('.shape-filter').forEach(function(el){el.style.opacity=el.dataset.kind===kind?'1':'0.35';});
   var m=new Set(allNodes.filter(function(n){return n.kind===kind;}).map(function(n){return n.id;}));
-  node.selectAll('.shape').transition().duration(600).attr('fill-opacity',function(n){return m.has(n.id)?1:0.08;}).attr('stroke-opacity',function(n){return m.has(n.id)?0.5:0.015;});
-  faces(function(n){return m.has(n.id)?1:0.08;});
-  link.transition().duration(600).attr('stroke-opacity',function(l){var s=typeof l.source==='object'?l.source.id:l.source;var t=typeof l.target==='object'?l.target.id:l.target;return(m.has(s)&&m.has(t))?0.3:0.005;});
+  only(m);
 }
 var shapeLeg=document.createElement('div');shapeLeg.style.cssText='display:flex;gap:0.6rem;margin-right:0.4rem;padding-right:0.6rem;border-right:1px solid var(--border);';
 var shapeStyle='font-family:var(--font-serif);font-size:13px;color:var(--ink);display:flex;align-items:center;gap:0.2rem;cursor:pointer;transition:opacity 0.2s;';
 var paperSpan=document.createElement('span');paperSpan.className='shape-filter';paperSpan.dataset.kind='paper';paperSpan.style.cssText=shapeStyle;paperSpan.innerHTML='<svg width="16" height="17"><path d="M5.4,11v5M10.6,11v5" stroke-width="1.6" stroke-linecap="round" style="stroke:var(--ink)"/><circle cx="8" cy="7.2" r="6.8" fill="#d4261c"/><ellipse cx="5.6" cy="6" rx="1.9" ry="2.2" fill="#fffdf6"/><ellipse cx="10.4" cy="6" rx="1.9" ry="2.2" fill="#fffdf6"/><circle cx="5.8" cy="6.3" r="1" fill="#14110f"/><circle cx="10.6" cy="6.3" r="1" fill="#14110f"/></svg>paper';paperSpan.addEventListener('click',function(){applyKindFilter('paper');});paperSpan.addEventListener('mouseenter',function(){this.style.opacity='1';});paperSpan.addEventListener('mouseleave',function(){if(activeKindFilter&&activeKindFilter!=='paper')this.style.opacity='0.35';else if(!activeKindFilter)this.style.opacity='';});
 var blogSpan=document.createElement('span');blogSpan.className='shape-filter';blogSpan.dataset.kind='blog';blogSpan.style.cssText=shapeStyle;blogSpan.innerHTML='<svg width="16" height="17"><path d="M5.4,11v5M10.6,11v5" stroke-width="1.6" stroke-linecap="round" style="stroke:var(--ink)"/><rect x="1.4" y="0.8" width="13.2" height="12.6" fill="#0d4f9e"/><ellipse cx="5.6" cy="6" rx="1.9" ry="2.2" fill="#fffdf6"/><ellipse cx="10.4" cy="6" rx="1.9" ry="2.2" fill="#fffdf6"/><circle cx="5.8" cy="6.3" r="1" fill="#14110f"/><circle cx="10.6" cy="6.3" r="1" fill="#14110f"/></svg>post';blogSpan.addEventListener('click',function(){applyKindFilter('blog');});blogSpan.addEventListener('mouseenter',function(){this.style.opacity='1';});blogSpan.addEventListener('mouseleave',function(){if(activeKindFilter&&activeKindFilter!=='blog')this.style.opacity='0.35';else if(!activeKindFilter)this.style.opacity='';});
 shapeLeg.appendChild(paperSpan);shapeLeg.appendChild(blogSpan);legendEl.appendChild(shapeLeg);
-Object.keys(THEMES).forEach(function(key){var theme=THEMES[key];if(!allNodes.some(function(n){return n.themes.indexOf(key)>=0;}))return;var item=document.createElement('div');item.className='legend-item';item.dataset.theme=key;item.innerHTML='<div class="legend-dot" style="background:'+theme.color+'"></div>'+theme.label;item.addEventListener('click',function(){if(activeFilter===key){activeFilter=null;document.querySelectorAll('.legend-item').forEach(function(el){el.classList.remove('dimmed');});resetHL();}else{activeFilter=key;document.querySelectorAll('.legend-item').forEach(function(el){el.classList.toggle('dimmed',el.dataset.theme!==key);});var m=new Set(allNodes.filter(function(n){return n.themes.indexOf(key)>=0;}).map(function(n){return n.id;}));node.selectAll('.shape').transition().duration(600).attr('fill-opacity',function(n){return m.has(n.id)?1:0.08;}).attr('stroke-opacity',function(n){return m.has(n.id)?0.5:0.015;});faces(function(n){return m.has(n.id)?1:0.08;});link.transition().duration(600).attr('stroke-opacity',function(l){var s=typeof l.source==='object'?l.source.id:l.source;var t=typeof l.target==='object'?l.target.id:l.target;return(m.has(s)&&m.has(t))?0.3:0.005;});}});legendEl.appendChild(item);});
+Object.keys(THEMES).forEach(function(key){var theme=THEMES[key];if(!allNodes.some(function(n){return n.themes.indexOf(key)>=0;}))return;var item=document.createElement('div');item.className='legend-item';item.dataset.theme=key;item.innerHTML='<div class="legend-dot" style="background:'+theme.color+'"></div>'+theme.label;item.addEventListener('click',function(){if(activeFilter===key){activeFilter=null;document.querySelectorAll('.legend-item').forEach(function(el){el.classList.remove('dimmed');});resetHL();}else{activeFilter=key;document.querySelectorAll('.legend-item').forEach(function(el){el.classList.toggle('dimmed',el.dataset.theme!==key);});var m=new Set(allNodes.filter(function(n){return n.themes.indexOf(key)>=0;}).map(function(n){return n.id;}));only(m);}});legendEl.appendChild(item);});
 
 // ═══════════════════════════════════════════════
 // Simulation + layout modes
@@ -868,7 +907,7 @@ Object.keys(THEMES).forEach(function(key){var theme=THEMES[key];if(!allNodes.som
 var simulation=d3.forceSimulation(allNodes).velocityDecay(0.55).alphaDecay(0.015);
 var currentMode='semantic';
 
-function setLinksVisible(on){linkLayer.style('display',on?null:'none');}
+function setLinksVisible(on){linksOn=on;crew.redraw();}
 function showZones(on){zoneLeft.transition().duration(800).style('opacity',on?0.45:0);zoneRight.transition().duration(800).style('opacity',on?0.45:0);barrierLine.transition().duration(800).attr('stroke-opacity',on?0.06:0);}
 
 // The force layout's spacing was tuned for a desktop window; on a smaller screen every length
@@ -1653,7 +1692,7 @@ function buildPlot3() {
   var host = document.getElementById('graph-container');
   host.insertBefore(canvas, host.firstChild);
   var renderer = new THREE.WebGLRenderer({canvas: canvas, antialias: true, alpha: true});
-  renderer.setPixelRatio(Math.min(2, window.devicePixelRatio || 1));
+  renderer.setPixelRatio(Math.min(innerWidth < 700 ? 1.5 : 2, window.devicePixelRatio || 1));
   var scene = new THREE.Scene();
   var camera = new THREE.OrthographicCamera(-1, 1, 1, -1, -50, 50);
   camera.position.set(1.6, 1.2, 2.2);
@@ -1706,6 +1745,7 @@ function buildPlot3() {
 
 // Colour the floor for the current theme: ink over the background, fading out with distance.
 function paintFloor() {
+  plot3.dirty = true;
   var P3 = plot3, THREE = P3.THREE, R = P3.floorR;
   var bg = new THREE.Color(BG()), ink = new THREE.Color(INK()), c = new THREE.Color();
   var strength = isDark() ? 0.11 : 0.2;   // light ink on a dark ground reads stronger
@@ -1777,6 +1817,7 @@ function enter3D(animate) {
 // the visitor's pan (in pixels). Panning slides the picture, so the view still turns about the
 // origin, as in the dpp-lm-demo.
 function frame3() {
+  plot3.dirty = true;
   var P3 = plot3, B = semBox, k = P3.k, ox = B.cx + P3.pan[0], oy = B.cy + P3.pan[1];
   P3.camera.left = -ox / k; P3.camera.right = (W - ox) / k;
   P3.camera.top = oy / k; P3.camera.bottom = -(H - oy) / k;
@@ -1836,7 +1877,7 @@ function leave3D() {
   cancelAnimationFrame(plot3.raf); plot3.raf = 0;
   plot3.controls.enabled = false;
   plot3.canvas.style.display = 'none';
-  node.selectAll('.shape').attr('opacity', null);
+  allNodes.forEach(function(d) { d.depth = 1; });
   svg.call(zoomBehavior);
   clearModeLabels();
 }
@@ -1847,6 +1888,7 @@ function project3(p) {
 }
 
 function draw3Labels() {
+  if (plot3) plot3.dirty = true;
   semUnder.selectAll('*').remove();
   var t = modeLabels.selectAll('text.axis3-label').data(sem.dims);
   t.exit().remove();
@@ -1891,6 +1933,12 @@ function loop3() {
     P3.turn -= step;
   }
   P3.controls.update();
+  // Nothing has moved since the last frame: leave the picture as it is.
+  var gliding = !!P3.morph || P3.turn > 0 || P3.P.some(function(p, i) { return Math.abs(p[0] - P3.T[i][0]) + Math.abs(p[1] - P3.T[i][1]) + Math.abs(p[2] - P3.T[i][2]) > 5e-4; }) ||
+    P3.ext.some(function(e, k) { return Math.abs(e[0] - P3.extT[k][0]) + Math.abs(e[1] - P3.extT[k][1]) > 5e-4; });
+  var cam = P3.camera, view = [cam.position.x, cam.position.y, cam.position.z, cam.zoom, cam.left, cam.right, cam.top, cam.bottom].map(function(v) { return v.toFixed(4); }).join(',');
+  if (!gliding && !P3.dirty && view === P3.view) return;
+  P3.view = view; P3.dirty = gliding;   // one more frame after the last glide
   // Bring the camera's matrices up to date now: three.js would only do it inside render(), so the
   // SVG nodes and labels, projected below, would trail the drawn axes and floor by a frame.
   P3.camera.updateMatrixWorld();
@@ -1916,7 +1964,6 @@ function loop3() {
     d.x = m ? m.from[i][0] + (scr[i][0] - m.from[i][0]) * e : scr[i][0];
     d.y = m ? m.from[i][1] + (scr[i][1] - m.from[i][1]) * e : scr[i][1];
   });
-  drawPositions();
   // Nearer items on top and more opaque (orthographic depth runs -1 near to 1 far).
   var z = scr.map(function(q) { return q[2]; }), zmin = Math.min.apply(null, z), zmax = Math.max.apply(null, z);
   // Re-stack only when an item has clearly passed another: depths are compared in 25 bands of
@@ -1936,12 +1983,12 @@ function loop3() {
       var rank = {}; order.forEach(function(i, r) { rank[allNodes[i].id] = r; });
       P3.rank = rank;
       node.sort(function(a, b) { return rank[a.id] - rank[b.id]; });
+      crew.stack(order.map(function(i) { return allNodes[i]; }));
     }
     P3.sortedAt = now;
   }
-  var zi = {}; allNodes.forEach(function(d, i) { zi[d.id] = z[i]; });
-  // On the shape only: the backing stays solid, so nothing behind shows through.
-  node.selectAll('.shape').attr('opacity', function(d) { return (0.7 + 0.3 * (zmax - zi[d.id]) / ((zmax - zmin) || 1)).toFixed(2); });
+  allNodes.forEach(function(d, i) { d.depth = 0.7 + 0.3 * (zmax - z[i]) / ((zmax - zmin) || 1); });
+  crew.redraw();
   // Axis colours: the dimension's colour, faded toward the background on the far side.
   var c = new P3.THREE.Color(), bg = new P3.THREE.Color(P3.bgNow || (P3.bgNow = BG())), v = new P3.THREE.Vector3();
   P3.axes.forEach(function(line, k) {
@@ -1978,6 +2025,7 @@ function loop3() {
     if (root.getAttribute('data-theme') === theme) return;
     function swap() {
       root.setAttribute('data-theme', theme);
+      cssColors = {}; crew.redraw();
       label();
       if (plot3) { plot3.bgNow = null; paintFloor(); }
       resetHL();
@@ -1998,8 +2046,9 @@ function loop3() {
 })();
 
 applySemanticMode();
-function drawPositions(){link.attr('x1',function(d){return d.source.x;}).attr('y1',function(d){return d.source.y;}).attr('x2',function(d){return d.target.x;}).attr('y2',function(d){return d.target.y;});node.attr('transform',function(d){return'translate('+d.x+','+d.y+')';});}
-simulation.on('tick',drawPositions);
+// On a phone the little sign holds still, to leave the time to the graph.
+if (window.critters && innerWidth < 700) setTimeout(function() { window.critters.unmount(document.querySelector('#home canvas')); }, 1500);
+// Positions are read by the crew's own loop, which draws only what changed.
 
 
 var MODE_DESCS={force:'force-directed · shared themes attract · papers left, blog right',timeline:'positioned by year · papers above, blog below',theme:'clustered by primary research theme',semantic:'nearby items are about similar things · sliders reshape the map',cards:'filterable card grid · click to open'};
