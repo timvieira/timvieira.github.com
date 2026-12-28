@@ -11,7 +11,7 @@
 <style>
 :root{color-scheme:light;--paper:#f7f0dd;--ink:#14110f;--soft:#5a5146;--red:#b81d17}
 *{box-sizing:border-box;min-width:0}
-html{scroll-behavior:smooth;scroll-padding-top:16px}
+html{scroll-behavior:smooth;scroll-padding-top:100px}
 body{margin:0;background:var(--paper);color:var(--ink);font:16.5px/1.52 'Libre Caslon Text','Big Caslon',Georgia,serif;overflow-x:clip}
 .wrap{max-width:1160px;margin:0 auto;padding:0 20px}
 a{color:inherit;text-decoration-thickness:1px;text-underline-offset:4px}a:hover{color:var(--red)}
@@ -35,7 +35,6 @@ header{position:relative;overflow:hidden}header .wrap{display:flex;flex-wrap:wra
 header h1{flex:1 1 320px;max-width:520px;aspect-ratio:452/262}h1 span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 .intro{flex:1 1 320px;padding-bottom:70px;position:relative;pointer-events:none}.intro a{pointer-events:auto}@media(max-width:735px){header h1{margin-bottom:36px}.intro{padding-bottom:0;pointer-events:auto}}.intro .big{font-size:25px;line-height:1.35;text-wrap:pretty}
 nav{display:flex;flex-wrap:wrap;gap:0 20px}nav a{padding:9px 0}
-.here{font-size:23px;gap:0 24px;border-bottom:2px solid var(--ink);padding-bottom:4px;margin-bottom:6px}.here a{text-decoration:none}.here a:hover{text-decoration:underline;text-decoration-thickness:2px}
 .away{font-size:15px;font-style:italic;color:var(--soft)}
 .parade{height:120px;margin-top:8px}.parade canvas{height:120px}
 </style>
@@ -45,11 +44,23 @@ nav{display:flex;flex-wrap:wrap;gap:0 20px}nav a{padding:9px 0}
 <h1><span>Tim Vieira</span></h1>
 <div class="intro">
 <p class="big">I make language models more controllable and programmable, using probabilistic inference.</p>
-<nav class="here" aria-label="On this page"><a href="#papers">Papers</a><a href="#blog">Blog</a><a href="#about">About</a><a href="#fun">Fun</a></nav>
 <nav class="away" aria-label="Elsewhere"><a href="https://scholar.google.com/citations?user=Avtv7FkAAAAJ&amp;hl=en">Scholar</a><a href="https://github.com/timvieira">GitHub</a><a href="https://x.com/xtimv">X</a><a href="https://www.linkedin.com/in/tim-vieira-608b0396/">LinkedIn</a><a href="https://www.instagram.com/tim.vieira/">Instagram</a></nav>
 </div>
 </div>
 </header>
+
+<style>
+#doors{position:sticky;top:0;z-index:4;background:var(--paper);border-bottom:2px solid var(--ink)}#doors{display:block}.chips button:disabled{opacity:.35;cursor:default}#moretags{text-decoration:underline;text-underline-offset:4px}
+#doors .wrap{display:flex;gap:clamp(18px,6vw,44px);padding-top:32px}#doors canvas{position:absolute;inset:0;height:100%;pointer-events:none}
+#doors a{font-size:24px;line-height:1.2;padding:6px 0 10px;text-decoration:none;color:var(--soft)}#doors a[aria-current]{color:var(--ink);box-shadow:inset 0 -6px 0 var(--ink)}
+#rooms{position:relative;overflow:clip;min-height:70vh}#rooms>section{border-top:0;background:var(--paper)}#rooms.moving>section{box-shadow:0 0 0 2px var(--ink)}
+#haul{position:absolute;top:0;left:0;width:200px;aspect-ratio:200/90;z-index:2;pointer-events:none}
+.next{display:flex;align-items:flex-end;justify-content:flex-end;gap:10px;margin-top:36px;font-size:24px;text-decoration:none}.next canvas{width:112px;aspect-ratio:4/3}.next:hover{text-decoration:underline}
+.items .yr{grid-column:1/-1;font-size:25px;line-height:1;border-bottom:1px solid var(--ink);padding-bottom:8px;margin-top:10px}
+</style>
+<nav id="doors" aria-label="Sections"><canvas id="guide" data-act="guide" data-size="fit" aria-hidden="true"></canvas><div class="wrap"><a href="#papers">Papers</a><a href="#blog">Blog</a><a href="#about">About</a><a href="#fun">Fun</a></div></nav>
+<main id="rooms">
+<canvas id="haul" data-act="haul" data-size="200x90" aria-hidden="true" hidden></canvas>
 
 <style>
 .head{display:flex;align-items:flex-end;gap:14px}.head canvas{width:112px;aspect-ratio:4/3;flex:none}.head div{flex:1 1 0}@media(max-width:600px){.head{gap:10px}.head canvas{width:84px}h2{font-size:32px}}.head p{margin:4px 0 0;max-width:76ch;text-wrap:pretty}
@@ -159,59 +170,72 @@ nav{display:flex;flex-wrap:wrap;gap:0 20px}nav a{padding:9px 0}
 <li data-t="semantics"><canvas data-act="align" aria-hidden="true"></canvas><div><a class="t" href="https://tac.nist.gov/publications/2009/participant.papers/UI_ccg.proceedings.pdf">Relation Alignment for Textual Entailment Recognition</a><p>Mark Sammons, V. G. Vinod Vydiswaran, <b>Tim Vieira</b>, Nikhil Johri, Ming-Wei Chang, Dan Goldwasser, Vivek Srikumar, Gourab Kundu, Yuancheng Tu, Kevin Small, Josh Rule, Quang Do, Dan Roth</p><p><i>TAC 2009</i></p><p class="l"><a href="https://timvieira.github.io/doc/2009-tac-entailment.pdf">pdf</a></p></div></li>
 </ul>
 <button type="button" class="btn" id="more">Show all papers</button>
+<a class="next" href="#blog"><span>Blog</span><canvas data-act="door" aria-hidden="true"></canvas></a>
 </div></section>
 
 <section id="blog"><div class="wrap">
-<div class="head"><canvas data-act="write" aria-hidden="true"></canvas><div><h2><a href="https://timvieira.github.io/blog/">Graduate Descent</a></h2><p>My blog</p></div></div>
+<div class="head"><canvas data-act="write" aria-hidden="true"></canvas><div><h2>Graduate Descent</h2><p>My blog</p></div></div>
+<div class="chips" id="tags" role="group" aria-label="Tag"><button type="button" data-g="" aria-pressed="true">All</button><button type="button" data-g="sampling" aria-pressed="false">Sampling <small>17</small></button><button type="button" data-g="statistics" aria-pressed="false">Statistics <small>15</small></button><button type="button" data-g="notebook" aria-pressed="false">Notebook <small>12</small></button><button type="button" data-g="calculus" aria-pressed="false">Calculus <small>10</small></button><button type="button" data-g="gradient" aria-pressed="false">Gradient <small>9</small></button><button type="button" data-g="optimization" aria-pressed="false">Optimization <small>8</small></button><button type="button" data-g="sampling-without-replacement" aria-pressed="false">Sampling without replacement <small>7</small></button><button type="button" data-g="numerical" aria-pressed="false">Numerical <small>7</small></button><button type="button" data-g="tricks" aria-pressed="false">Tricks <small>7</small></button><button type="button" data-g="algorithms" aria-pressed="false">Algorithms <small>6</small></button><button type="button" data-g="monte-carlo" aria-pressed="false">Monte Carlo <small>6</small></button><button type="button" data-g="machine-learning" aria-pressed="false">Machine learning <small>6</small></button><button type="button" data-g="probability" aria-pressed="false">Probability <small>6</small></button><button type="button" data-g="linear-algebra" aria-pressed="false">Linear algebra <small>5</small></button><button type="button" data-g="importance-sampling" aria-pressed="false">Importance sampling <small>5</small></button><button type="button" data-g="gumbel" aria-pressed="false">Gumbel <small>5</small></button><button type="button" data-g="datastructures" aria-pressed="false">Data structures <small>5</small></button><button type="button" data-g="visualization" hidden aria-pressed="false">Visualization <small>4</small></button><button type="button" data-g="interactive" hidden aria-pressed="false">Interactive <small>4</small></button><button type="button" data-g="automatic-differentiation" hidden aria-pressed="false">Automatic differentiation <small>4</small></button><button type="button" data-g="rl" hidden aria-pressed="false">RL <small>3</small></button><button type="button" data-g="implicit-function-theorem" hidden aria-pressed="false">Implicit function theorem <small>3</small></button><button type="button" data-g="variance-reduction" hidden aria-pressed="false">Variance reduction <small>3</small></button><button type="button" data-g="reservoir-sampling" hidden aria-pressed="false">Reservoir sampling <small>3</small></button><button type="button" data-g="rant" hidden aria-pressed="false">Rant <small>3</small></button><button type="button" data-g="lagrange-multipliers" hidden aria-pressed="false">Lagrange multipliers <small>2</small></button><button type="button" data-g="testing" hidden aria-pressed="false">Testing <small>2</small></button><button type="button" data-g="efficiency" hidden aria-pressed="false">Efficiency <small>2</small></button><button type="button" data-g="ordered-sampling" hidden aria-pressed="false">Ordered sampling <small>2</small></button><button type="button" data-g="decision-making" hidden aria-pressed="false">Decision making <small>2</small></button><button type="button" data-g="hyperparameter-optimization" hidden aria-pressed="false">Hyperparameter optimization <small>2</small></button><button type="button" data-g="structured-prediction" hidden aria-pressed="false">Structured prediction <small>2</small></button><button type="button" data-g="linear-programming" hidden aria-pressed="false">Linear programming <small>1</small></button><button type="button" data-g="embeddings" hidden aria-pressed="false">Embeddings <small>1</small></button><button type="button" data-g="program-tracing" hidden aria-pressed="false">Program tracing <small>1</small></button><button type="button" data-g="math" hidden aria-pressed="false">Math <small>1</small></button><button type="button" data-g="counterfactual-reasoning" hidden aria-pressed="false">Counterfactual reasoning <small>1</small></button><button type="button" data-g="incremental-computation" hidden aria-pressed="false">Incremental computation <small>1</small></button><button type="button" data-g="crf" hidden aria-pressed="false">CRF <small>1</small></button><button type="button" data-g="deep-learning" hidden aria-pressed="false">Deep learning <small>1</small></button><button type="button" id="moretags">More tags</button></div>
+<p id="shownp" role="status" style="position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)"></p>
 <ul class="items" id="postlist">
-<li><canvas data-act="rewards" aria-hidden="true"></canvas><div><a class="t" href="https://timvieira.github.io/value-functions-are-lagrange-multipliers/">Value Functions Are Not Just Expected Returns</a><p><i>December 18, 2026</i></p></div></li>
-<li><canvas data-act="balance" aria-hidden="true"></canvas><div><a class="t" href="https://timvieira.github.io/steering-embeddings/">Steering Word Embeddings</a><p><i>November 27, 2026</i></p></div></li>
-<li><canvas data-act="bungee" aria-hidden="true"></canvas><div><a class="t" href="https://timvieira.github.io/blog/better-sampling-with-replacement/">Better Sampling with Replacement</a><p><i>November 2, 2026</i></p></div></li>
-<li><canvas data-act="inspect" aria-hidden="true"></canvas><div><a class="t" href="https://timvieira.github.io/testing-randomized-algorithms/">Ideas for Testing Randomized Algorithms</a><p><i>November 1, 2026</i></p></div></li>
-<li><canvas data-act="boat" aria-hidden="true"></canvas><div><a class="t" href="https://timvieira.github.io/conditional-poisson-sampling/">Conditional Poisson Sampling</a><p><i>October 28, 2026</i></p></div></li>
-<li><canvas data-act="table" aria-hidden="true"></canvas><div><a class="t" href="https://timvieira.github.io/table-theorem/">The Wobbly Table Theorem</a><p><i>March 31, 2026</i></p></div></li>
-<li><canvas data-act="twohump" aria-hidden="true"></canvas><div><a class="t" href="https://timvieira.github.io/blog/interactive-kl-divergence-fitting/">Interactive KL Divergence Fitting</a><p><i>March 13, 2026</i></p></div></li>
-<li><canvas data-act="rankone" aria-hidden="true"></canvas><div><a class="t" href="https://timvieira.github.io/blog/post/2021/03/25/fast-rank-one-updates-to-matrix-inverse/">Fast Rank-One Updates to Matrix Inverse?</a><p><i>March 25, 2021</i></p></div></li>
-<li><canvas data-act="race" aria-hidden="true"></canvas><div><a class="t" href="https://timvieira.github.io/blog/post/2021/03/20/on-the-distribution-of-the-smallest-indices/">On the Distribution of the Smallest Indices</a><p><i>March 20, 2021</i></p></div></li>
-<li><canvas data-act="lineup" aria-hidden="true"></canvas><div><a class="t" href="https://timvieira.github.io/blog/post/2021/03/18/on-the-distribution-functions-of-order-statistics/">On the Distribution Functions of Order Statistics</a><p><i>March 18, 2021</i></p></div></li>
-<li><canvas data-act="cdf" aria-hidden="true"></canvas><div><a class="t" href="https://timvieira.github.io/blog/post/2020/06/30/animation-of-the-inverse-transform-method/">Animation of the Inverse Transform Method</a><p><i>June 30, 2020</i></p></div></li>
-<li><canvas data-act="curtains" aria-hidden="true"></canvas><div><a class="t" href="https://timvieira.github.io/blog/post/2020/06/30/generating-truncated-random-variates/">Generating Truncated Random Variates</a><p><i>June 30, 2020</i></p></div></li>
-<li><canvas data-act="bar" aria-hidden="true"></canvas><div><a class="t" href="https://timvieira.github.io/blog/post/2019/09/16/algorithms-for-sampling-without-replacement/">Algorithms for Sampling Without Replacement</a><p><i>September 16, 2019</i></p></div></li>
-<li><canvas data-act="restart" aria-hidden="true"></canvas><div><a class="t" href="https://timvieira.github.io/blog/post/2019/09/06/the-restart-acceleration-trick-a-cure-for-the-heavy-tail-of-wasted-time/">The Restart Acceleration Trick: A Cure for the Heavy Tail of Wasted Time</a><p><i>September 6, 2019</i></p></div></li>
-<li><canvas data-act="wait" aria-hidden="true"></canvas><div><a class="t" href="https://timvieira.github.io/blog/post/2019/06/11/faster-reservoir-sampling-by-waiting/">Faster Reservoir Sampling by Waiting</a><p><i>June 11, 2019</i></p></div></li>
-<li><canvas data-act="toss" aria-hidden="true"></canvas><div><a class="t" href="https://timvieira.github.io/blog/post/2019/04/20/the-likelihood-ratio-gradient/">The Likelihood-Ratio Gradient</a><p><i>April 20, 2019</i></p></div></li>
-<li><canvas data-act="normball" aria-hidden="true"></canvas><div><a class="t" href="https://timvieira.github.io/blog/post/2019/04/19/steepest-ascent/">Steepest Ascent</a><p><i>April 19, 2019</i></p></div></li>
-<li><canvas data-act="blackbox" aria-hidden="true"></canvas><div><a class="t" href="https://timvieira.github.io/blog/post/2018/03/16/black-box-optimization/">Black-Box Optimization</a><p><i>March 16, 2018</i></p></div></li>
-<li><canvas data-act="relay" aria-hidden="true"></canvas><div><a class="t" href="https://timvieira.github.io/blog/post/2017/08/18/backprop-is-not-just-the-chain-rule/">Backprop Is Not Just the Chain Rule</a><p><i>August 18, 2017</i></p></div></li>
-<li><canvas data-act="jar" aria-hidden="true"></canvas><div><a class="t" href="https://timvieira.github.io/blog/post/2017/07/03/estimating-means-in-a-finite-universe/">Estimating Means in a Finite Universe</a><p><i>July 3, 2017</i></p></div></li>
-<li><canvas data-act="straddle" aria-hidden="true"></canvas><div><a class="t" href="https://timvieira.github.io/blog/post/2017/04/21/how-to-test-gradient-implementations/">How to Test Gradient Implementations</a><p><i>April 21, 2017</i></p></div></li>
-<li><canvas data-act="whatif" aria-hidden="true"></canvas><div><a class="t" href="https://timvieira.github.io/blog/post/2016/12/19/counterfactual-reasoning-and-learning-from-logged-data/">Counterfactual Reasoning and Learning from Logged Data</a><p><i>December 19, 2016</i></p></div></li>
-<li><canvas data-act="heaptree" aria-hidden="true"></canvas><div><a class="t" href="https://timvieira.github.io/blog/post/2016/11/21/heaps-for-incremental-computation/">Heaps for Incremental Computation</a><p><i>November 21, 2016</i></p></div></li>
-<li><canvas data-act="checkpoint" aria-hidden="true"></canvas><div><a class="t" href="https://timvieira.github.io/blog/post/2016/10/01/reversing-a-sequence-with-sublinear-space/">Reversing a Sequence with Sublinear Space</a><p><i>October 1, 2016</i></p></div></li>
-<li><canvas data-act="twins" aria-hidden="true"></canvas><div><a class="t" href="https://timvieira.github.io/blog/post/2016/09/25/evaluating-fx-is-as-fast-as-fx/">Evaluating ∇f(x) Is as Fast as f(x)</a><p><i>September 25, 2016</i></p></div></li>
-<li><canvas data-act="slide" aria-hidden="true"></canvas><div><a class="t" href="https://timvieira.github.io/blog/post/2016/07/04/fast-sigmoid-sampling/">Fast Sigmoid Sampling</a><p><i>July 4, 2016</i></p></div></li>
-<li><canvas data-act="chef" aria-hidden="true"></canvas><div><a class="t" href="https://timvieira.github.io/blog/post/2016/06/28/sqrt-biased-sampling/">Sqrt-Biased Sampling</a><p><i>June 28, 2016</i></p></div></li>
-<li><canvas data-act="notp" aria-hidden="true"></canvas><div><a class="t" href="https://timvieira.github.io/blog/post/2016/05/28/the-optimal-proposal-distribution-is-not-p/">The Optimal Proposal Distribution Is Not P</a><p><i>May 28, 2016</i></p></div></li>
-<li><canvas data-act="peg" aria-hidden="true"></canvas><div><a class="t" href="https://timvieira.github.io/blog/post/2016/05/27/dimensional-analysis-of-gradient-ascent/">Dimensional Analysis of Gradient Ascent</a><p><i>May 27, 2016</i></p></div></li>
-<li><canvas data-act="puppet" aria-hidden="true"></canvas><div><a class="t" href="https://timvieira.github.io/blog/post/2016/03/05/gradient-based-hyperparameter-optimization-and-the-implicit-function-theorem/">Gradient-Based Hyperparameter Optimization and the Implicit Function Theorem</a><p><i>March 5, 2016</i></p></div></li>
-<li><canvas data-act="unroll" aria-hidden="true"></canvas><div><a class="t" href="https://timvieira.github.io/blog/post/2016/01/17/multidimensional-array-index/">Multidimensional Array Index</a><p><i>January 17, 2016</i></p></div></li>
-<li><canvas data-act="duck" aria-hidden="true"></canvas><div><a class="t" href="https://timvieira.github.io/blog/post/2015/07/29/gradient-of-a-product/">Gradient of a Product</a><p><i>July 29, 2015</i></p></div></li>
-<li><canvas data-act="costume" aria-hidden="true"></canvas><div><a class="t" href="https://timvieira.github.io/blog/post/2015/04/29/multiclass-logistic-regression-and-conditional-random-fields-are-the-same-thing/">Multiclass Logistic Regression and Conditional Random Fields Are the Same Thing</a><p><i>April 29, 2015</i></p></div></li>
-<li><canvas data-act="trenchcoat" aria-hidden="true"></canvas><div><a class="t" href="https://timvieira.github.io/blog/post/2015/02/05/conditional-random-fields-as-deep-learning-models/">Conditional Random Fields as Deep Learning Models?</a><p><i>February 5, 2015</i></p></div></li>
-<li><canvas data-act="mirror" aria-hidden="true"></canvas><div><a class="t" href="https://timvieira.github.io/blog/post/2015/02/01/log-real-number-class/">Log-Real Number Class</a><p><i>February 1, 2015</i></p></div></li>
-<li><canvas data-act="reweigh" aria-hidden="true"></canvas><div><a class="t" href="https://timvieira.github.io/blog/post/2014/12/21/importance-sampling/">Importance Sampling</a><p><i>December 21, 2014</i></p></div></li>
-<li><canvas data-act="balloon" aria-hidden="true"></canvas><div><a class="t" href="https://timvieira.github.io/blog/post/2014/11/10/numerically-stable-p-norms/">Numerically Stable P-Norms</a><p><i>November 10, 2014</i></p></div></li>
-<li><canvas data-act="umbrella" aria-hidden="true"></canvas><div><a class="t" href="https://timvieira.github.io/blog/post/2014/10/06/kl-divergence-as-an-objective-function/">KL-Divergence as an Objective Function</a><p><i>October 6, 2014</i></p></div></li>
-<li><canvas data-act="sidestep" aria-hidden="true"></canvas><div><a class="t" href="https://timvieira.github.io/blog/post/2014/08/07/complex-step-derivative/">Complex-Step Derivative</a><p><i>August 7, 2014</i></p></div></li>
-<li><canvas data-act="throne" aria-hidden="true"></canvas><div><a class="t" href="https://timvieira.github.io/blog/post/2014/08/01/gumbel-max-trick-and-weighted-reservoir-sampling/">Gumbel-Max Trick and Weighted Reservoir Sampling</a><p><i>August 1, 2014</i></p></div></li>
-<li><canvas data-act="gumbel" aria-hidden="true"></canvas><div><a class="t" href="https://timvieira.github.io/blog/post/2014/07/31/gumbel-max-trick/">Gumbel-Max Trick</a><p><i>July 31, 2014</i></p></div></li>
-<li><canvas data-act="rant" aria-hidden="true"></canvas><div><a class="t" href="https://timvieira.github.io/blog/post/2014/07/22/rant-against-grid-search/">Rant Against Grid Search</a><p><i>July 22, 2014</i></p></div></li>
-<li><canvas data-act="hug" aria-hidden="true"></canvas><div><a class="t" href="https://timvieira.github.io/blog/post/2014/07/21/expected-value-of-a-quadratic-and-the-delta-method/">Expected Value of a Quadratic and the Delta Method</a><p><i>July 21, 2014</i></p></div></li>
-<li><canvas data-act="section" aria-hidden="true"></canvas><div><a class="t" href="https://timvieira.github.io/blog/post/2014/02/12/visualizing-high-dimensional-functions-with-cross-sections/">Visualizing High-Dimensional Functions with Cross-Sections</a><p><i>February 12, 2014</i></p></div></li>
-<li><canvas data-act="ceiling" aria-hidden="true"></canvas><div><a class="t" href="https://timvieira.github.io/blog/post/2014/02/11/exp-normalize-trick/">Exp-Normalize Trick</a><p><i>February 11, 2014</i></p></div></li>
-<li><canvas data-act="shadow" aria-hidden="true"></canvas><div><a class="t" href="https://timvieira.github.io/blog/post/2014/02/10/gradient-vector-product/">Gradient-Vector Product</a><p><i>February 10, 2014</i></p></div></li>
+<li class="yr">2026</li>
+<li data-g="rl lagrange-multipliers optimization linear-programming implicit-function-theorem gradient"><canvas data-act="rewards" aria-hidden="true"></canvas><div><a class="t" href="https://timvieira.github.io/value-functions-are-lagrange-multipliers/">Value Functions Are Not Just Expected Returns</a><p><i>December 18, 2026</i></p></div></li>
+<li data-g="embeddings linear-algebra visualization interactive"><canvas data-act="balance" aria-hidden="true"></canvas><div><a class="t" href="https://timvieira.github.io/steering-embeddings/">Steering Word Embeddings</a><p><i>November 27, 2026</i></p></div></li>
+<li data-g="sampling importance-sampling statistics notebook variance-reduction"><canvas data-act="bungee" aria-hidden="true"></canvas><div><a class="t" href="https://timvieira.github.io/blog/better-sampling-with-replacement/">Better Sampling with Replacement</a><p><i>November 2, 2026</i></p></div></li>
+<li data-g="testing sampling algorithms monte-carlo program-tracing"><canvas data-act="inspect" aria-hidden="true"></canvas><div><a class="t" href="https://timvieira.github.io/testing-randomized-algorithms/">Ideas for Testing Randomized Algorithms</a><p><i>November 1, 2026</i></p></div></li>
+<li data-g="notebook sampling algorithms sampling-without-replacement"><canvas data-act="boat" aria-hidden="true"></canvas><div><a class="t" href="https://timvieira.github.io/conditional-poisson-sampling/">Conditional Poisson Sampling</a><p><i>October 28, 2026</i></p></div></li>
+<li data-g="math visualization interactive"><canvas data-act="table" aria-hidden="true"></canvas><div><a class="t" href="https://timvieira.github.io/table-theorem/">The Wobbly Table Theorem</a><p><i>March 31, 2026</i></p></div></li>
+<li data-g="statistics machine-learning probability interactive"><canvas data-act="twohump" aria-hidden="true"></canvas><div><a class="t" href="https://timvieira.github.io/blog/interactive-kl-divergence-fitting/">Interactive KL Divergence Fitting</a><p><i>March 13, 2026</i></p></div></li>
+<li class="yr">2021</li>
+<li data-g="numerical efficiency notebook linear-algebra"><canvas data-act="rankone" aria-hidden="true"></canvas><div><a class="t" href="https://timvieira.github.io/blog/post/2021/03/25/fast-rank-one-updates-to-matrix-inverse/">Fast Rank-One Updates to Matrix Inverse?</a><p><i>March 25, 2021</i></p></div></li>
+<li data-g="sampling sampling-without-replacement statistics notebook ordered-sampling"><canvas data-act="race" aria-hidden="true"></canvas><div><a class="t" href="https://timvieira.github.io/blog/post/2021/03/20/on-the-distribution-of-the-smallest-indices/">On the Distribution of the Smallest Indices</a><p><i>March 20, 2021</i></p></div></li>
+<li data-g="sampling sampling-without-replacement statistics notebook ordered-sampling"><canvas data-act="lineup" aria-hidden="true"></canvas><div><a class="t" href="https://timvieira.github.io/blog/post/2021/03/18/on-the-distribution-functions-of-order-statistics/">On the Distribution Functions of Order Statistics</a><p><i>March 18, 2021</i></p></div></li>
+<li class="yr">2020</li>
+<li data-g="notebook sampling statistics visualization interactive"><canvas data-act="cdf" aria-hidden="true"></canvas><div><a class="t" href="https://timvieira.github.io/blog/post/2020/06/30/animation-of-the-inverse-transform-method/">Animation of the Inverse Transform Method</a><p><i>June 30, 2020</i></p></div></li>
+<li data-g="notebook sampling statistics"><canvas data-act="curtains" aria-hidden="true"></canvas><div><a class="t" href="https://timvieira.github.io/blog/post/2020/06/30/generating-truncated-random-variates/">Generating Truncated Random Variates</a><p><i>June 30, 2020</i></p></div></li>
+<li class="yr">2019</li>
+<li data-g="notebook sampling algorithms sampling-without-replacement gumbel"><canvas data-act="bar" aria-hidden="true"></canvas><div><a class="t" href="https://timvieira.github.io/blog/post/2019/09/16/algorithms-for-sampling-without-replacement/">Algorithms for Sampling Without Replacement</a><p><i>September 16, 2019</i></p></div></li>
+<li data-g="notebook statistics algorithms decision-making"><canvas data-act="restart" aria-hidden="true"></canvas><div><a class="t" href="https://timvieira.github.io/blog/post/2019/09/06/the-restart-acceleration-trick-a-cure-for-the-heavy-tail-of-wasted-time/">The Restart Acceleration Trick: A Cure for the Heavy Tail of Wasted Time</a><p><i>September 6, 2019</i></p></div></li>
+<li data-g="sampling reservoir-sampling gumbel sampling-without-replacement notebook"><canvas data-act="wait" aria-hidden="true"></canvas><div><a class="t" href="https://timvieira.github.io/blog/post/2019/06/11/faster-reservoir-sampling-by-waiting/">Faster Reservoir Sampling by Waiting</a><p><i>June 11, 2019</i></p></div></li>
+<li data-g="optimization rl machine-learning gradient monte-carlo"><canvas data-act="toss" aria-hidden="true"></canvas><div><a class="t" href="https://timvieira.github.io/blog/post/2019/04/20/the-likelihood-ratio-gradient/">The Likelihood-Ratio Gradient</a><p><i>April 20, 2019</i></p></div></li>
+<li data-g="optimization notebook calculus"><canvas data-act="normball" aria-hidden="true"></canvas><div><a class="t" href="https://timvieira.github.io/blog/post/2019/04/19/steepest-ascent/">Steepest Ascent</a><p><i>April 19, 2019</i></p></div></li>
+<li class="yr">2018</li>
+<li data-g="optimization calculus"><canvas data-act="blackbox" aria-hidden="true"></canvas><div><a class="t" href="https://timvieira.github.io/blog/post/2018/03/16/black-box-optimization/">Black-Box Optimization</a><p><i>March 16, 2018</i></p></div></li>
+<li class="yr">2017</li>
+<li data-g="calculus automatic-differentiation implicit-function-theorem lagrange-multipliers gradient"><canvas data-act="relay" aria-hidden="true"></canvas><div><a class="t" href="https://timvieira.github.io/blog/post/2017/08/18/backprop-is-not-just-the-chain-rule/">Backprop Is Not Just the Chain Rule</a><p><i>August 18, 2017</i></p></div></li>
+<li data-g="sampling statistics reservoir-sampling sampling-without-replacement monte-carlo"><canvas data-act="jar" aria-hidden="true"></canvas><div><a class="t" href="https://timvieira.github.io/blog/post/2017/07/03/estimating-means-in-a-finite-universe/">Estimating Means in a Finite Universe</a><p><i>July 3, 2017</i></p></div></li>
+<li data-g="testing calculus gradient numerical"><canvas data-act="straddle" aria-hidden="true"></canvas><div><a class="t" href="https://timvieira.github.io/blog/post/2017/04/21/how-to-test-gradient-implementations/">How to Test Gradient Implementations</a><p><i>April 21, 2017</i></p></div></li>
+<li class="yr">2016</li>
+<li data-g="counterfactual-reasoning importance-sampling machine-learning rl"><canvas data-act="whatif" aria-hidden="true"></canvas><div><a class="t" href="https://timvieira.github.io/blog/post/2016/12/19/counterfactual-reasoning-and-learning-from-logged-data/">Counterfactual Reasoning and Learning from Logged Data</a><p><i>December 19, 2016</i></p></div></li>
+<li data-g="sampling datastructures incremental-computation algorithms"><canvas data-act="heaptree" aria-hidden="true"></canvas><div><a class="t" href="https://timvieira.github.io/blog/post/2016/11/21/heaps-for-incremental-computation/">Heaps for Incremental Computation</a><p><i>November 21, 2016</i></p></div></li>
+<li data-g="algorithms automatic-differentiation datastructures"><canvas data-act="checkpoint" aria-hidden="true"></canvas><div><a class="t" href="https://timvieira.github.io/blog/post/2016/10/01/reversing-a-sequence-with-sublinear-space/">Reversing a Sequence with Sublinear Space</a><p><i>October 1, 2016</i></p></div></li>
+<li data-g="calculus automatic-differentiation rant efficiency"><canvas data-act="twins" aria-hidden="true"></canvas><div><a class="t" href="https://timvieira.github.io/blog/post/2016/09/25/evaluating-fx-is-as-fast-as-fx/">Evaluating ∇f(x) Is as Fast as f(x)</a><p><i>September 25, 2016</i></p></div></li>
+<li data-g="sampling gumbel notebook tricks"><canvas data-act="slide" aria-hidden="true"></canvas><div><a class="t" href="https://timvieira.github.io/blog/post/2016/07/04/fast-sigmoid-sampling/">Fast Sigmoid Sampling</a><p><i>July 4, 2016</i></p></div></li>
+<li data-g="sampling decision-making importance-sampling statistics monte-carlo variance-reduction"><canvas data-act="chef" aria-hidden="true"></canvas><div><a class="t" href="https://timvieira.github.io/blog/post/2016/06/28/sqrt-biased-sampling/">Sqrt-Biased Sampling</a><p><i>June 28, 2016</i></p></div></li>
+<li data-g="statistics sampling importance-sampling monte-carlo variance-reduction"><canvas data-act="notp" aria-hidden="true"></canvas><div><a class="t" href="https://timvieira.github.io/blog/post/2016/05/28/the-optimal-proposal-distribution-is-not-p/">The Optimal Proposal Distribution Is Not P</a><p><i>May 28, 2016</i></p></div></li>
+<li data-g="optimization calculus gradient"><canvas data-act="peg" aria-hidden="true"></canvas><div><a class="t" href="https://timvieira.github.io/blog/post/2016/05/27/dimensional-analysis-of-gradient-ascent/">Dimensional Analysis of Gradient Ascent</a><p><i>May 27, 2016</i></p></div></li>
+<li data-g="calculus hyperparameter-optimization implicit-function-theorem gradient optimization"><canvas data-act="puppet" aria-hidden="true"></canvas><div><a class="t" href="https://timvieira.github.io/blog/post/2016/03/05/gradient-based-hyperparameter-optimization-and-the-implicit-function-theorem/">Gradient-Based Hyperparameter Optimization and the Implicit Function Theorem</a><p><i>March 5, 2016</i></p></div></li>
+<li data-g="datastructures linear-algebra"><canvas data-act="unroll" aria-hidden="true"></canvas><div><a class="t" href="https://timvieira.github.io/blog/post/2016/01/17/multidimensional-array-index/">Multidimensional Array Index</a><p><i>January 17, 2016</i></p></div></li>
+<li class="yr">2015</li>
+<li data-g="calculus numerical automatic-differentiation datastructures gradient"><canvas data-act="duck" aria-hidden="true"></canvas><div><a class="t" href="https://timvieira.github.io/blog/post/2015/07/29/gradient-of-a-product/">Gradient of a Product</a><p><i>July 29, 2015</i></p></div></li>
+<li data-g="machine-learning rant crf"><canvas data-act="costume" aria-hidden="true"></canvas><div><a class="t" href="https://timvieira.github.io/blog/post/2015/04/29/multiclass-logistic-regression-and-conditional-random-fields-are-the-same-thing/">Multiclass Logistic Regression and Conditional Random Fields Are the Same Thing</a><p><i>April 29, 2015</i></p></div></li>
+<li data-g="machine-learning deep-learning structured-prediction"><canvas data-act="trenchcoat" aria-hidden="true"></canvas><div><a class="t" href="https://timvieira.github.io/blog/post/2015/02/05/conditional-random-fields-as-deep-learning-models/">Conditional Random Fields as Deep Learning Models?</a><p><i>February 5, 2015</i></p></div></li>
+<li data-g="numerical datastructures tricks"><canvas data-act="mirror" aria-hidden="true"></canvas><div><a class="t" href="https://timvieira.github.io/blog/post/2015/02/01/log-real-number-class/">Log-Real Number Class</a><p><i>February 1, 2015</i></p></div></li>
+<li class="yr">2014</li>
+<li data-g="statistics importance-sampling sampling monte-carlo"><canvas data-act="reweigh" aria-hidden="true"></canvas><div><a class="t" href="https://timvieira.github.io/blog/post/2014/12/21/importance-sampling/">Importance Sampling</a><p><i>December 21, 2014</i></p></div></li>
+<li data-g="numerical tricks linear-algebra"><canvas data-act="balloon" aria-hidden="true"></canvas><div><a class="t" href="https://timvieira.github.io/blog/post/2014/11/10/numerically-stable-p-norms/">Numerically Stable P-Norms</a><p><i>November 10, 2014</i></p></div></li>
+<li data-g="statistics machine-learning structured-prediction probability"><canvas data-act="umbrella" aria-hidden="true"></canvas><div><a class="t" href="https://timvieira.github.io/blog/post/2014/10/06/kl-divergence-as-an-objective-function/">KL-Divergence as an Objective Function</a><p><i>October 6, 2014</i></p></div></li>
+<li data-g="calculus numerical tricks gradient"><canvas data-act="sidestep" aria-hidden="true"></canvas><div><a class="t" href="https://timvieira.github.io/blog/post/2014/08/07/complex-step-derivative/">Complex-Step Derivative</a><p><i>August 7, 2014</i></p></div></li>
+<li data-g="sampling gumbel reservoir-sampling sampling-without-replacement probability tricks statistics"><canvas data-act="throne" aria-hidden="true"></canvas><div><a class="t" href="https://timvieira.github.io/blog/post/2014/08/01/gumbel-max-trick-and-weighted-reservoir-sampling/">Gumbel-Max Trick and Weighted Reservoir Sampling</a><p><i>August 1, 2014</i></p></div></li>
+<li data-g="sampling gumbel probability tricks statistics"><canvas data-act="gumbel" aria-hidden="true"></canvas><div><a class="t" href="https://timvieira.github.io/blog/post/2014/07/31/gumbel-max-trick/">Gumbel-Max Trick</a><p><i>July 31, 2014</i></p></div></li>
+<li data-g="hyperparameter-optimization optimization rant"><canvas data-act="rant" aria-hidden="true"></canvas><div><a class="t" href="https://timvieira.github.io/blog/post/2014/07/22/rant-against-grid-search/">Rant Against Grid Search</a><p><i>July 22, 2014</i></p></div></li>
+<li data-g="statistics probability"><canvas data-act="hug" aria-hidden="true"></canvas><div><a class="t" href="https://timvieira.github.io/blog/post/2014/07/21/expected-value-of-a-quadratic-and-the-delta-method/">Expected Value of a Quadratic and the Delta Method</a><p><i>July 21, 2014</i></p></div></li>
+<li data-g="visualization optimization"><canvas data-act="section" aria-hidden="true"></canvas><div><a class="t" href="https://timvieira.github.io/blog/post/2014/02/12/visualizing-high-dimensional-functions-with-cross-sections/">Visualizing High-Dimensional Functions with Cross-Sections</a><p><i>February 12, 2014</i></p></div></li>
+<li data-g="numerical probability tricks"><canvas data-act="ceiling" aria-hidden="true"></canvas><div><a class="t" href="https://timvieira.github.io/blog/post/2014/02/11/exp-normalize-trick/">Exp-Normalize Trick</a><p><i>February 11, 2014</i></p></div></li>
+<li data-g="calculus linear-algebra gradient"><canvas data-act="shadow" aria-hidden="true"></canvas><div><a class="t" href="https://timvieira.github.io/blog/post/2014/02/10/gradient-vector-product/">Gradient-Vector Product</a><p><i>February 10, 2014</i></p></div></li>
+
 </ul>
-<button type="button" class="btn" id="morep">Show all posts</button>
+<a class="next" href="#about"><span>About</span><canvas data-act="door" aria-hidden="true"></canvas></a>
 </div></section>
 
 <style>
@@ -235,9 +259,10 @@ nav{display:flex;flex-wrap:wrap;gap:0 20px}nav a{padding:9px 0}
 <li><b>Johns Hopkins.</b> PhD with <a href="http://cs.jhu.edu/~jason">Jason Eisner</a>. Developed <a href="https://github.com/timvieira/dyna-pi">dyna-pi</a>, a system for automatically analyzing and improving dynamic programming algorithms.</li>
 <li><b>ETH Zürich.</b> Consulting research scientist with <a href="http://rycolab.io">Ryan Cotterell</a>, remote from NYC.</li>
 </ol>
+<a class="next" href="#fun"><span>Fun</span><canvas data-act="door" aria-hidden="true"></canvas></a>
 </div></section>
 
-<style>.play{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:26px 28px;margin-top:28px}.play canvas{aspect-ratio:200/170}.play p{margin:8px 0 0;text-align:center}</style>
+<style>.play{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:26px 20px;margin-top:28px}.play canvas{aspect-ratio:200/170}.play p{margin:8px 0 0;text-align:center}</style>
 <section id="fun"><div class="wrap">
 <h2 style="margin-bottom:12px">Fun</h2>
 <p style="max-width:66ch">When I'm not in front of a whiteboard or computer, I'm probably climbing things, walking around on my hands, or hanging out with <a href="http://dirichlet.net">Hanna Wallach</a>, our adorable dog, and our newest family member.</p>
@@ -248,7 +273,9 @@ nav{display:flex;flex-wrap:wrap;gap:0 20px}nav a{padding:9px 0}
 <div><button type="button" class="poke" aria-label="Bounce the lowrider"><canvas data-act="lowrider" data-size="200x170"></canvas></button><p><a href="http://www.youtube.com/watch?v=iIXSJnfQK68">Lowriders</a></p></div>
 <div><button type="button" class="poke" aria-label="Let the dog out"><canvas data-act="dog" data-size="200x170"></canvas></button><p><a href="https://www.instagram.com/maia.the.pomsky/">Our adorable dog</a></p></div>
 </div>
+<a class="next" href="#papers"><span>Papers</span><canvas data-act="door" aria-hidden="true"></canvas></a>
 </div></section>
+</main>
 
 <style>
 footer{border-top:2px solid var(--ink);padding-top:32px}
@@ -793,6 +820,21 @@ fun('dog', s => {
 });
 
 // ---------- running the show ----------
+// ---------- getting about ----------
+ACTS.guide = s => { // stands on the name of the room you are in, and jumps to the next one
+  const a = [...document.querySelectorAll('#doors a')], k = s.add({ w: 25, h: 23, c: R, shape: 'half' }); let at = 0; s.auto = [3, 7]; s.act = () => k.hop(5);
+  const spot = () => { const r = a[at].getBoundingClientRect(), b = s.cv.getBoundingClientRect(); return [r.left - b.left + r.width / 2, r.top - b.top + 7]; };
+  s.lay = () => { const [x, y] = spot(); k.x = k.tx = x; k.y = y; }; s.go = (i, jump) => { at = i; if (!jump) { s.lay(); return; } const [x, y] = spot(); k.jumpTo(x, y, 7).glad = 1; }; s.lay();
+};
+ACTS.haul = s => { // two on a rope, pulling the next room in
+  s.floor = 0; s.auto = null; [[34, 30, B, 'circ'], [84, 27, Y, 'rect']].forEach(q => s.add({ x: q[0], y: 84, w: q[1], h: q[1], c: q[2], shape: q[3], run: true, rot: -0.2, edge: 3 }));
+  s.under = c => { line(c, [[44, 62], [200, 58]], PAPER, 6); line(c, [[44, 62], [200, 58]], K, 3); }; s.over = c => s.cr.forEach(k => { k.arm(c, 1, [k.x + 24, 61.5], 2.6); k.arm(c, 1, [k.x + 31, 61], 2.6); });
+};
+mini('door', s => { // somebody holding the door
+  const k = s.add({ x: 76, y: G, w: 25, h: 28, c: any([R, Y]), shape: any(['circ', 'half']) }), o = s.val(0.55, 60, 9); s.auto = [2.5, 5]; s.act = p => { k.hop(p ? 20 : 8).glad = 1.2; o.to = 0.9; s.after(0.9, () => { o.to = 0.55; }); };
+  s.under = c => { c.fillStyle = K; c.fillRect(40, 16, 44, 64); const x = 40 - 34 * o.v; poly(c, [[40, 16], [x, 10], [x, 86], [40, 80]], B); disc(c, x + 6, 50, 2.4, Y); };
+  s.over = c => k.arm(c, -1, [44, 46]);
+});
 const root = document.documentElement, mq = matchMedia('(prefers-reduced-motion: reduce)'), stages = [], seen = new Set(); let nap = mq.matches, ptr = null, last = 0, raf = 0;
 const io = new IntersectionObserver(es => { es.forEach(e => { const s = e.target._s; if (e.isIntersecting) { seen.add(s); fit(s); s.paintNow(); } else seen.delete(s); }); wake(); }, { rootMargin: '60px' });
 function fit(s) { const r = s.cv.getBoundingClientRect(), d = Math.min(2, devicePixelRatio || 1); if (!r.width) return; const w = Math.round(r.width * d), h = Math.round(r.height * d); if (s.cv.width !== w || s.cv.height !== h) { s.cv.width = w; s.cv.height = h; } }
@@ -1135,16 +1177,43 @@ document.addEventListener('click', e => { const b = e.target.closest('button.pok
 
 // Papers by topic, and the long lists.
 const papers = [...document.querySelectorAll('#paperlist > li')], chips = [...document.querySelectorAll('#chips button')]; let topic = '', all = false;
-function show() { let n = 0; papers.forEach((p, i) => { const hit = !topic || p.dataset.t.split(' ').includes(topic); p.hidden = !(hit && (topic || all || i < 12)); if (!p.hidden) n++; }); chips.forEach(c => c.setAttribute('aria-pressed', c.dataset.t === topic)); document.querySelectorAll('.topic').forEach(d => { d.hidden = d.dataset.t !== topic; }); $('more').hidden = !!topic; $('more').textContent = all ? 'Show fewer' : `Show all ${papers.length} papers`; $('shown').textContent = topic ? `${n} paper${n === 1 ? '' : 's'}` : ''; }
+function show() { let n = 0; papers.forEach((p, i) => { const hit = !topic || p.dataset.t.split(' ').includes(topic); p.hidden = !(hit && (topic || all || i < 8)); if (!p.hidden) n++; }); chips.forEach(c => c.setAttribute('aria-pressed', c.dataset.t === topic)); document.querySelectorAll('.topic').forEach(d => { d.hidden = d.dataset.t !== topic; }); $('more').hidden = !!topic; $('more').textContent = all ? 'Show fewer' : `Show all ${papers.length} papers`; $('shown').textContent = topic ? `${n} paper${n === 1 ? '' : 's'}` : ''; }
 const choose = t => { topic = t; show(); { const cv = document.querySelector('.topic:not([hidden]) canvas'); if (cv && cv._s.auto) cv._s.next = 0.35; } setTimeout(() => papers.filter(p => !p.hidden).slice(0, 12).forEach((p, i) => { const s = p.querySelector('canvas')._s; if (s && !nap) s.after(i * 0.05, () => s.cr.forEach(c => { if (c.legs && !c.air) c.hop(8); })); }), 60); };
 chips.forEach(c => { c.onclick = () => choose(c.dataset.t); }); $('more').onclick = () => { all = !all; show(); if (!all) $('papers').scrollIntoView(); }; show();
-const posts = [...document.querySelectorAll('#postlist > li')]; let allp = false; const showp = () => { posts.forEach((p, i) => { p.hidden = !allp && i >= 8; }); $('morep').textContent = allp ? 'Show fewer' : `Show all ${posts.length} posts`; }; $('morep').onclick = () => { allp = !allp; showp(); if (!allp) $('blog').scrollIntoView(); }; showp();
+
+// The blog archive: pick tags to narrow it down. Tags that would leave nothing are switched off. #tag=x and #tags=x,y work as they do on the blog.
+const posts = [...document.querySelectorAll('#postlist > li')], tagb = [...document.querySelectorAll('#tags button[data-g]')], picked = new Set(), tagsOf = p => p.dataset.g.split(' ');
+function sift(play) {
+  let any = null; for (let i = posts.length; i--;) { const p = posts[i]; if (p.classList.contains('yr')) { p.hidden = !any; any = null; } else { p.hidden = ![...picked].every(g => tagsOf(p).includes(g)); any = any || !p.hidden; } }
+  const left = posts.filter(p => p.dataset.g !== undefined && !p.hidden), can = new Set(left.flatMap(tagsOf)); tagb.forEach(b => { const g = b.dataset.g; b.setAttribute('aria-pressed', g ? picked.has(g) : !picked.size); b.disabled = !!g && !can.has(g); if (picked.has(g)) b.hidden = false; });
+  $('shownp').textContent = picked.size ? `${left.length} post${left.length === 1 ? '' : 's'}` : ''; if (play && !nap) setTimeout(() => left.slice(0, 12).forEach((p, i) => { const s = p.querySelector('canvas')._s; s.after(i * 0.05, () => s.cr.forEach(c => { if (c.legs && !c.air) c.hop(8); })); }), 60);
+}
+const readTags = () => { const m = location.hash.match(/^#tags?=(.+)/); picked.clear(); if (m) m[1].split(',').forEach(g => { g = decodeURIComponent(g).toLowerCase(); if (tagb.some(b => b.dataset.g === g)) picked.add(g); }); sift(); };
+tagb.forEach(b => { b.onclick = () => { const g = b.dataset.g; if (!g) picked.clear(); else if (!picked.delete(g)) picked.add(g); sift(true); history.replaceState(null, '', picked.size ? '#tags=' + [...picked].map(encodeURIComponent).join(',') : '#blog'); }; });
+$('moretags').onclick = () => { const open = $('moretags').textContent === 'More tags'; tagb.forEach(b => { if (b.dataset.g && +b.querySelector('small').textContent < 5) b.hidden = !open && !picked.has(b.dataset.g); }); $('moretags').textContent = open ? 'Fewer tags' : 'More tags'; }; readTags();
+
+// Rooms: Papers, Blog, About and Fun sit side by side, and a crew pulls the next one in. Without this script they are one long page.
+const remount = cv => { const o = cv._s; io.unobserve(cv); seen.delete(o); stages.splice(stages.indexOf(o), 1); mount(cv).say = o.say; };
+const ROOMS = ['papers', 'blog', 'about', 'fun'].map($), doors = [...document.querySelectorAll('#doors a')], haul = $('haul'); let room = 0, finish = null;
+function enter(i, move) {
+  if (i === room) return; if (finish) finish(); const d = i > room ? 1 : -1, out = ROOMS[room], into = ROOMS[i], top = document.querySelector('header').offsetHeight, was = Math.max(0, scrollY - top); room = i;
+  doors.forEach((a, k) => k === i ? a.setAttribute('aria-current', 'true') : a.removeAttribute('aria-current')); into.hidden = false; into.querySelectorAll('canvas[data-size^=auto]').forEach(remount); stageOf('guide').go(i, move && !nap);
+  if (!move || nap) { out.hidden = true; if (move && was) scrollTo({ top, behavior: 'instant' }); return; }
+  if (was) scrollTo({ top, behavior: 'instant' }); const W = $('rooms').offsetWidth, o = { duration: W < 700 ? 800 : 1050, easing: 'cubic-bezier(.45,.05,.35,1)', fill: 'both' }, x = v => `translateX(${v}px)`;
+  Object.assign(out.style, { position: 'absolute', top: -was + 'px', left: 0, right: 0 }); haul.hidden = false; $('rooms').classList.add('moving'); haul.style.top = '30px';
+  const A = [into.animate([{ transform: x(d * W) }, { transform: 'none' }], o), out.animate([{ transform: 'none' }, { transform: x(-d * W) }], o), haul.animate(d > 0 ? [{ transform: x(W - 200) }, { transform: x(-200) }] : [{ transform: x(0) + ' scaleX(-1)' }, { transform: x(W) + ' scaleX(-1)' }], o)];
+  finish = () => { finish = null; A.forEach(a => a.cancel()); out.hidden = haul.hidden = true; $('rooms').classList.remove('moving'); out.removeAttribute('style'); }; const mine = finish; A[0].onfinish = () => { if (finish === mine) mine(); };
+}
+const here = () => /^#tags?=/.test(location.hash) ? 1 : Math.max(0, ROOMS.findIndex(r => '#' + r.id === location.hash));
+ROOMS.forEach((r, i) => { r.hidden = i > 0; }); doors[0].setAttribute('aria-current', 'true'); enter(here(), false);
+document.addEventListener('click', e => { const a = e.target.closest('#doors a, a.next'); if (!a || e.metaKey || e.ctrlKey || e.shiftKey) return; e.preventDefault(); const to = ROOMS.findIndex(r => '#' + r.id === a.hash); if (to === room) return; history.pushState(null, '', to === 1 && picked.size ? '#tags=' + [...picked].map(encodeURIComponent).join(',') : a.hash); enter(to, true); if (a.classList.contains('next')) doors[room].focus({ preventScroll: true }); });
+addEventListener('popstate', () => { if (here() === 1) readTags(); enter(here(), true); });
 
 // Everyone stands still for visitors who ask for reduced motion.
 mq.addEventListener('change', () => setNap(mq.matches));
 
 // Stages as wide as the page are set up again when the width changes.
-{ let w = innerWidth, t; addEventListener('resize', () => { clearTimeout(t); t = setTimeout(() => { seen.forEach(fit); if (innerWidth !== w) { w = innerWidth; document.querySelectorAll('canvas[data-size^=auto]').forEach(cv => { const o = cv._s; io.unobserve(cv); seen.delete(o); stages.splice(stages.indexOf(o), 1); const s = mount(cv); s.say = o.say; }); } if (nap) seen.forEach(s => s.paintNow()); }, 200); }); }
+{ let w = innerWidth, t; addEventListener('resize', () => { clearTimeout(t); t = setTimeout(() => { seen.forEach(fit); if (innerWidth !== w) { w = innerWidth; document.querySelectorAll('canvas[data-size^=auto]').forEach(cv => { if (cv.offsetWidth) remount(cv); }); } if (nap) seen.forEach(s => s.paintNow()); }, 200); }); }
 document.fonts && document.fonts.ready.then(() => seen.forEach(s => s.paintNow()));
 
 </script>

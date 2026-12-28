@@ -533,6 +533,21 @@ fun('dog', s => {
 });
 
 // ---------- running the show ----------
+// ---------- getting about ----------
+ACTS.guide = s => { // stands on the name of the room you are in, and jumps to the next one
+  const a = [...document.querySelectorAll('#doors a')], k = s.add({ w: 25, h: 23, c: R, shape: 'half' }); let at = 0; s.auto = [3, 7]; s.act = () => k.hop(5);
+  const spot = () => { const r = a[at].getBoundingClientRect(), b = s.cv.getBoundingClientRect(); return [r.left - b.left + r.width / 2, r.top - b.top + 7]; };
+  s.lay = () => { const [x, y] = spot(); k.x = k.tx = x; k.y = y; }; s.go = (i, jump) => { at = i; if (!jump) { s.lay(); return; } const [x, y] = spot(); k.jumpTo(x, y, 7).glad = 1; }; s.lay();
+};
+ACTS.haul = s => { // two on a rope, pulling the next room in
+  s.floor = 0; s.auto = null; [[34, 30, B, 'circ'], [84, 27, Y, 'rect']].forEach(q => s.add({ x: q[0], y: 84, w: q[1], h: q[1], c: q[2], shape: q[3], run: true, rot: -0.2, edge: 3 }));
+  s.under = c => { line(c, [[44, 62], [200, 58]], PAPER, 6); line(c, [[44, 62], [200, 58]], K, 3); }; s.over = c => s.cr.forEach(k => { k.arm(c, 1, [k.x + 24, 61.5], 2.6); k.arm(c, 1, [k.x + 31, 61], 2.6); });
+};
+mini('door', s => { // somebody holding the door
+  const k = s.add({ x: 76, y: G, w: 25, h: 28, c: any([R, Y]), shape: any(['circ', 'half']) }), o = s.val(0.55, 60, 9); s.auto = [2.5, 5]; s.act = p => { k.hop(p ? 20 : 8).glad = 1.2; o.to = 0.9; s.after(0.9, () => { o.to = 0.55; }); };
+  s.under = c => { c.fillStyle = K; c.fillRect(40, 16, 44, 64); const x = 40 - 34 * o.v; poly(c, [[40, 16], [x, 10], [x, 86], [40, 80]], B); disc(c, x + 6, 50, 2.4, Y); };
+  s.over = c => k.arm(c, -1, [44, 46]);
+});
 const root = document.documentElement, mq = matchMedia('(prefers-reduced-motion: reduce)'), stages = [], seen = new Set(); let nap = mq.matches, ptr = null, last = 0, raf = 0;
 const io = new IntersectionObserver(es => { es.forEach(e => { const s = e.target._s; if (e.isIntersecting) { seen.add(s); fit(s); s.paintNow(); } else seen.delete(s); }); wake(); }, { rootMargin: '60px' });
 function fit(s) { const r = s.cv.getBoundingClientRect(), d = Math.min(2, devicePixelRatio || 1); if (!r.width) return; const w = Math.round(r.width * d), h = Math.round(r.height * d); if (s.cv.width !== w || s.cv.height !== h) { s.cv.width = w; s.cv.height = h; } }

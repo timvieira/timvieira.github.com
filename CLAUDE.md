@@ -49,5 +49,7 @@ abstract or post before drawing one. Assign it in `ACT` or `PACT` in `critters/b
 its topic's act until then, and the build lists it as needing its own.
 The header (`builders` in `stage.js`) is one scene: the crowd builds the TIM VIEIRA logo (by hand, by wire, by rolling
 scaffold), straightens crooked letters and repairs ones that get knocked loose. They always forget the second I of VIEIRA first, because everybody does.
+Papers, Blog, About and Fun are rooms (`page.js`): one shows at a time, at `#papers`, `#blog`, `#about` or `#fun`. The Blog room is the archive: every post, by year,
+with the blog's own tags read from the posts' `tags:` lines; `#tag=x` and `#tags=x,y` filter it.
 Characters may recur where they mean the same thing: the critter shaped like ∇ (`shape: 'nabla'`, `deco: nablaInk`)
 is always the gradient.
