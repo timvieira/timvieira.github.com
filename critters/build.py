@@ -177,15 +177,21 @@ for p in P + B:
     if p.get('id') not in ACT and p['title'] not in PACT: print('needs an act of its own:', p['title'])
 src = lambda *fs: ''.join(open(f'{HERE}/{f}.js').read() for f in fs)
 js = src('stage', 'acts_papers', 'acts_posts')
-# The same critters for the other pages: critters/blog/ and the research graph, which shows an item's act by its title.
+# The same critters for the other pages: the blog and the research graph, which shows an item's act by its title.
 acts = {p['title'].replace('{', '').replace('}', ''): act(ACT.get(p['id']), p['themes']) for p in P} | {b['title']: act(PACT.get(b['title']), b['themes']) for b in B}
 open(f'{HERE}/critters.js', 'w').write('''// Built by critters/build.py from the scripts in critters/; do not edit. Wrapped, so that nothing here gets in the way of a page's own scripts.
 (() => {
-''' + js + src('common') + "if ($('guide')) {\n" + src('blog') + "}\nif ($('postlist')) {\n" + src('tags') + "}\n"
-    + 'const ACTS_OF = ' + json.dumps(acts, ensure_ascii=False) + ''';
-window.critters = { mount, act: title => ACTS_OF[title], unmount: cv => { const s = cv._s; if (!s) return; io.unobserve(cv); seen.delete(s); stages.splice(stages.indexOf(s), 1); } };
+const TAG_NAMES = ''' + json.dumps(NAMES) + ', ACTS_OF = ' + json.dumps(acts, ensure_ascii=False) + ';\n' + js + src('prelude', 'common')
+    + "if ($('guide')) {\n" + src('blog') + "}\nif ($('postlist')) {\n" + src('tags') + "}\n"
+    + '''window.critters = { mount, act: actOf, unmount: cv => { const s = cv._s; if (!s) return; io.unobserve(cv); seen.delete(s); stages.splice(stages.indexOf(s), 1); } };
 })();
 ''')
+# The blog's template (template.html in the blog repo) uses the homepage's own styles: the bar and the crowd on every page, and the Blog room's for the archive.
+blocks = re.findall(r'<style>(.*?)</style>', open(f'{HERE}/template.html').read().split('<noscript>')[0], re.S); pick = lambda key: next(b for b in blocks if key in b).strip()
+base = pick(':root{'); bar = pick('#doors{position') + '\n.parade{height:120px}.parade canvas{height:120px}footer{display:block;margin:0;padding:32px 0 0;border-top:2px solid var(--ink)}\n'
+note = '/* Built by critters/build.py from critters/template.html; do not edit. */\n'
+open(f'{HERE}/frame.css', 'w').write(note + re.search(r':root\{.*?\}', base)[0] + '\n' + bar)
+open(f'{HERE}/archive.css', 'w').write('\n'.join([note.strip(), base, bar.strip(), '#inside{min-height:0}#blog{border-top:0}', pick('.head{'), pick('.items{')]) + '\n')
 lost = [a for a in used if not re.search(rf"(ACTS\.{a}\b|(mini|fun)\('{a}')", js)]
 assert not lost, f'no such act: {lost}'
 print('acts used twice:', [a for a, n in used.items() if n > 1 and a not in ('parade', 'entry', 'washline', 'tagger', 'title')] or 'none')
