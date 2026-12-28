@@ -151,4 +151,4 @@ print(f'critters/index.html: {len(P)} papers, {len(B)} posts')
 used = collections.Counter(re.findall(r'data-act="(\w+)"', re.sub(r'<script>.*</script>', '', out, flags=re.S)))
 for p in P + B:
     if p.get('id') not in ACT and p['title'] not in PACT: print('needs an act of its own:', p['title'])
-print('acts used twice:', [a for a, n in used.items() if n > 1 and a not in ('parade', 'door')] or 'none')
+print('acts used twice:', [a for a, n in used.items() if n > 1 and a not in ('parade', 'entry')] or 'none')

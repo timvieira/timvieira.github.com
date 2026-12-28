@@ -31,21 +31,37 @@ const readTags = () => { const m = location.hash.match(/^#tags?=(.+)/); picked.c
 tagb.forEach(b => { b.onclick = () => { const g = b.dataset.g; if (!g) picked.clear(); else if (!picked.delete(g)) picked.add(g); sift(true); history.replaceState(null, '', picked.size ? '#tags=' + [...picked].map(encodeURIComponent).join(',') : '#blog'); }; });
 $('moretags').onclick = () => { const open = $('moretags').textContent === 'More tags'; tagb.forEach(b => { if (b.dataset.g && +b.querySelector('small').textContent < 5) b.hidden = !open && !picked.has(b.dataset.g); }); $('moretags').textContent = open ? 'Fewer tags' : 'More tags'; }; readTags();
 
-// Rooms: Papers, Blog, About and Fun sit side by side, and a crew pulls the next one in. Without this script they are one long page.
+// Outside is the building site. Papers, Blog, About and Fun are rooms: walk in through a door, or have the next room towed in. Without this script it is one long page.
 const remount = cv => { const o = cv._s; io.unobserve(cv); seen.delete(o); stages.splice(stages.indexOf(o), 1); mount(cv).say = o.say; };
-const ROOMS = ['papers', 'blog', 'about', 'fun'].map($), doors = [...document.querySelectorAll('#doors a')], haul = $('haul'); let room = 0, finish = null;
-function enter(i, move) {
-  if (i === room) return; if (finish) finish(); const d = i > room ? 1 : -1, out = ROOMS[room], into = ROOMS[i], top = document.querySelector('header').offsetHeight, was = Math.max(0, scrollY - top); room = i;
-  doors.forEach((a, k) => k === i ? a.setAttribute('aria-current', 'true') : a.removeAttribute('aria-current')); into.hidden = false; into.querySelectorAll('canvas[data-size^=auto]').forEach(remount); stageOf('guide').go(i, move && !nap);
-  if (!move || nap) { out.hidden = true; if (move && was) scrollTo({ top, behavior: 'instant' }); return; }
-  if (was) scrollTo({ top, behavior: 'instant' }); const W = $('rooms').offsetWidth, o = { duration: W < 700 ? 800 : 1050, easing: 'cubic-bezier(.45,.05,.35,1)', fill: 'both' }, x = v => `translateX(${v}px)`;
-  Object.assign(out.style, { position: 'absolute', top: -was + 'px', left: 0, right: 0 }); haul.hidden = false; $('rooms').classList.add('moving'); haul.style.top = '30px';
-  const A = [into.animate([{ transform: x(d * W) }, { transform: 'none' }], o), out.animate([{ transform: 'none' }, { transform: x(-d * W) }], o), haul.animate(d > 0 ? [{ transform: x(W - 200) }, { transform: x(-200) }] : [{ transform: x(0) + ' scaleX(-1)' }, { transform: x(W) + ' scaleX(-1)' }], o)];
-  finish = () => { finish = null; A.forEach(a => a.cancel()); out.hidden = haul.hidden = true; $('rooms').classList.remove('moving'); out.removeAttribute('style'); }; const mine = finish; A[0].onfinish = () => { if (finish === mine) mine(); };
+const lobby = $('lobby'), inside = $('inside'), ROOMS = ['papers', 'blog', 'about', 'fun'].map($), doors = [...document.querySelectorAll('#doors a:not(#home)')], entries = [...document.querySelectorAll('#entries a')], haul = $('haul'); let room = -1, finish = null;
+entries.forEach(a => { const s = a.querySelector('canvas')._s; a.onfocus = () => { s.focus = a.matches(':focus-visible'); }; a.onblur = () => { s.focus = false; }; });
+const hello = r => { if (!nap) [...r.querySelectorAll('canvas')].filter(c => c.offsetWidth).slice(0, 14).forEach((c, i) => c._s.after(0.1 + i * 0.06, () => c._s.cr.forEach(k => { if (k.legs && !k.air) k.hop(9); }))); };
+function arrive(i, jump) { ROOMS.forEach((r, k) => { if (k === i) r.hidden = false; }); doors.forEach((a, k) => k === i ? a.setAttribute('aria-current', 'true') : a.removeAttribute('aria-current')); ROOMS[i].querySelectorAll('canvas[data-size^=auto]').forEach(remount); const g = stageOf('guide'), r = g.cv.getBoundingClientRect(); g.W = r.width; g.H = r.height; fit(g); g.go(i, jump); }
+const outside = () => { const b = document.querySelector('.site canvas')._s; b.W = b.cv.clientWidth; b.H = b.cv.clientHeight; fit(b); b.lay(); };
+const top0 = () => scrollTo({ top: 0, behavior: 'instant' });
+function through(i, into) { // walk in or out: the doorway grows until it is the whole screen, or shrinks back to a door
+  const cv = entries[i].querySelector('canvas'), sy = scrollY, W = document.documentElement.clientWidth, H = innerHeight, s = cv._s; document.documentElement.style.overflow = 'clip'; lobby.hidden = inside.hidden = false;
+  Object.assign(lobby.style, { position: 'fixed', top: (into ? -sy : 0) + 'px', left: 0, width: W + 'px' }); Object.assign(inside.style, { position: 'fixed', top: (into ? 0 : -sy) + 'px', left: 0, width: W + 'px', zIndex: 5 }); lobby.classList.add('walking');
+  if (into) { arrive(i, false); top0(); } else outside(); const r = cv.getBoundingClientRect(), u = r.width / 120, d = { l: r.left + 30 * u, r: r.left + 92 * u, t: r.top + 16 * u, b: r.top + 128 * u }, cx = (d.l + d.r) / 2, cy = (d.t + d.b) / 2, S = 1.02 * Math.max(cx / (cx - d.l), (W - cx) / (d.r - cx), cy / (cy - d.t), (H - cy) / (d.b - cy)), up = into ? 0 : sy, ph = inside.offsetHeight, lt = into ? -sy : 0;
+  const clip = z => `inset(${cy - (cy - d.t) * z + up}px ${W - cx - (d.r - cx) * z}px ${ph - up - cy - (d.b - cy) * z}px ${cx - (cx - d.l) * z}px)`; lobby.style.transformOrigin = `${cx}px ${cy - lt}px`;
+  const o = { duration: into ? 750 : 650, easing: into ? 'cubic-bezier(.6,0,.6,1)' : 'cubic-bezier(.3,0,.3,1)', fill: 'both', direction: into ? 'normal' : 'reverse' }, A = [lobby.animate([{ transform: 'none' }, { transform: `scale(${S})` }], o), inside.animate([{ clipPath: clip(1) }, { clipPath: clip(S) }], o)];
+  const mine = finish = () => { finish = null; A.forEach(a => a.cancel()); lobby.removeAttribute('style'); inside.removeAttribute('style'); lobby.classList.remove('walking'); document.documentElement.style.overflow = ''; (into ? lobby : inside).hidden = true; if (!into) ROOMS[i].hidden = true; top0(); s.reset(); if (into) hello(ROOMS[i]); }; A[0].onfinish = () => { if (finish === mine) mine(); };
 }
-const here = () => /^#tags?=/.test(location.hash) ? 1 : Math.max(0, ROOMS.findIndex(r => '#' + r.id === location.hash));
-ROOMS.forEach((r, i) => { r.hidden = i > 0; }); doors[0].setAttribute('aria-current', 'true'); enter(here(), false);
-document.addEventListener('click', e => { const a = e.target.closest('#doors a, a.next'); if (!a || e.metaKey || e.ctrlKey || e.shiftKey) return; e.preventDefault(); const to = ROOMS.findIndex(r => '#' + r.id === a.hash); if (to === room) return; history.pushState(null, '', to === 1 && picked.size ? '#tags=' + [...picked].map(encodeURIComponent).join(',') : a.hash); enter(to, true); if (a.classList.contains('next')) doors[room].focus({ preventScroll: true }); });
+function tow(from, i) { // side by side: the next room's own team pulls it in
+  const d = i > from ? 1 : -1, out = ROOMS[from], into = ROOMS[i], was = scrollY; arrive(i, true); if (was) top0(); const W = $('rooms').offsetWidth, w = 240, o = { duration: W < 700 ? 1000 : 1300, easing: 'cubic-bezier(.45,.05,.35,1)', fill: 'both' }, x = v => `translateX(${v}px)`;
+  Object.assign(out.style, { position: 'absolute', top: -was + 'px', left: 0, right: 0 }); haul._s.go(into.id); haul.hidden = false; $('rooms').classList.add('moving'); haul.style.top = '40px';
+  const A = [into.animate([{ transform: x(d * W) }, { transform: 'none' }], o), out.animate([{ transform: 'none' }, { transform: x(-d * W) }], o), haul.animate(d > 0 ? [{ transform: x(W - w) }, { transform: x(-w) }] : [{ transform: x(0) + ' scaleX(-1)' }, { transform: x(W) + ' scaleX(-1)' }], o)];
+  const mine = finish = () => { finish = null; A.forEach(a => a.cancel()); out.hidden = haul.hidden = true; $('rooms').classList.remove('moving'); out.removeAttribute('style'); hello(into); }; A[0].onfinish = () => { if (finish === mine) mine(); };
+}
+function enter(i, move) {
+  if (i === room) return; if (finish) finish(); const from = room; room = i;
+  if (!move || nap) { ROOMS.forEach(r => { r.hidden = true; }); lobby.hidden = i >= 0; inside.hidden = i < 0; if (i >= 0) arrive(i, false); else outside(); if (move) top0(); return; }
+  if (from >= 0 && i >= 0) { tow(from, i); return; } if (from >= 0) { through(from, false); return; }
+  entries[i].querySelector('canvas')._s.enter(); const t = setTimeout(() => { finish = null; through(i, true); }, 380); finish = () => { clearTimeout(t); finish = null; entries[i].querySelector('canvas')._s.reset(); ROOMS.forEach(r => { r.hidden = true; }); lobby.hidden = true; inside.hidden = false; arrive(i, false); };
+}
+const here = () => /^#tags?=/.test(location.hash) ? 1 : ROOMS.findIndex(r => '#' + r.id === location.hash);
+ROOMS.forEach(r => { r.hidden = true; }); inside.hidden = true; enter(here(), false);
+document.addEventListener('click', e => { const a = e.target.closest('#entries a, #doors a, a.next'); if (!a || e.metaKey || e.ctrlKey || e.shiftKey) return; e.preventDefault(); const to = ROOMS.findIndex(r => '#' + r.id === a.hash); if (to === room) return; try { history.pushState(null, '', to === 1 && picked.size ? '#tags=' + [...picked].map(encodeURIComponent).join(',') : to < 0 ? location.pathname + location.search : a.hash); } catch (e) {} enter(to, true); if (a.classList.contains('next')) doors[to].focus({ preventScroll: true }); });
 addEventListener('popstate', () => { if (here() === 1) readTags(); enter(here(), true); });
 
 // Everyone stands still for visitors who ask for reduced motion.

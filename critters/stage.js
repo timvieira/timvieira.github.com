@@ -159,14 +159,15 @@ const LOGO = [
   ['M0 118H34L47 168L60 118H94L47 218Z', 0, 94, 218, -1, [[27, 176], [67, 176]], [10, 84]], ['M104 118H134V218H104Z', 104, 134, 218, -1], ['M146 118H212V143H176V156H204V180H176V193H212V218H146Z', 146, 212, 218, -1], ['', 223, 253, 218, -1, 0, 0, [238, 218, 30, 100, 'rect', R]],
   ['M265 118H295V218H265ZM295 178H316L346 218H311L295 196Z', 265, 346, 218, -1, 0, 0, [313, 178, 36, 60, 'bowl', B]], ['M388 118L436 218H415L388 162L361 218H340Z', 340, 436, 218, -1, 0, 0, [388, 218, 54, 56, 'tri', Y]]];
 ACTS.builders = s => {
-  const h1 = document.querySelector('h1'), sh = ['circ', 'rect', 'half', 'tri']; let k = 1, ox = 0, G = 0, lo = 0, hi = 0, street = 0, party = false; // off duty they stand between lo and hi: beside the logo, or on the street below it on a phone
+  const h1 = document.querySelector('h1'), sh = ['circ', 'rect', 'half', 'tri']; let k = 1, ox = 0, G = 0, lo = 0, hi = 0, street = 0, party = false; // off duty they stand between lo and hi: on the pavement in front of the doors
   s.own = true; s.floor = 0; s.auto = [1, 2.4];
+  new ResizeObserver(() => { if (s.lay && h1.offsetWidth && !s.cv.closest('.walking')) { s.lay(); if (nap && s.paintNow) s.paintNow(); } }).observe(document.querySelector('#lobby .wrap'));
   const L = LOGO.map(([d, a, b, base, on, hands, feet, live], i) => { const cx = (a + b) / 2, w = b - a, l = { i, d: new Path2D(d), cx, w, base, on, st: 'away', x: 0, y: 0, vy: 0, rot: 0, sq: 1, hands: (hands || [[a + w * 0.18, base], [b - w * 0.18, base]]).map(q => [q[0] - cx, q[1] - base]), feet: feet && feet.map(x => x - cx) };
     if (live) l.live = new Crit({ x: live[0] - cx, y: live[1] - base, w: live[2], h: live[3], shape: live[4], c: live[5], legs: false }); return l; });
   const gap = s.val(nap ? 0 : 1, 70, 15), home = (l, plan) => [ox + (l.cx - (l.i > 6 && !plan ? 42 * gap.v : 0)) * k, G - (218 - l.base) * k], solid = l => l.on < 0 || L[l.on].st === 'set', stand = (l, i, c) => l.feet ? l.feet[i] * k : (i ? 1 : -1) * Math.max(l.w * k * 0.27, c.w / 2 + 1);
-  s.lay = () => { const a = h1.getBoundingClientRect(), b = s.cv.getBoundingClientRect(); k = a.width / 452; ox = a.left - b.left + 6 * k; G = a.bottom - b.top; const beside = s.W - (a.right - b.left) > 200; street = beside ? 0 : 34; lo = beside ? a.right - b.left + 14 : 20; hi = s.W - 20; s.cr.forEach(c => { c.y = G + (c.job ? 0 : street); if (!c.job) c.goal = clamp(c.goal, lo, hi); }); if (nap) s.cr.forEach((c, i) => { c.x = c.tx = c.goal = lo + (i + 0.5) / s.cr.length * (hi - lo); }); L.forEach(l => { if (l.st === 'set') [l.x, l.y] = home(l); else if (l.st === 'down' || l.st === 'away') l.y = G; }); };
-  s.lay(); const n = clamp(Math.round((hi - lo) / 42), 8, 16);
-  for (let i = 0; i < n; i++) { const z = street ? rnd(21, 32) : rnd(23, 38), x = lo + (i + 0.5) / n * (hi - lo), c = s.add({ x, w: z * rnd(0.9, 1.12), h: z, c: FOUR[i % 4], shape: sh[(i * 3 + (i >> 2)) % 4], edge: 3 }); c.goal = x; }
+  s.lay = () => { const a = h1.getBoundingClientRect(), b = s.cv.getBoundingClientRect(); k = a.width / 452; ox = a.left - b.left + 6 * k; G = a.bottom - b.top; street = document.getElementById('pavement').getBoundingClientRect().bottom - a.bottom; lo = 20; hi = s.W - 20; s.cr.forEach(c => { c.y = G + (c.job ? 0 : street); if (!c.job) c.goal = clamp(c.goal, lo, hi); }); if (nap) s.cr.forEach((c, i) => { c.x = c.tx = c.goal = lo + (i + 0.5) / s.cr.length * (hi - lo); }); L.forEach(l => { if (l.st === 'set') [l.x, l.y] = home(l); else if (l.st === 'down' || l.st === 'away') l.y = G; }); };
+  s.lay(); const n = clamp(Math.round((hi - lo) / 62), 8, 16);
+  for (let i = 0; i < n; i++) { const z = s.W < 700 ? rnd(21, 30) : rnd(23, 36), x = lo + (i + 0.5) / n * (hi - lo), c = s.add({ x, w: z * rnd(0.9, 1.12), h: z, c: FOUR[i % 4], shape: sh[(i * 3 + (i >> 2)) % 4], edge: 3 }); c.goal = x; }
   s.lay();
   const free = c => !c.job, order = [8, 7, 5, 4, 3, 2, 1, 0, 6];
   const hire = (l, crew) => { l.crew = crew.sort((a, b) => a.x - b.x); crew.forEach(c => { c.job = l; }); l.st = 'fetch'; };
@@ -201,22 +202,22 @@ ACTS.builders = s => {
       const straight = () => { l.tilt = 0; l.v_rot = -Math.sign(l.rot) * 1.5; if (l.live) l.live.glad = 1; };
       if (l.on >= 0) { if (!polish) polish = { c: rider(any([R, B, Y])), l, y: -20, t: 0, fix: straight }; return; }
       if (!l.fix) { const f = s.cr.filter(free).sort((a, b) => Math.abs(a.x - l.x) - Math.abs(b.x - l.x))[0]; if (!f) return; f.job = { st: 'fetch', tool: 'hammer', side: -Math.sign(l.tilt), t: 0, n: 0 }; l.fix = f; }
-      const c = l.fix; c.goal = l.x + Math.sign(l.tilt) * (l.w * k / 2 + c.w / 2 + 10), j = c.job; if (Math.abs(c.x - c.goal) < 4) j.on = true; if (j.on) { j.t += dt; if (j.t > 0.3 + j.n * 0.42) { j.n++; l.v_sq = -1.6; if (j.n < 3) l.tilt *= 0.6; else { straight(); c.hop(9).glad = 1; } } }
+      const c = l.fix; c.goal = l.x + Math.sign(l.tilt) * (l.w * k / 2 + c.w / 2 + 10), j = c.job; if (!c.air && Math.abs(c.x - c.goal) < 4) j.on = true; if (j.on) { j.t += dt; if (j.t > 0.3 + j.n * 0.42) { j.n++; l.v_sq = -1.6; if (j.n < 3) l.tilt *= 0.6; else { straight(); c.hop(9).glad = 1; } } }
     });
     // The welder makes sure nobody loses the second I again.
-    if (weld) { const c = weld.c, l = L[6]; c.goal = l.x + l.w * k / 2 + c.w / 2 + 9; if (Math.abs(c.x - c.goal) < 4) weld.on = true; if (weld.on) weld.t += dt; if (l.st !== 'set' || weld.t > 2) { c.job = null; c.goal = rnd(lo, hi); if (l.st === 'set') { c.hop(9).glad = 1; l.live.glad = 1.5; } weld = null; } }
+    if (weld) { const c = weld.c, l = L[6]; c.goal = l.x + l.w * k / 2 + c.w / 2 + 9; if (!c.air && Math.abs(c.x - c.goal) < 4) weld.on = true; if (weld.on) weld.t += dt; if (l.st !== 'set' || weld.t > 2) { c.job = null; c.goal = rnd(lo, hi); if (l.st === 'set') { c.hop(9).glad = 1; l.live.glad = 1.5; } weld = null; } }
     if (cart) {
       const q = cart, l = q.l, e = ends(q), out = -(e[1] - e[0]) / 2 - 70, v = Math.max(140, 210 * k) * dt; q.crew.forEach((c, i) => { c.goal = i ? e[1] + c.w / 2 + 9 : e[0] - c.w / 2 - 9; });
       const deck = G - 118 * k; q.up.x = q.up.tx = q.x + q.side * (q.w * k / 2 + 17); q.up.y = deck; q.up.eye = { x: l.x, y: l.y - 40 * k }; q.up.step(dt);
-      if (q.st === 'fetch') { if (q.crew.every(c => Math.abs(c.x - c.goal) < 6)) q.st = 'carry'; }
+      if (q.st === 'fetch') { if (q.crew.every(c => !c.air && Math.abs(c.x - c.goal) < 6)) q.st = 'carry'; }
       else if (q.gone) { q.x = toward(q.x, out, v * 1.2); if (q.x <= out + 0.5) { cart = null; done(q); } }
       else if (l.st === 'wait') { if (l.fell) l.fell = false; q.x = toward(q.x, l.x, v * 1.2); if (Math.abs(q.x - l.x) < 0.5) l.st = 'haul'; }
       else if (l.st === 'haul') { l.y = toward(l.y, deck, 125 * k * dt); l.rot = Math.sin(s.t * 5) * 0.03; if (l.y === deck) { l.st = 'ride'; l.v_sq = -3; } }
       else if (l.st === 'ride') { const hx = home(l)[0]; q.x = toward(q.x, hx, v); l.rot = Math.abs(q.x - hx) > 1 ? Math.sin(s.t * 11) * 0.015 : 0; if (q.x === hx && solid(l)) { settle(l); q.gone = true; q.up.hop(12).glad = 1.4; q.crew.forEach(c => { c.glad = 1.2; }); } }
       if (l.st === 'ride' && !q.gone) { l.x = q.x; l.y = deck; }
     }
-    for (let i = leaving.length; i--;) { const g = leaving[i]; g.c.step(dt); g.y -= Math.max(150, 200 * k) * dt; if (g.y < -30) leaving.splice(i, 1); }
-    if (polish) { const q = polish, l = q.l, to = l.y - 42 * k; q.t += dt; q.c.step(dt); if (l.st !== 'set') q.up = true; if (q.up) { q.y -= 200 * dt; if (q.y < -30) polish = null; } else if (q.y < to - 1) { q.y = toward(q.y, to, 150 * dt); q.t = 0; } else { if (q.fix && q.t > 0.7) { q.fix(); q.fix = null; } if (l.live) l.live.glad = 0.4; if (q.t > 3.4) { q.up = true; q.c.glad = 1; } } }
+    for (let i = leaving.length; i--;) { const g = leaving[i]; g.c.step(dt); g.y -= Math.max(150, 200 * k) * Math.max(1, G / 300) * dt; if (g.y < -30) leaving.splice(i, 1); }
+    if (polish) { const q = polish, l = q.l, to = l.y - 42 * k; q.t += dt; q.c.step(dt); if (l.st !== 'set') q.up = true; if (q.up) { q.y -= 200 * Math.max(1, G / 300) * dt; if (q.y < -30) polish = null; } else if (q.y < to - 1) { q.y = toward(q.y, to, 150 * Math.max(1, G / 300) * dt); q.t = 0; } else { if (q.fix && q.t > 0.7) { q.fix(); q.fix = null; } if (l.live) l.live.glad = 0.4; if (q.t > 3.4) { q.up = true; q.c.glad = 1; } } }
     L.forEach(l => {
       const [hx, hy] = home(l), crew = l.crew, held = l.feet ? 11 * k : crew ? (crew[0].h + crew[1].h) / 2 + 9 : 0; spring(l, 'sq', 1, dt, 240, 13);
       if (l.live) { l.live.legs = false; l.live.step(dt, p && { x: (p.x - l.x) / k, y: (p.y - l.y) / k }); }
@@ -224,7 +225,7 @@ ACTS.builders = s => {
       if (crew) crew.forEach((c, i) => { c.goal = l.x + stand(l, i, c); });
       const wait = (t, f) => { l.clock = (l.clock || 0) + dt; if (l.clock > t) { l.clock = 0; f(); } };
       if (l.rig) {
-        const v = Math.max(105, 150 * k) * dt, high = hy - (l.i === 6 ? 112 : 24) * k; if (l.i === 6 && l.st === 'lower' && l.y > high - 12 * k && l.x === hx && gap.to) { gap.to = 0; [7, 8].forEach((i, m) => { if (L[i].st === 'set') s.after(m * 0.08, () => L[i].live.hop(14)); }); } l.rig.step(dt); l.rig.eye = { x: l.x, y: l.y };
+        const v = Math.max(105, 150 * k) * Math.max(1, hy / 230) * dt, high = hy - (l.i === 6 ? 112 : 24) * k; if (l.i === 6 && l.st === 'lower' && l.y > high - 12 * k && l.x === hx && gap.to) { gap.to = 0; [7, 8].forEach((i, m) => { if (L[i].st === 'set') s.after(m * 0.08, () => L[i].live.hop(14)); }); } l.rig.step(dt); l.rig.eye = { x: l.x, y: l.y };
         if (l.st === 'hook') { spring(l, 'rot', 0, dt, 60, 9); l.ry = toward(l.ry, l.y - TOP(l), v * 1.7); if (l.ry === l.y - TOP(l)) l.st = 'hoist'; }
         else if (l.st === 'hoist') { l.y = toward(l.y, high, v); if (l.y === high) l.st = 'cross'; }
         else if (l.st === 'cross') { l.x = toward(l.x, hx, v); if (l.x === hx) l.st = 'lower'; }
@@ -234,7 +235,7 @@ ACTS.builders = s => {
       }
       if (l.st === 'fall') { l.vy += GRAV * dt; l.y += l.vy * dt; l.x = clamp(l.x + l.vx * dt, l.w * k / 2 + 3, ox + 440 * k - l.w * k / 2); spring(l, 'rot', l.to, dt, 60, 9); if (l.y > G && l.vy > 0) { l.y = G; if (l.vy > 160) { l.vy *= -0.28; l.vx *= 0.4; l.v_sq = -5; s.cr.forEach(c => { if (free(c) && Math.abs(c.x - l.x) < 130) c.hop(6); }); } else { l.st = 'down'; l.rot -= Math.sign(l.to) * TAU; l.v_rot = 0; } } }
       else if (l.st === 'down') spring(l, 'rot', 0, dt, 60, 9);
-      else if (l.st === 'fetch') { spring(l, 'rot', 0, dt, 60, 9); if (crew.every(c => Math.abs(c.x - c.goal) < 4)) { l.st = 'lift'; l.clock = 0; crew.forEach(c => { c.v_sq = -4; }); } }
+      else if (l.st === 'fetch') { spring(l, 'rot', 0, dt, 60, 9); if (crew.every(c => !c.air && Math.abs(c.x - c.goal) < 4)) { l.st = 'lift'; l.clock = 0; crew.forEach(c => { c.v_sq = -4; }); } }
       else if (l.st === 'lift') { l.y += (G - held - l.y) * Math.min(1, dt * 11); wait(0.38, () => { l.st = 'carry'; }); }
       else if (l.st === 'carry') { const d = hx - l.x; l.x += clamp(d, -1, 1) * Math.min(Math.abs(d), Math.max(150, 235 * k) * dt); l.y = G - held - Math.abs(Math.sin(s.t * 9)) * 2; l.rot += ((l.feet ? 0 : Math.atan2(crew[0].h - crew[1].h, 60)) * 0.5 + Math.sin(s.t * 9) * 0.02 - l.rot) * dt * 8; if (Math.abs(d) < 0.6) { l.st = 'ready'; l.clock = 0; } }
       else if (l.st === 'ready') { l.rot *= 1 - Math.min(1, dt * 10); if (l.on < 0) { l.vy += GRAV * dt; l.y += l.vy * dt; if (l.y >= hy) { settle(l); done(l); } } else if (solid(l)) { crew.forEach(c => { c.sq = Math.min(c.sq, 0.8); }); l.y += (G - held * 0.72 - l.y) * Math.min(1, dt * 10); wait(0.34, () => { l.st = 'throw'; l.vy = -Math.sqrt(2 * GRAV * (l.y - hy + 20 * k)); crew.forEach(c => c.hop(12)); }); } }
@@ -243,8 +244,8 @@ ACTS.builders = s => {
     const busy = L.find(l => l.st === 'set' && l.tilt) || (L[6].st !== 'set' && L[6].late && L[6]) || L.find(l => ['throw', 'fall', 'carry', 'ready', 'lower', 'hoist', 'cross', 'haul', 'ride'].includes(l.st));
     if (!party && L.every(l => l.st === 'set' && !l.tilt)) { party = true; s.slip = s.t + rnd(12, 20); s.cr.forEach((c, i) => s.after(0.25 + i * 0.03, () => { if (free(c)) c.hop(rnd(14, 30)).glad = 1.6; })); }
     s.cr.forEach(c => {
-      if (free(c)) { s.cr.forEach(d => { if (c !== d && free(d)) { const g = c.goal - d.goal, m = (c.w + d.w) / 2 + 5; if (Math.abs(g) < m) c.goal = clamp(c.goal + (g < 0 || (g === 0 && c.ph < d.ph) ? -1 : 1) * 60 * dt, lo, hi); } }); if (p && p.y > G - 90 && p.y < G + street + 20 && Math.abs(p.x - c.x) < 170 && Math.abs(p.x - c.x) > 40) c.goal = clamp(c.goal + Math.sign(p.x - c.x) * 45 * dt, lo, hi); }
-      c.y += (G + (c.job ? 0 : street) - c.y) * Math.min(1, dt * 9); const v = !c.job ? (c.x < lo - 5 ? 230 : 130) : c.job.st === 'fetch' ? 400 : 900; c.tx += clamp(c.goal - c.tx, -v * dt, v * dt); { const hold = c.job && ['lift', 'carry', 'ready'].includes(c.job.st); c.run = hold && c.job.st === 'carry'; if (hold) { c.x += (c.goal - c.x) * Math.min(1, dt * 40); c.tx = c.x; c.v_x = 0; } } c.eye = busy ? { x: busy.i === 6 && !busy.rig ? home(busy)[0] : busy.x, y: busy.y - 50 * k } : null;
+      if (free(c)) { s.cr.forEach(d => { if (c !== d && free(d)) { const g = c.goal - d.goal, m = (c.w + d.w) / 2 + 5; if (Math.abs(g) < m) c.goal = clamp(c.goal + (g < 0 || (g === 0 && c.ph < d.ph) ? -1 : 1) * 60 * dt, lo, hi); } }); if (p && p.y > G + street - 60 && p.y < G + street + 20 && Math.abs(p.x - c.x) < 170 && Math.abs(p.x - c.x) > 40) c.goal = clamp(c.goal + Math.sign(p.x - c.x) * 45 * dt, lo, hi); }
+      { const y = G + (c.job ? 0 : street); if (!c.air && Math.abs(c.y - y) > 1) c.jumpTo(c.tx, y, 14); } const v = !c.job ? (c.x < lo - 5 ? 230 : 120) : c.job.st === 'fetch' ? 400 : 900; c.tx += clamp(c.goal - c.tx, -v * dt, v * dt); { const hold = c.job && ['lift', 'carry', 'ready'].includes(c.job.st); c.run = hold && c.job.st === 'carry'; if (hold) { c.x += (c.goal - c.x) * Math.min(1, dt * 40); c.tx = c.x; c.v_x = 0; } } c.eye = busy ? { x: busy.i === 6 && !busy.rig ? home(busy)[0] : busy.x, y: busy.y - 50 * k } : null;
     });
   };
   const at = (c, l, f) => { c.save(); c.translate(l.x, l.y - 50 * k - (l.st === 'set' ? Math.abs(Math.sin(l.rot)) * l.w * k * 0.4 : 0)); c.rotate(l.rot); c.scale(k / Math.sqrt(l.sq), k * l.sq); c.translate(0, 50); f(); c.restore(); };
@@ -258,7 +259,7 @@ ACTS.builders = s => {
     [a, b].forEach(x => { disc(c, x, G - 6, 8, PAPER); disc(c, x, G - 6, 6.5, K); const w = q.x / 6.5; line(c, [[x - Math.cos(w) * 4, G - 6 - Math.sin(w) * 4], [x + Math.cos(w) * 4, G - 6 + Math.sin(w) * 4]], Y, 1.6); });
   };
   s.under = (c, t, nap) => {
-    line(c, [[0, G + 1], [s.W, G + 1]], K, 2); if (street) line(c, [[0, G + street + 1], [s.W, G + street + 1]], K, 2);
+    line(c, [[0, G + 1], [s.W, G + 1]], K, 2); line(c, [[0, G + street - 37], [s.W, G + street - 37]], K, 2); line(c, [[0, G + street + 1], [s.W, G + street + 1]], K, 2);
     L.forEach(l => { if (l.st === 'set') return; const [x, y] = home(l, true); at(c, { x, y, rot: 0, sq: 1 }, () => both(c, l, d => { c.fillStyle = c.strokeStyle = DIM; c.lineWidth = 0.8; d ? c.fill(d) : c.fill(); d ? c.stroke(d) : c.stroke(); })); });
     const letter = l => at(c, l, () => { if (l.st !== 'set') both(c, l, d => { c.strokeStyle = PAPER; c.lineWidth = 6 / k; d ? c.stroke(d) : c.stroke(); }); c.save(); c.translate(-l.cx, -l.base); c.fillStyle = K; c.fill(l.d); c.restore(); if (l.live) l.live.draw(c, t, nap); });
     L.forEach(l => { if (l.st === 'set') letter(l); }); if (cart) tower(c, cart); s.cr.forEach(q => { if (free(q)) q.draw(c, t, nap); }); L.forEach(l => { if (l.st !== 'set') letter(l); });
@@ -524,9 +525,10 @@ fun('lowrider', s => {
   s.pre = dt => { spring(f, 'a', a, dt, 190, 9); spring(f, 'b', b, dt, 190, 9); };
   s.over = (c, t, nap) => { const an = Math.atan2(f.b - f.a, 110), m = (f.a + f.b) / 2; c.save(); c.translate(100, 138 - m); c.rotate(-an * -1); k.x = k.tx = -14; k.y = -20; poly(c, [[-46, -19], [-32, -48], [24, -48], [42, -19]], null, B); c.save(); c.beginPath(); c.rect(-60, -80, 120, 62); c.clip(); k.draw(c, t, nap); c.restore(); poly(c, [[-90, -20], [88, -20], [92, -4], [92, 6], [-92, 6], [-92, -12]], B); line(c, [[-90, -7], [90, -7]], Y, 3); disc(c, 87, -14, 4, Y); c.restore(); [[-56, f.b], [56, f.a]].forEach(w => { disc(c, 100 + w[0], 141, 15, K); disc(c, 100 + w[0], 141, 10, Y); for (let i = 0; i < 6; i++) { const q = i * Math.PI / 6 + (nap ? 0 : t * 1.6); line(c, [[100 + w[0] - 9 * Math.cos(q), 141 - 9 * Math.sin(q)], [100 + w[0] + 9 * Math.cos(q), 141 + 9 * Math.sin(q)]], K, 1.1); } }); };
 });
+const husky = (c, o, t, nap) => { [-1, 1].forEach(i => poly(c, [[i * 15, -20], [i * 11 + (nap ? 0 : Math.sin(t * 5 + i)), -41], [i * 2, -27]], K)); c.beginPath(); c.ellipse(0, -7, 9, 7, 0, 0, TAU); c.fillStyle = W; c.fill(); disc(c, 0, -10, 2.6, K); if (o.glad > 0) { c.beginPath(); c.ellipse(2, -2, 3, 5, 0, 0, TAU); c.fillStyle = R; c.fill(); } };
 fun('dog', s => {
   const k = s.add({ x: 70, y: H0, w: 50, h: 54, c: B, shape: 'half' }), d = s.add({ x: 0, y: 0, w: 32, h: 28, c: K, legs: false }); let dir = 1, out = false; s.own = true; s.auto = [4, 7];
-  d.deco = (c, o, t, nap) => { [-1, 1].forEach(i => poly(c, [[i * 15, -20], [i * 11 + (nap ? 0 : Math.sin(t * 5 + i)), -41], [i * 2, -27]], K)); c.beginPath(); c.ellipse(0, -7, 9, 7, 0, 0, TAU); c.fillStyle = W; c.fill(); disc(c, 0, -10, 2.6, K); if (o.glad > 0) { c.beginPath(); c.ellipse(2, -2, 3, 5, 0, 0, TAU); c.fillStyle = R; c.fill(); } }; d.eyeAt = 0.68;
+  d.deco = husky; d.eyeAt = 0.68;
   s.act = () => { if (out) return; out = true; d.legs = true; d.z = 0; d.y = d.py; d.jumpTo(clamp(k.x - dir * 66, 24, 176), H0, 30); d.glad = 2; s.after(1.7, () => { d.jumpTo(k.x - dir * 25, H0 - 34, 26); s.after(0.5, () => { out = false; d.legs = false; d.air = false; d.z = 0; }); }); };
   s.pre = (dt, p, nap) => { if (k.x > 140) dir = -1; if (k.x < 60) dir = 1; if (!nap && !out) k.tx = k.x + dir * 4; d.py = k.y - k.z - 34; if (!out) { d.x = d.tx = k.x - dir * 25; d.y = d.py + (nap ? 0 : Math.sin(s.t * 6)); } };
   s.over = (c, t, nap) => { if (!out) d.draw(c, t, nap); c.fillStyle = Y; const x = k.x - dir * 28, y = k.y - k.z - 12; c.beginPath(); c.ellipse(x, y - 16, 14, 20, 0, 0, TAU); c.fill(); line(c, [[x - 8, y - 15], [x + 8, y - 15]], K, 2); k.draw(c, t, nap); if (out) { d.draw(c, t, nap); if (!nap) curve(c, [d.x + dir * -14, d.y - d.z - 12], [d.x - dir * 24, d.y - d.z - 16], [d.x - dir * 24, d.y - d.z - 28 + Math.sin(t * 22) * 5], K, 3.5); } };
@@ -535,26 +537,60 @@ fun('dog', s => {
 // ---------- running the show ----------
 // ---------- getting about ----------
 ACTS.guide = s => { // stands on the name of the room you are in, and jumps to the next one
-  const a = [...document.querySelectorAll('#doors a')], k = s.add({ w: 25, h: 23, c: R, shape: 'half' }); let at = 0; s.auto = [3, 7]; s.act = () => k.hop(5);
-  const spot = () => { const r = a[at].getBoundingClientRect(), b = s.cv.getBoundingClientRect(); return [r.left - b.left + r.width / 2, r.top - b.top + 7]; };
+  const a = [...document.querySelectorAll('#doors a:not(#home)')], k = s.add({ w: 25, h: 23, c: R, shape: 'half' }); let at = 0; s.auto = [3, 7]; s.act = () => k.hop(5);
+  const spot = () => { const r = a[at].getBoundingClientRect(), b = s.cv.getBoundingClientRect(); return [r.left - b.left + r.width / 2, r.top - b.top + 29]; };
   s.lay = () => { const [x, y] = spot(); k.x = k.tx = x; k.y = y; }; s.go = (i, jump) => { at = i; if (!jump) { s.lay(); return; } const [x, y] = spot(); k.jumpTo(x, y, 7).glad = 1; }; s.lay();
 };
-ACTS.haul = s => { // two on a rope, pulling the next room in
-  s.floor = 0; s.auto = null; [[34, 30, B, 'circ'], [84, 27, Y, 'rect']].forEach(q => s.add({ x: q[0], y: 84, w: q[1], h: q[1], c: q[2], shape: q[3], run: true, rot: -0.2, edge: 3 }));
-  s.under = c => { line(c, [[44, 62], [200, 58]], PAPER, 6); line(c, [[44, 62], [200, 58]], K, 3); }; s.over = c => s.cr.forEach(k => { k.arm(c, 1, [k.x + 24, 61.5], 2.6); k.arm(c, 1, [k.x + 31, 61], 2.6); });
+ACTS.haul = s => { // each room is towed in by its own team, heading left with the rope behind them
+  s.floor = 0; s.auto = null; const F = 112, T = {}, team = (n, L) => { T[n] = L.map(q => new Crit({ y: F, run: true, edge: 3, ...q })); }; let kind = 'papers';
+  team('papers', [{ x: 50, w: 34, h: 34, c: B, rot: -0.2 }, { x: 108, w: 31, h: 31, c: Y, shape: 'rect', rot: -0.2 }]); // on a rope
+  team('blog', [{ x: 84, w: 31, h: 31, c: B, shape: 'half' }, { x: 164, w: 30, h: 30, c: R }]); // under a pencil
+  team('about', [{ x: 48, w: 40, h: 36, c: K, deco: husky, eyeAt: 0.68, glad: 1e9 }, { x: 158, y: F - 9, w: 38, h: 42, c: B, shape: 'half', run: false }]); // the husky and a sled
+  team('fun', []); const car = new Stage(s.cv); ACTS.lowrider(car); // the lowrider
+  s.go = k => { kind = k; if (k === 'fun') car.act({}); if (k === 'about') T.about[0].hop(10); };
+  s.pre = dt => { if (kind === 'fun') car.step(dt); else T[kind].forEach(k => k.step(dt)); };
+  const rope = (c, a, b) => { line(c, [a, b], PAPER, 6); line(c, [a, b], K, 3); };
+  s.over = (c, t, nap) => {
+    const m = T[kind], each = () => m.forEach(k => k.draw(c, t, nap));
+    if (kind === 'papers') { rope(c, [58, 86], [240, 82]); each(); m.forEach(k => { k.arm(c, 1, [k.x + 26, 85.5], 2.8); k.arm(c, 1, [k.x + 34, 85], 2.8); }); }
+    if (kind === 'blog') { const y = 62 - Math.abs(Math.sin(t * 16)) * 2; rope(c, [200, y], [240, y + 4]); each(); poly(c, [[14, y], [40, y - 11], [204, y - 11], [204, y + 11], [40, y + 11]], Y, PAPER, 4); poly(c, [[14, y], [40, y - 11], [40, y + 11]], DIM); poly(c, [[14, y], [24, y - 4.2], [24, y + 4.2]], K); c.fillStyle = R; c.fillRect(192, y - 11, 12, 22); line(c, [[40, y - 3.5], [190, y - 3.5]], K, 1.2); m.forEach(k => [-1, 1].forEach(i => k.arm(c, i, [k.x + i * 15, y + 11], 2.8))); }
+    if (kind === 'about') { rope(c, [66, 92], [122, 84]); rope(c, [186, 98], [240, 94]); each(); curve(c, [66, 90], [80, 88], [76, 74 + Math.sin(t * 22) * 5], K, 4); m[1].arm(c, -1, [122, 84], 2.8); const y = m[1].y - m[1].lift - m[1].h * 0.62; [-1, 1].forEach(i => { c.beginPath(); c.ellipse(158 + i * 8, y, 7.5, 6, 0, 0, TAU); c.fillStyle = K; c.fill(); }); line(c, [[146, y - 2], [170, y - 2]], K, 2.4); line(c, [[122, F - 5], [128, F + 1], [190, F + 1]], PAPER, 8); line(c, [[122, F - 5], [128, F + 1], [190, F + 1]], R, 4.5); }
+    if (kind === 'fun') { rope(c, [190, 100], [240, 96]); c.save(); c.translate(204, -20); c.scale(-0.88, 0.88); car.over(c, t, nap); c.restore(); }
+  };
 };
-mini('door', s => { // somebody holding the door
-  const k = s.add({ x: 76, y: G, w: 25, h: 28, c: any([R, Y]), shape: any(['circ', 'half']) }), o = s.val(0.55, 60, 9); s.auto = [2.5, 5]; s.act = p => { k.hop(p ? 20 : 8).glad = 1.2; o.to = 0.9; s.after(0.9, () => { o.to = 0.55; }); };
-  s.under = c => { c.fillStyle = K; c.fillRect(40, 16, 44, 64); const x = 40 - 34 * o.v; poly(c, [[40, 16], [x, 10], [x, 86], [40, 80]], B); disc(c, x + 6, 50, 2.4, Y); };
-  s.over = c => k.arm(c, -1, [44, 46]);
-});
+ACTS.entry = s => { // a door, with somebody from that room holding it; it opens as you come near
+  const kind = s.cv.dataset.kind, F = 128, [a, b, y0] = [30, 92, 16], who = { papers: { c: R, shape: 'rect' }, blog: { c: B, shape: 'half' }, about: { c: Y }, fun: { c: R, shape: 'half' } }[kind], leaf = { papers: B, blog: Y, about: R }[kind];
+  const k = s.add({ x: 75, y: F, w: 29, h: 29, ...who }), o = s.val(0.9, 55, 10); s.floor = 0; s.own = true; s.auto = [2.5, 6]; if (kind === 'fun') k.eyeAt = 0.36;
+  s.act = p => { if (!s.wide) k.hop(p ? 16 : 7).glad = 1; }; s.enter = () => { s.wide = true; o.to = 2; k.tx = 61; k.hop(14).glad = 2; s.after(0.3, () => { k.size(14); }); }; s.reset = () => { s.wide = false; k.size(29); k.tx = 75; };
+  s.pre = (dt, p) => { const near = s.focus || (p && p.x > -4 && p.x < 124 && p.y > -22 && p.y < 134); if (!s.wide) { o.to = near ? 1.65 : 0.9; if (near && !s.was) k.hop(12).glad = 1.4; s.was = near; } };
+  const hole = c => { c.beginPath(); if (kind === 'blog' || kind === 'fun') { c.moveTo(a, F); c.lineTo(a, y0 + 26); c.ellipse(61, y0 + 26, 31, 26, 0, Math.PI, TAU); c.lineTo(b, F); } else c.rect(a, y0, b - a, F - y0); c.closePath(); };
+  s.over = (c, t, nap) => {
+    hole(c); c.fillStyle = K; c.fill(); c.strokeStyle = K; c.lineWidth = 7; c.stroke(); if (kind === 'about') poly(c, [[20, y0 - 3], [61, y0 - 16], [102, y0 - 3]], K); c.fillStyle = PAPER; hole(c); c.fill();
+    c.save(); c.beginPath(); c.rect(a, -20, 200, F + 22); c.clip(); k.draw(c, t, nap); const top = k.y - k.z - k.lift - k.h, x = k.x;
+    if (kind === 'papers') for (let i = 0; i < 5; i++) { const q = x + Math.sin(t * 3 + i * 0.6) * i * 0.35; c.fillStyle = [W, Y, W, B, W][i]; c.fillRect(q - 13, top - 5 - i * 6, 26, 5); c.strokeStyle = K; c.lineWidth = 1.2; c.strokeRect(q - 13, top - 5 - i * 6, 26, 5); }
+    if (kind === 'blog') { const q = x + 16, y = top + 18; poly(c, [[q - 1, y + 16], [q - 4.5, y + 8], [q - 4.5, y - 20], [q + 3.5, y - 20], [q + 3.5, y + 8]], Y, K, 1.2); poly(c, [[q - 1, y + 16], [q - 3, y + 11], [q + 1.6, y + 11]], K); k.arm(c, 1, [q - 1, y], 2.4); }
+    if (kind === 'about') { const y = top + k.h * 0.42; [-1, 1].forEach(i => { c.beginPath(); c.ellipse(x + i * 6, y, 5.6, 4.6, 0, 0, TAU); c.fillStyle = K; c.fill(); }); line(c, [[x - 11, y - 1.5], [x + 11, y - 1.5]], K, 2); }
+    if (kind === 'fun') { c.beginPath(); c.ellipse(x, top + 11, 16, 14, 0, Math.PI, TAU); c.fillStyle = B; c.fill(); line(c, [[x - 16, top + 11], [x + 16, top + 11]], K, 2); }
+    c.restore();
+    const th = o.v, ex = a + (b - a) * Math.cos(th), sk = 9 * Math.sin(th), w = Math.abs(ex - a), sx = (ex - a) / (b - a); if (w > 1) { c.save(); c.transform(sx, sk / (b - a), 0, 1, a - sx * a, -sk * a / (b - a)); hole(c); c.save(); c.clip();
+      if (leaf) { c.fillStyle = leaf; c.fillRect(a - 2, 0, 70, 140); c.strokeStyle = K; c.lineWidth = 1.6; if (kind === 'papers') { c.strokeRect(a + 9, 28, 44, 36); c.strokeRect(a + 9, 74, 44, 42); } else if (kind === 'about') { c.fillStyle = PAPER; c.beginPath(); c.arc(61, 48, 13, 0, TAU); c.fill(); c.stroke(); line(c, [[48, 48], [74, 48]], K, 1.6); line(c, [[61, 35], [61, 61]], K, 1.6); } else for (let i = 0; i < 4; i++) line(c, [[a + 12, 50 + i * 12], [a + 50 - i * 5, 50 + i * 12]], K, 1.8); }
+      else [R, Y, B, R, Y, B].forEach((q, i) => { c.fillStyle = q; c.fillRect(a - 2, i * 24 - 6, 70, 24); });
+      c.restore(); hole(c); c.strokeStyle = K; c.lineWidth = 2; c.stroke(); disc(c, b - 8, 78, 3, kind === 'blog' ? K : W); c.restore(); }
+  };
+};
+ACTS.badge = s => { // the finished sign, small
+  s.floor = 0; s.own = true; s.auto = [1.6, 4]; const L = LOGO.map(q => { const v = q[7]; return { d: new Path2D(q[0]), k: v && s.add({ x: v[0], y: v[1], w: v[2], h: v[3], shape: v[4], c: v[5], legs: false }) }; });
+  s.act = p => { p ? s.cr.forEach((k, i) => s.after(i * 0.07, () => { k.hop(18).glad = 1; })) : any(s.cr).hop(12); };
+  s.under = (c, t, nap) => { c.save(); c.translate(6, 44); L.forEach(l => { c.fillStyle = K; c.fill(l.d); if (l.k) l.k.draw(c, t, nap); }); c.restore(); };
+};
 const root = document.documentElement, mq = matchMedia('(prefers-reduced-motion: reduce)'), stages = [], seen = new Set(); let nap = mq.matches, ptr = null, last = 0, raf = 0;
 const io = new IntersectionObserver(es => { es.forEach(e => { const s = e.target._s; if (e.isIntersecting) { seen.add(s); fit(s); s.paintNow(); } else seen.delete(s); }); wake(); }, { rootMargin: '60px' });
-function fit(s) { const r = s.cv.getBoundingClientRect(), d = Math.min(2, devicePixelRatio || 1); if (!r.width) return; const w = Math.round(r.width * d), h = Math.round(r.height * d); if (s.cv.width !== w || s.cv.height !== h) { s.cv.width = w; s.cv.height = h; } }
+function fit(s) { const r = s.cv, d = Math.min(2, devicePixelRatio || 1); if (!r.clientWidth) return; const w = Math.round(r.clientWidth * d), h = Math.round(r.clientHeight * d); // layout size, so a zoom in progress doesn't count
+  if (s.cv.width !== w || s.cv.height !== h) { s.cv.width = w; s.cv.height = h; } }
 function mount(cv) {
   const f = ACTS[cv.dataset.act], s = new Stage(cv), size = (cv.dataset.size || '120x90').split('x'); if (!f) return;
   s.H = +size[1]; s.W = size[0] === 'auto' ? Math.max(280, cv.getBoundingClientRect().width || 900) * s.H / (cv.getBoundingClientRect().height || s.H) : +size[0]; s.floor = f.floor;
-  if (size[0] === 'fit') { const r = cv.getBoundingClientRect(); s.W = r.width; s.H = r.height; new ResizeObserver(() => { const r = cv.getBoundingClientRect(); s.W = r.width; s.H = r.height; fit(s); s.lay(); if (nap) s.paintNow(); }).observe(cv); }
+  if (size[0] === 'fit') { const r = cv.getBoundingClientRect(); s.W = r.width; s.H = r.height; new ResizeObserver(() => { const r = cv.getBoundingClientRect(); if (r.width < 2 || cv.closest('.walking')) return; s.W = r.width; s.H = r.height; fit(s); s.lay(); if (nap) s.paintNow(); }).observe(cv); }
   f(s); for (let i = 0; i < 20; i++) s.step(1 / 60, null, true);
   s.paintNow = () => { const c = s.c; c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, cv.width, cv.height); const k = cv.width / s.W; c.setTransform(k, 0, 0, k, 0, 0); s.paint(nap); };
   s.local = p => { const r = cv.getBoundingClientRect(); return { x: (p.x - r.left) / r.width * s.W, y: (p.y - r.top) / r.height * s.H }; };
