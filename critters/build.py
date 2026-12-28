@@ -182,7 +182,7 @@ acts = {p['title'].replace('{', '').replace('}', ''): act(ACT.get(p['id']), p['t
 open(f'{HERE}/critters.js', 'w').write('''// Built by critters/build.py from the scripts in critters/; do not edit. Wrapped, so that nothing here gets in the way of a page's own scripts.
 (() => {
 const TAG_NAMES = ''' + json.dumps(NAMES) + ', ACTS_OF = ' + json.dumps(acts, ensure_ascii=False) + ';\n' + js + src('prelude', 'common')
-    + "if ($('guide')) {\n" + src('blog') + "}\nif ($('postlist')) {\n" + src('tags') + "}\n"
+    + "if ($('guide')) {\n" + src('blog', 'proof') + "}\nif ($('postlist')) {\n" + src('tags') + "}\n"
     + '''window.critters = { mount, act: actOf, unmount: cv => { const s = cv._s; if (!s) return; io.unobserve(cv); seen.delete(s); stages.splice(stages.indexOf(s), 1); } };
 })();
 ''')

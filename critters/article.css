@@ -49,8 +49,14 @@ code,pre,.entry-content code,.entry-content pre{font-family:Menlo,Monaco,Consola
 details.derivation,div.derivation,div.theorem,.pseudocode,.post-closing{background:#fffdf6;border:1.5px solid var(--ink);border-radius:0}
 details.derivation{margin:0 0 1.5em}details.derivation:has(+details.derivation){margin-bottom:10px}
 /* a title with math in it is one run of text, not a column for each piece */
-details.derivation>summary{display:block;position:relative;padding-left:17px}details.derivation>summary::before{position:absolute;left:0;top:.8em;margin-top:-5px}
-div.theorem{padding:14px 18px}div.theorem details.derivation{margin:0;background:none;border:0;border-top:1.5px solid transparent}div.theorem details.derivation[open]{border-top-color:var(--ink)}
+details.derivation>summary{display:block;padding-left:17px}details.derivation>summary::before{position:absolute;margin:calc(.8em - 5px) 0 0 -17px}
+div.theorem{padding:14px 18px}div.theorem details.derivation{margin:0;background:none;border:0}
+/* Opening a proof (proof.js): no fade, the paper is rolled out. The critter is drawn on a canvas that travels with him, over the box. */
+details.derivation{position:relative}details.derivation::details-content{transition:none;opacity:1}
+.unrolled{display:flow-root}summary>.baseline{display:inline-block;width:0;height:0}summary>canvas.roller{position:absolute;z-index:2;left:-14px;top:0;width:calc(100% + 28px);height:160px;max-width:none;pointer-events:none}div.theorem summary>canvas.roller{left:-28px;width:calc(100% + 56px)}
+.unrolled .qed{cursor:pointer}.unrolled .qed>*{visibility:hidden}
+.unread{position:absolute;z-index:1;background:var(--paper);pointer-events:none}.unread>div{box-sizing:border-box;background:#fffdf6;border:1.5px solid var(--ink);border-top:0}
+@media print{canvas.roller{display:none}.unrolled .qed>*{visibility:visible}}
 /* The Wobbly Table Theorem: its panel goes under the scene, since the text column leaves no room beside it */
 #viz-layout #side-panel{position:static;width:auto;margin-top:16px}
 #cps .bar-td svg{overflow:visible}.entry-content #cps table{display:table;overflow:visible}
