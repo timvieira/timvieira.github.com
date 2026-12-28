@@ -45,7 +45,8 @@ A 🏆 in a paper's `note` gives it a proud critter beside the award.
 
 Every paper and post has an act of its own, with no duplicates, based on what it actually says: read the
 abstract or post before drawing one. Assign it in `ACT` or `PACT` in `critters/build.py`. A new item borrows
-its topic's act until then, and the build lists it as needing its own.
+its topic's act until then, and the build lists it as needing its own. How to draw one, and what makes a good one: `critters/DRAWING.md`;
+`python critters/draw.py show <act>` films it.
 The header (`builders` in `stage.js`) is one scene: the crowd builds the TIM VIEIRA logo (by hand, by wire, by rolling
 scaffold), straightens crooked letters and repairs ones that get knocked loose. They always forget the second I of VIEIRA first, because everybody does.
 The front page is only the building site, with a door to each room. Papers, Blog, About and Fun are rooms (`page.js`), one shown at a time, at `#papers`,
