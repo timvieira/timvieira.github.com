@@ -59,6 +59,7 @@ class Crit {
     c.save(); c.translate(this.x, Yy); if (this.rot) { c.translate(0, -this.h / 2); c.rotate(this.rot); c.translate(0, this.h / 2); }
     if (this.legs || (air && this.h > 40)) {
       const g = this.shape === 'nabla' ? this.w * 0.09 : Math.min(14, this.w * 0.2), l = this.legs ? lift : 8, L = air ? l * 1.5 : lift + (this.rot ? 0 : bob), k = go ? Math.sin(t * 16) * l * 0.6 : 0, o = air ? l * 0.35 : 0, f = l * 0.36, w = clamp(l * 0.32, 1.6, 2.5);
+      if (this.edge > 2.5) [-1, 1].forEach(i => line(c, [[i * g, -2], [i * (g + o) - i * k, L - 1], [i * (g + o + f) - i * k, L - 1]], PAPER, w + 2.4));
       line(c, [[-g, -2], [-g - o + k, L - 1], [-g - o + k - f, L - 1]], K, w); line(c, [[g, -2], [g + o - k, L - 1], [g + o - k + f, L - 1]], K, w);
     }
     c.scale(1 / Math.sqrt(s), s); c.beginPath(); SHAPE[this.shape](c, this.w, this.h);
@@ -150,11 +151,67 @@ function bench(s, o) { // sampling without replacement
 }
 
 // ---------- big stages ----------
-ACTS.wordmark = s => {
-  const L = new Path2D('M0 0H84V30H57V100H27V30H0ZM94 0H124V100H94ZM234 0L184 46V100H234ZM0 118H34L47 168L60 118H94L47 218ZM104 118H134V218H104ZM146 118H212V143H176V156H204V180H176V193H212V218H146ZM223 118H253V218H223ZM265 118H295V218H265ZM295 178H316L346 218H311L295 196ZM388 118L436 218H415L388 162L361 218H340Z');
-  s.auto = [3, 6]; s.under = c => { c.save(); c.translate(6, 44); c.fillStyle = K; c.fill(L); c.restore(); };
-  s.add({ x: 165, y: 144, w: 50, h: 100, shape: 'peak', c: R, legs: false }); s.add({ x: 319, y: 222, w: 36, h: 60, shape: 'bowl', c: B, legs: false }); s.add({ x: 394, y: 262, w: 54, h: 56, shape: 'tri', c: Y, legs: false });
-  s.act = p => { if (!p) { any(s.cr).hop(rnd(8, 20)); return; } s.cr.forEach((c, i) => s.after(i * 0.12, () => { c.hop(rnd(24, 38)).glad = 1.1; })); };
+// The crowd builds the logo: pairs carry in the letters of VIEIRA, then toss TIM up on top. Poke a letter and it comes loose
+// (with whatever stands on it) and a pair puts it back. [path, left, right, base, stands on, hands, feet, living part]
+const LOGO = [
+  ['M0 0H84V30H57V100H27V30H0Z', 0, 84, 100, 3, [[13, 31], [71, 31]], [11, 73]], ['M94 0H124V100H94Z', 94, 124, 100, 4], ['M234 0L184 46V100H234Z', 134, 234, 100, 5, 0, 0, [159, 100, 50, 100, 'peak', R]],
+  ['M0 118H34L47 168L60 118H94L47 218Z', 0, 94, 218, -1, [[27, 176], [67, 176]], [10, 84]], ['M104 118H134V218H104Z', 104, 134, 218, -1], ['M146 118H212V143H176V156H204V180H176V193H212V218H146Z', 146, 212, 218, -1], ['M223 118H253V218H223Z', 223, 253, 218, -1],
+  ['M265 118H295V218H265ZM295 178H316L346 218H311L295 196Z', 265, 346, 218, -1, 0, 0, [313, 178, 36, 60, 'bowl', B]], ['M388 118L436 218H415L388 162L361 218H340Z', 340, 436, 218, -1, 0, 0, [388, 218, 54, 56, 'tri', Y]]];
+ACTS.builders = s => {
+  const h1 = document.querySelector('h1'), sh = ['circ', 'rect', 'half', 'tri']; let k = 1, ox = 0, G = 0, lo = 0, hi = 0, street = 0, party = false; // off duty they stand between lo and hi: beside the logo, or on the street below it on a phone
+  s.own = true; s.floor = 0; s.auto = [1, 2.4];
+  const L = LOGO.map(([d, a, b, base, on, hands, feet, live], i) => { const cx = (a + b) / 2, w = b - a, l = { i, d: new Path2D(d), cx, w, base, on, st: 'away', x: 0, y: 0, vy: 0, rot: 0, sq: 1, hands: (hands || [[a + w * 0.18, base], [b - w * 0.18, base]]).map(q => [q[0] - cx, q[1] - base]), feet: feet && feet.map(x => x - cx) };
+    if (live) l.live = new Crit({ x: live[0] - cx, y: live[1] - base, w: live[2], h: live[3], shape: live[4], c: live[5], legs: false }); return l; });
+  const home = l => [ox + l.cx * k, G - (218 - l.base) * k], solid = l => l.on < 0 || L[l.on].st === 'set', stand = (l, i, c) => l.feet ? l.feet[i] * k : (i ? 1 : -1) * Math.max(l.w * k * 0.27, c.w / 2 + 1);
+  s.lay = () => { const a = h1.getBoundingClientRect(), b = s.cv.getBoundingClientRect(); k = a.width / 452; ox = a.left - b.left + 6 * k; G = a.bottom - b.top; const beside = s.W - (a.right - b.left) > 200; street = beside ? 0 : 34; lo = beside ? a.right - b.left + 14 : 20; hi = s.W - 20; s.cr.forEach(c => { c.y = G + (c.job ? 0 : street); if (!c.job) c.goal = clamp(c.goal, lo, hi); }); if (nap) s.cr.forEach((c, i) => { c.x = c.tx = c.goal = lo + (i + 0.5) / s.cr.length * (hi - lo); }); L.forEach(l => { if (l.st === 'set') [l.x, l.y] = home(l); else if (l.st === 'down' || l.st === 'away') l.y = G; }); };
+  s.lay(); const n = clamp(Math.round((hi - lo) / 42), 8, 16);
+  for (let i = 0; i < n; i++) { const z = street ? rnd(21, 32) : rnd(23, 38), x = lo + (i + 0.5) / n * (hi - lo), c = s.add({ x, w: z * rnd(0.9, 1.12), h: z, c: FOUR[i % 4], shape: sh[(i * 3 + (i >> 2)) % 4], edge: 3 }); c.goal = x; }
+  s.lay();
+  const free = c => !c.job, order = [8, 7, 6, 5, 4, 3, 2, 1, 0];
+  const hire = (l, crew) => { l.crew = crew.sort((a, b) => a.x - b.x); crew.forEach(c => { c.job = l; }); l.st = 'fetch'; };
+  const done = l => { l.crew.forEach((c, i) => { c.job = null; c.glad = 1.2; c.hop(9); s.after(0.35, () => { if (free(c)) c.goal = rnd(lo, hi); }); }); l.crew = null; };
+  const settle = l => { [l.x, l.y] = home(l); l.st = 'set'; l.rot = l.vy = 0; l.v_sq = -5; if (l.on >= 0) L[l.on].v_sq = -3; if (l.live) l.live.hop(9).glad = 1; };
+  const loose = (l, dir) => { if (l.st !== 'set') return; l.st = 'fall'; l.vy = -rnd(190, 260); l.vx = dir * rnd(50, 130); l.rot = dir * 0.01; l.to = dir * TAU + rnd(-0.1, 0.1); l.v_rot = 0; if (l.live) l.live.glad = 0; party = false; L.forEach(u => { if (u.on === l.i) s.after(0.12, () => loose(u, -dir)); }); };
+  if (nap) { L.forEach(l => { settle(l); if (l.live) Object.assign(l.live, { z: 0, vz: 0, air: false }); }); party = true; s.slip = 20; } else order.forEach((i, q) => { const l = L[i]; l.x = -l.w * k * 0.6 - 24; l.y = G; if (q < 4) { l.x -= q * 118 * k; const two = [s.cr[q * 2 + 1], s.cr[q * 2]]; two.forEach((c, m) => { c.x = c.tx = c.goal = l.x + (m ? 1 : -1) * 20; }); hire(l, two); } });
+  s.act = p => {
+    if (nap) { s.cr.forEach(c => { c.glad = 1; }); return; }
+    if (p) { const l = p.key ? any(L) : L.find(l => l.st === 'set' && Math.abs(p.x - l.x) < l.w * k / 2 + 3 && p.y < l.y && p.y > l.y - 100 * k - 6), c = !p.key && s.cr.find(c => Math.abs(p.x - c.x) < c.w * 0.6 && Math.abs(p.y - c.y + c.h * 0.6) < c.h * 0.7); if (l && !c) { loose(l, any([-1, 1])); s.cr.forEach(c => { if (free(c)) c.hop(rnd(4, 12)); }); return; } s.cr.forEach(c => s.after(Math.abs(c.x - p.x) / 900, () => { if (free(c)) c.hop(rnd(14, 30)).glad = 1; })); return; }
+    const c = any(s.cr); if (free(c)) { if (Math.random() < 0.7) c.goal = clamp(c.x + rnd(-150, 150), lo, hi); else c.hop(rnd(8, 22)); }
+    if (party) { if (Math.random() < 0.3) any(L.filter(l => l.live)).live.hop(rnd(8, 18)); if (s.t > s.slip) { s.slip = s.t + rnd(22, 34); loose(any(L), any([-1, 1])); } }
+  };
+  s.pre = (dt, p) => {
+    if (nap) L.forEach(l => { if (l.st !== 'set') { if (l.crew) done(l); settle(l); } });
+    order.forEach(i => { const l = L[i]; if ((l.st !== 'down' && l.st !== 'away') || !(solid(l) || ['carry', 'ready'].includes(L[l.on].st))) return; const f = s.cr.filter(free).sort((a, b) => Math.abs(a.x - l.x) - Math.abs(b.x - l.x)); if (f.length > 1) hire(l, f.slice(0, 2)); });
+    L.forEach(l => {
+      const [hx, hy] = home(l), crew = l.crew, held = l.feet ? 11 * k : crew ? (crew[0].h + crew[1].h) / 2 + 9 : 0; spring(l, 'sq', 1, dt, 240, 13);
+      if (l.live) { l.live.legs = false; l.live.step(dt, p && { x: (p.x - l.x) / k, y: (p.y - l.y) / k }); }
+      if (l.st === 'set') return;
+      if (crew) crew.forEach((c, i) => { c.goal = l.x + stand(l, i, c); });
+      const wait = (t, f) => { l.clock = (l.clock || 0) + dt; if (l.clock > t) { l.clock = 0; f(); } };
+      if (l.st === 'fall') { l.vy += GRAV * dt; l.y += l.vy * dt; l.x = clamp(l.x + l.vx * dt, l.w * k / 2 + 3, ox + 440 * k - l.w * k / 2); spring(l, 'rot', l.to, dt, 60, 9); if (l.y > G && l.vy > 0) { l.y = G; if (l.vy > 160) { l.vy *= -0.28; l.vx *= 0.4; l.v_sq = -5; s.cr.forEach(c => { if (free(c) && Math.abs(c.x - l.x) < 130) c.hop(6); }); } else { l.st = 'down'; l.rot -= Math.sign(l.to) * TAU; l.v_rot = 0; } } }
+      else if (l.st === 'down') spring(l, 'rot', 0, dt, 60, 9);
+      else if (l.st === 'fetch') { spring(l, 'rot', 0, dt, 60, 9); if (crew.every(c => Math.abs(c.x - c.goal) < 4)) { l.st = 'lift'; l.clock = 0; crew.forEach(c => { c.v_sq = -4; }); } }
+      else if (l.st === 'lift') { l.y += (G - held - l.y) * Math.min(1, dt * 11); wait(0.38, () => { l.st = 'carry'; }); }
+      else if (l.st === 'carry') { const d = hx - l.x; l.x += clamp(d, -1, 1) * Math.min(Math.abs(d), Math.max(150, 235 * k) * dt); l.y = G - held - Math.abs(Math.sin(s.t * 9)) * 2; l.rot += ((l.feet ? 0 : Math.atan2(crew[0].h - crew[1].h, 60)) * 0.5 + Math.sin(s.t * 9) * 0.02 - l.rot) * dt * 8; if (Math.abs(d) < 0.6) { l.st = 'ready'; l.clock = 0; } }
+      else if (l.st === 'ready') { l.rot *= 1 - Math.min(1, dt * 10); if (l.on < 0) { l.vy += GRAV * dt; l.y += l.vy * dt; if (l.y >= hy) { settle(l); done(l); } } else if (solid(l)) { crew.forEach(c => { c.sq = Math.min(c.sq, 0.8); }); l.y += (G - held * 0.72 - l.y) * Math.min(1, dt * 10); wait(0.34, () => { l.st = 'throw'; l.vy = -Math.sqrt(2 * GRAV * (l.y - hy + 20 * k)); crew.forEach(c => c.hop(12)); }); } }
+      else if (l.st === 'throw') { l.vy += GRAV * dt; l.y += l.vy * dt; l.rot = Math.sin(clamp(l.vy / 300, -1, 1) * Math.PI) * 0.05; if (l.vy > 0 && l.y >= hy) { if (solid(l)) { settle(l); done(l); } else { done(l); l.st = 'fall'; l.vx = 0; l.to = 0; } } }
+    });
+    const busy = L.find(l => ['throw', 'fall', 'carry', 'ready'].includes(l.st));
+    if (!party && L.every(l => l.st === 'set')) { party = true; s.slip = s.t + rnd(20, 30); s.cr.forEach((c, i) => s.after(0.25 + i * 0.03, () => { if (free(c)) c.hop(rnd(14, 30)).glad = 1.6; })); }
+    s.cr.forEach(c => {
+      if (free(c)) { s.cr.forEach(d => { if (c !== d && free(d)) { const g = c.goal - d.goal, m = (c.w + d.w) / 2 + 5; if (Math.abs(g) < m) c.goal = clamp(c.goal + (g < 0 || (g === 0 && c.ph < d.ph) ? -1 : 1) * 60 * dt, lo, hi); } }); if (p && p.y > G - 90 && p.y < G + street + 20 && Math.abs(p.x - c.x) < 170 && Math.abs(p.x - c.x) > 40) c.goal = clamp(c.goal + Math.sign(p.x - c.x) * 45 * dt, lo, hi); }
+      c.y += (G + (c.job ? 0 : street) - c.y) * Math.min(1, dt * 9); const v = !c.job ? (c.x < lo - 5 ? 230 : 130) : c.job.st === 'fetch' ? 400 : 900; c.tx += clamp(c.goal - c.tx, -v * dt, v * dt); { const hold = c.job && ['lift', 'carry', 'ready'].includes(c.job.st); c.run = hold && c.job.st === 'carry'; if (hold) { c.x += (c.goal - c.x) * Math.min(1, dt * 40); c.tx = c.x; c.v_x = 0; } } c.eye = busy ? { x: busy.x, y: busy.y - 50 * k } : null;
+    });
+  };
+  const at = (c, l, f) => { c.save(); c.translate(l.x, l.y - 50 * k); c.rotate(l.rot); c.scale(k / Math.sqrt(l.sq), k * l.sq); c.translate(0, 50); f(); c.restore(); };
+  const both = (c, l, f) => { c.save(); c.translate(-l.cx, -l.base); f(l.d); c.restore(); if (l.live) { c.save(); c.translate(l.live.x, l.live.y); c.beginPath(); SHAPE[l.live.shape](c, l.live.w, l.live.h); f(); c.restore(); } };
+  s.under = (c, t, nap) => {
+    line(c, [[0, G + 1], [s.W, G + 1]], K, 2); if (street) line(c, [[0, G + street + 1], [s.W, G + street + 1]], K, 2);
+    L.forEach(l => { if (l.st === 'set') return; const [x, y] = home(l); at(c, { x, y, rot: 0, sq: 1 }, () => both(c, l, d => { c.fillStyle = c.strokeStyle = DIM; c.lineWidth = 0.8; d ? c.fill(d) : c.fill(); d ? c.stroke(d) : c.stroke(); })); });
+    const letter = l => at(c, l, () => { if (l.st !== 'set') both(c, l, d => { c.strokeStyle = PAPER; c.lineWidth = 6 / k; d ? c.stroke(d) : c.stroke(); }); c.save(); c.translate(-l.cx, -l.base); c.fillStyle = K; c.fill(l.d); c.restore(); if (l.live) l.live.draw(c, t, nap); });
+    L.forEach(l => { if (l.st === 'set') letter(l); }); s.cr.forEach(q => { if (free(q)) q.draw(c, t, nap); }); L.forEach(l => { if (l.st !== 'set') letter(l); });
+    L.forEach(l => { if (!l.crew) return; l.crew.forEach((q, i) => { q.draw(c, t, nap); if (['lift', 'carry', 'ready'].includes(l.st)) { const h = l.hands[i], a = [l.x + h[0] * k - Math.sin(l.rot) * h[1] * k, l.y + h[1] * k + Math.sin(l.rot) * h[0] * k]; [-1, 1].forEach(e => q.arm(c, e, l.feet ? a : [q.x + e * q.w * 0.46, l.y + Math.sin(l.rot) * (q.x - l.x)], 2.4)); } }); });
+  };
 };
 ACTS.tokenizer = s => caterpillar(s, { n: 12, text: 'Hello, world', x: 18, cw: 20, h: 38, head: 46, G: 170, cuts: [2, 5, 6], keep: [5, 6] }), ACTS.tokenizer.floor = 170;
 ACTS.gumbels = s => { s.auto = [4, 8]; jumpers(s, { x: 62, gap: 98, w: 56, base: 24, k: 14, max: 118, G: 200, tally: true }); }; ACTS.gumbels.floor = 200;
@@ -415,6 +472,7 @@ function fit(s) { const r = s.cv.getBoundingClientRect(), d = Math.min(2, device
 function mount(cv) {
   const f = ACTS[cv.dataset.act], s = new Stage(cv), size = (cv.dataset.size || '120x90').split('x'); if (!f) return;
   s.H = +size[1]; s.W = size[0] === 'auto' ? Math.max(280, cv.getBoundingClientRect().width || 900) * s.H / (cv.getBoundingClientRect().height || s.H) : +size[0]; s.floor = f.floor;
+  if (size[0] === 'fit') { const r = cv.getBoundingClientRect(); s.W = r.width; s.H = r.height; new ResizeObserver(() => { const r = cv.getBoundingClientRect(); s.W = r.width; s.H = r.height; fit(s); s.lay(); if (nap) s.paintNow(); }).observe(cv); }
   f(s); for (let i = 0; i < 20; i++) s.step(1 / 60, null, true);
   s.paintNow = () => { const c = s.c; c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, cv.width, cv.height); const k = cv.width / s.W; c.setTransform(k, 0, 0, k, 0, 0); s.paint(nap); };
   s.local = p => { const r = cv.getBoundingClientRect(); return { x: (p.x - r.left) / r.width * s.W, y: (p.y - r.top) / r.height * s.H }; };

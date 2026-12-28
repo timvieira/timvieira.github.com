@@ -30,24 +30,25 @@ section{border-top:2px solid var(--ink);padding:44px 0 52px}
 <body>
 
 <style>
-header .wrap{display:flex;flex-wrap:wrap;gap:12px 56px;align-items:flex-end;padding-top:12px}
-header h1{flex:1 1 320px;max-width:520px}header h1 canvas{aspect-ratio:452/270}
-.intro{flex:1 1 320px;padding-bottom:12px}.intro .big{font-size:25px;line-height:1.35;text-wrap:pretty}
+header{position:relative;overflow:hidden}header .wrap{display:flex;flex-wrap:wrap;gap:12px 56px;align-items:flex-end;padding-top:20px;padding-bottom:4px}
+.site{position:absolute;inset:0;height:100%}.site canvas{height:100%}
+header h1{flex:1 1 320px;max-width:520px;aspect-ratio:452/262}h1 span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.intro{flex:1 1 320px;padding-bottom:70px;position:relative;pointer-events:none}.intro a{pointer-events:auto}@media(max-width:735px){header h1{margin-bottom:36px}.intro{padding-bottom:0;pointer-events:auto}}.intro .big{font-size:25px;line-height:1.35;text-wrap:pretty}
 nav{display:flex;flex-wrap:wrap;gap:0 20px}nav a{padding:9px 0}
 .here{font-size:23px;gap:0 24px;border-bottom:2px solid var(--ink);padding-bottom:4px;margin-bottom:6px}.here a{text-decoration:none}.here a:hover{text-decoration:underline;text-decoration-thickness:2px}
 .away{font-size:15px;font-style:italic;color:var(--soft)}
 .parade{height:120px;margin-top:8px}.parade canvas{height:120px}
 </style>
 <header>
+<button type="button" class="poke site" aria-label="Knock a letter loose"><canvas data-act="builders" data-size="fit"></canvas></button>
 <div class="wrap">
-<h1><button type="button" class="poke" aria-label="Tim Vieira"><canvas data-act="wordmark" data-size="452x270"></canvas></button></h1>
+<h1><span>Tim Vieira</span></h1>
 <div class="intro">
 <p class="big">I make language models more controllable and programmable, using probabilistic inference.</p>
 <nav class="here" aria-label="On this page"><a href="#papers">Papers</a><a href="#blog">Blog</a><a href="#about">About</a><a href="#fun">Fun</a></nav>
 <nav class="away" aria-label="Elsewhere"><a href="https://scholar.google.com/citations?user=Avtv7FkAAAAJ&amp;hl=en">Scholar</a><a href="https://github.com/timvieira">GitHub</a><a href="https://x.com/xtimv">X</a><a href="https://www.linkedin.com/in/tim-vieira-608b0396/">LinkedIn</a><a href="https://www.instagram.com/tim.vieira/">Instagram</a></nav>
 </div>
 </div>
-<button type="button" class="poke parade" aria-label="Make the crowd jump"><canvas data-act="parade" data-size="autox120"></canvas></button>
 </header>
 
 <style>
