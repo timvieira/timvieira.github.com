@@ -2,7 +2,7 @@
 """Tests to verify generated output against reference files.
 
 Reference files:
-  ../index.html      - the hand-maintained HTML publications list
+  classic/index.html - the hand-maintained HTML publications list
   ../cv/cv.bib       - the hand-maintained BibTeX file
 
 The tests compare specific fields to catch data-entry errors in papers.yaml.
@@ -21,7 +21,7 @@ from build import (
 
 ROOT = Path(__file__).parent
 REF_BIB = ROOT / "cv" / "cv.bib"
-REF_HTML = ROOT / "index.html"
+REF_HTML = ROOT / "classic" / "index.html"
 
 
 # ── helpers ──────────────────────────────────────────────────────────

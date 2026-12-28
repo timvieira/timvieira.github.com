@@ -76,7 +76,7 @@ function enter(i, move) {
   if (from >= 0 && i >= 0) { change(from, i); return; } if (from >= 0) { outdoors(from, false); return; }
   entries[i].querySelector('canvas')._s.enter(); const t = setTimeout(() => { finish = null; outdoors(i, true); }, 280); finish = () => { clearTimeout(t); finish = null; entries[i].querySelector('canvas')._s.reset(); ROOMS.forEach(r => { r.hidden = true; }); lobby.hidden = true; inside.hidden = false; arrive(i, false); };
 }
-const here = () => /^#tags?=/.test(location.hash) ? 1 : ROOMS.findIndex(r => '#' + r.id === location.hash);
+const here = () => /^#tags?=/.test(location.hash) ? 1 : ROOMS.findIndex(r => '#' + r.id === ({ '#publications': '#papers', '#interests': '#about' }[location.hash] || location.hash)); // the old homepage's anchors still work
 ROOMS.forEach(r => { r.hidden = true; }); inside.hidden = true; enter(here(), false);
 document.addEventListener('click', e => { const a = e.target.closest('#entries a, #doors a'); if (!a || e.metaKey || e.ctrlKey || e.shiftKey) return; e.preventDefault(); const to = ROOMS.findIndex(r => '#' + r.id === a.hash); if (to === room) return; try { history.pushState(null, '', to === 1 && picked.size ? '#tags=' + [...picked].map(encodeURIComponent).join(',') : to < 0 ? location.pathname + location.search : a.hash); } catch (e) {} enter(to, true); });
 addEventListener('popstate', () => { if (here() === 1) readTags(); enter(here(), true); });

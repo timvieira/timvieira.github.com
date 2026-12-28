@@ -260,9 +260,9 @@ if __name__ == "__main__":
     blog_count_path.write_text(generate_blog_count_tex(n_blog))
     print(f"Wrote blog post count ({n_blog}) to {blog_count_path}")
 
-    template_path = out_dir / "index.html"
+    template_path = out_dir / "classic" / "index.html"  # the homepage until December 2026; the new one is built by critters/build.py
     if template_path.exists():
-        index_path = out_dir / "generated_index.html"
+        index_path = template_path
         index_content = generate_index_html(papers, template_path)
         index_path.write_text(index_content)
         print(f"Wrote {index_path}")

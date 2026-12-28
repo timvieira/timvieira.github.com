@@ -65,7 +65,6 @@ jobs:
       - name: Build publications list and cv.bib
         run: |
           python build.py
-          cp generated_index.html index.html
           python test_build.py
 
       - name: Build research graph and embeddings
@@ -76,7 +75,7 @@ jobs:
           python build_graph_data.py
           python precompute_embeddings.py
 
-      - name: Build critters page
+      - name: Build homepage
         run: python critters/build.py _blog/content
 
       - name: Save cache
@@ -90,7 +89,7 @@ jobs:
       - name: Commit generated files
         id: commit
         run: |
-          git add index.html generated_index.html experimental/research-graph.html critters/index.html
+          git add index.html classic/index.html experimental/research-graph.html critters/index.html
           if git diff --cached --quiet; then
             echo "No changes to generated files."
             exit 0
