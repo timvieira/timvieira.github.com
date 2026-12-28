@@ -47,6 +47,7 @@ A 🏆 in a paper's `note` gives it a proud critter beside the award.
 Every paper and post has an act of its own, with no duplicates, based on what it actually says: read the
 abstract or post before drawing one. Assign it in `ACT` or `PACT` in `critters/build.py`. A new item borrows
 its topic's act until then, and the build lists it as needing its own.
-The header (`builders` in `stage.js`) is one scene: the crowd builds the TIM VIEIRA logo and repairs letters that get knocked loose.
+The header (`builders` in `stage.js`) is one scene: the crowd builds the TIM VIEIRA logo (by hand, by wire, by rolling
+scaffold), straightens crooked letters and repairs ones that get knocked loose. They always forget the second I of VIEIRA first, because everybody does.
 Characters may recur where they mean the same thing: the critter shaped like ∇ (`shape: 'nabla'`, `deco: nablaInk`)
 is always the gradient.
