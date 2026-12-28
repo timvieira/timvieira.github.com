@@ -1,0 +1,10 @@
+// Before anybody is put on stage: on the blog, a heading names its post and gets that post's act, and the archive's tags are counted and hung up.
+const actOf = title => ACTS_OF[title];
+document.querySelectorAll('canvas[data-post]').forEach(cv => { cv.dataset.act = actOf(cv.dataset.post) || 'dash'; }); // the last is a stand-in, for a post without its own yet
+{ const box = document.querySelector('#tags'), n = {}; if (box && !box.querySelector('button')) {
+  document.querySelectorAll('#postlist > li[data-g]').forEach(li => li.dataset.g.split(' ').filter(Boolean).forEach(g => { n[g] = (n[g] || 0) + 1; }));
+  const add = (text, more) => { const b = Object.assign(document.createElement('button'), { type: 'button' }); b.append(...text); more(b); box.append(b); };
+  add(['All'], b => { b.dataset.g = ''; });
+  Object.keys(n).sort((a, b) => n[b] - n[a]).forEach(g => add([(TAG_NAMES[g] || g[0].toUpperCase() + g.slice(1).replace(/-/g, ' ')) + ' ', Object.assign(document.createElement('small'), { textContent: n[g] })], b => { b.dataset.g = g; b.hidden = n[g] < 5; }));
+  add(['More tags'], b => { b.id = 'moretags'; });
+} }

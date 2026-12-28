@@ -61,15 +61,12 @@ page is one plain long list (the `noscript` styles at the end of `template.html`
 Characters may recur where they mean the same thing: the critter shaped like ∇ (`shape: 'nabla'`, `deco: nablaInk`)
 is always the gradient.
 
-### The blog (`critters/blog.py`)
+### The blog
 
-The blog, https://timvieira.github.io/blog/, wears the same style: the archive, and every article with its own critter in the heading.
-The blog repo's Publish workflow checks out this repo and runs `python critters/blog.py <blog repo>` over the output of the blog's own `build.py`, on every push
-there and once a day, so changes here reach the blog's pages within a day (or run that workflow by hand). It renders posts with the blog's `build.py` and
-`template.html`, takes the archive from the homepage's Blog room, and changes only the frame and the look: edit `article.css` (it sits above
-`/blog/css/blog.css`, which is loaded in a lower cascade layer) and `blog.js`. `article.css` and `critters.js` load from `/critters/`, so changes to those two are live at once;
-don't rename or drop an act that the blog's pages may still use.
-Posts with a site of their own (`external_url`) are framed at `/blog/<slug>/` from their live page; their own site keeps its look.
+The blog, https://timvieira.github.io/blog/, wears the same style. Its pages come from `template.html` in the blog repo, which loads four files from here, so changes to them are live on the blog at once:
+`critters/frame.css` (the bar and the crowd) and `critters/archive.css` (the Blog room's styles), both built from `critters/template.html`; `critters/article.css`, the articles' look, edited by hand
+(it sits above the blog's own `/blog/css/blog.css`, which is loaded in a lower cascade layer); and `critters/critters.js`, all the critter scripts wrapped in one function, because articles have scripts of their own.
+In that script, `prelude.js` gives each heading (`canvas[data-post]`) the act of its post, by title, and counts the archive's tags; `blog.js` puts the guide on "Blog"; and `window.critters` lets
+the research graph find an item's act and mount it. Don't rename an id or class that the blog's template uses.
+A new post shows a stand-in critter until it is in `blog_posts.yaml` (and has an act of its own).
 `critters/` and `critters/blog/` (where these pages were first shown) only redirect to the real addresses.
-`critters/build.py` also writes `critters/critters.js`: all the critter scripts wrapped in one function (other pages have scripts of their own), with
-`window.critters` to find an item's act by its title and mount it. The blog and the research graph use it; never edit it.
