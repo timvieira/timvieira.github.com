@@ -81,10 +81,13 @@ nav{display:flex;flex-wrap:wrap;gap:0 20px}nav a{padding:9px 0}
 .items .won{display:flex;align-items:center;gap:8px;font-size:16px}.items .won canvas{width:70px;aspect-ratio:1}.items .won canvas[data-act=trophy]{aspect-ratio:70/96}
 .l{display:flex;flex-wrap:wrap;gap:0 14px}.l a{padding:3px 0}
 .chips{display:flex;flex-wrap:wrap;gap:0 18px;margin-top:22px}.chips button{min-height:42px;color:var(--soft)}.chips button[aria-pressed=true]{color:var(--ink);text-decoration:underline;text-decoration-thickness:3px;text-underline-offset:7px}.chips small{font-size:13px}
+.chips{position:relative;gap:20px 10px;margin:8px 0 6px;padding:24px 32px 14px 12px}.chips canvas{position:absolute;inset:0;height:100%;pointer-events:none;z-index:1}
+.chips button{min-height:38px;padding:5px 11px 3px;background:#fffdf6;color:var(--ink);border:1.5px solid var(--ink);transform-origin:50% 0;font-size:16px}.chips button[aria-pressed=true]{background:var(--ink);color:#fffdf6;text-decoration:none}.chips button:disabled{opacity:1;color:#b3a88e;border-color:#d3c7a8}#moretags{background:none;border-style:dashed}
+.sift canvas{width:44px;aspect-ratio:44/46;flex:none;margin:-8px -4px 0 0}
 </style>
 <section id="papers" style="border-top:0"><div class="wrap">
-<div class="head"><canvas data-act="carry" aria-hidden="true"></canvas><div><h2>Papers</h2></div><div class="sift"><button type="button" id="bytopic" aria-expanded="false" aria-controls="chips"><span>Topics</span><svg viewBox="0 0 12 8" width="12" height="8" aria-hidden="true"><path d="M1 1l5 5 5-5" fill="none" stroke="currentColor" stroke-width="2"/></svg></button><button type="button" class="clear" aria-label="Show all" hidden>&times;</button></div></div>
-<div class="chips" id="chips" hidden role="group" aria-label="Topic">{{CHIPS}}</div>
+<div class="head"><canvas data-act="carry" aria-hidden="true"></canvas><div><h2>Papers</h2></div><div class="sift"><button type="button" id="bytopic" aria-expanded="false" aria-controls="chips"><canvas data-act="tagger" data-size="44x46" aria-hidden="true"></canvas><span>Topics</span><svg viewBox="0 0 12 8" width="12" height="8" aria-hidden="true"><path d="M1 1l5 5 5-5" fill="none" stroke="currentColor" stroke-width="2"/></svg></button><button type="button" class="clear" aria-label="Show all" hidden>&times;</button></div></div>
+<div class="chips" id="chips" hidden role="group" aria-label="Topic"><canvas data-act="washline" data-size="fit" aria-hidden="true"></canvas>{{CHIPS}}</div>
 <div id="topics">
 <div class="topic" data-t="dp" hidden>
 <button type="button" class="poke" aria-label="Join or split the triangle"><canvas data-act="parse" data-size="320x200" style="aspect-ratio:320/200"></canvas></button>
@@ -134,8 +137,8 @@ nav{display:flex;flex-wrap:wrap;gap:0 20px}nav a{padding:9px 0}
 </div></section>
 
 <section id="blog"><div class="wrap">
-<div class="head"><canvas data-act="write" aria-hidden="true"></canvas><div><h2>Blog</h2></div><div class="sift"><button type="button" id="bytag" aria-expanded="false" aria-controls="tags"><span>Tags</span><svg viewBox="0 0 12 8" width="12" height="8" aria-hidden="true"><path d="M1 1l5 5 5-5" fill="none" stroke="currentColor" stroke-width="2"/></svg></button><button type="button" class="clear" aria-label="Show all" hidden>&times;</button></div></div>
-<div class="chips" id="tags" hidden role="group" aria-label="Tag">{{TAGS}}</div>
+<div class="head"><canvas data-act="write" aria-hidden="true"></canvas><div><h2>Blog</h2></div><div class="sift"><button type="button" id="bytag" aria-expanded="false" aria-controls="tags"><canvas data-act="tagger" data-size="44x46" aria-hidden="true"></canvas><span>Tags</span><svg viewBox="0 0 12 8" width="12" height="8" aria-hidden="true"><path d="M1 1l5 5 5-5" fill="none" stroke="currentColor" stroke-width="2"/></svg></button><button type="button" class="clear" aria-label="Show all" hidden>&times;</button></div></div>
+<div class="chips" id="tags" hidden role="group" aria-label="Tag"><canvas data-act="washline" data-size="fit" aria-hidden="true"></canvas>{{TAGS}}</div>
 <p id="shownp" role="status" style="position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)"></p>
 <ul class="items" id="postlist">
 {{POSTS}}

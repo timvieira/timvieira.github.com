@@ -55,5 +55,6 @@ a different crew each time) and build the next one (`build`: papers are carried 
 All of that is `ACTS.works`, a canvas over the window whose jobs move the real page elements; a tap skips it. The sign itself travels between the roof and the corner.
 The small sign (`badge`) leads back outside. The Blog room is the archive: every post, by year, with the blog's own tags read from the posts' `tags:` lines;
 `#tag=x` and `#tags=x,y` filter it.
+The Topics and Tags filters are folded behind a button; opened, they hang on washing lines run out by critters (`washline`), and one sits on whatever is picked.
 Characters may recur where they mean the same thing: the critter shaped like ∇ (`shape: 'nabla'`, `deco: nablaInk`)
 is always the gradient.

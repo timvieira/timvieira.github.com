@@ -15,7 +15,8 @@ document.addEventListener('click', e => { const b = e.target.closest('button.pok
 { let y = scrollY, t = 0; addEventListener('scroll', () => { const d = Math.abs(scrollY - y), now = performance.now(); if (now - t > 160) { if (d > 90 && !nap) seen.forEach(s => s.cr.forEach(c => { if (!c.air) c.v_sq = -clamp(d / 70, 1, 4); })); y = scrollY; t = now; } }, { passive: true }); }
 
 // The filters stay folded behind one button, which names what is picked.
-const folded = (id, block, none, clear) => { const b = $(id), x = b.nextElementSibling, set = open => { $(block).hidden = !open; b.setAttribute('aria-expanded', open); }; b.onclick = () => set($(block).hidden); x.onclick = () => { clear(); b.focus({ preventScroll: true }); }; return { set, name: t => { b.firstChild.textContent = t || none; x.hidden = !t; } }; };
+const folded = (id, block, none, clear) => { const b = $(id), box = $(block), x = b.nextElementSibling, w = box.querySelector('canvas')._s, name = b.querySelector('span'), up = () => b.getAttribute('aria-expanded') === 'true';
+  const set = open => { if (open === up()) return; b.setAttribute('aria-expanded', open); b.querySelector('canvas')._s.act(); if (open) { box.hidden = false; w.W = w.cv.clientWidth; w.H = w.cv.clientHeight; fit(w); w.toggle(true); w.lay(); seen.add(w); wake(); w.paintNow(); } else w.toggle(false, () => { box.hidden = true; }); }; b.onclick = () => set(!up()); x.onclick = () => { clear(); b.focus({ preventScroll: true }); }; return { set, name: t => { name.textContent = t || none; b.classList.toggle('picked', !!t); x.hidden = !t; const k = b.querySelector('canvas')._s; if (nap && k.paintNow) k.paintNow(); if (nap && !box.hidden) { w.pre(0); w.paintNow(); } } }; };
 const topics = folded('bytopic', 'chips', 'Topics', () => choose('')), tagsUI = folded('bytag', 'tags', 'Tags', () => { picked.clear(); sift(true); note(); });
 const label = b => b.firstChild.textContent.trim();
 // Papers by topic, and the long lists.
@@ -34,7 +35,7 @@ function sift(play) {
 const note = () => { try { history.replaceState(null, '', picked.size ? '#tags=' + [...picked].map(encodeURIComponent).join(',') : '#blog'); } catch (e) {} };
 const readTags = () => { const m = location.hash.match(/^#tags?=(.+)/); picked.clear(); if (m) m[1].split(',').forEach(g => { g = decodeURIComponent(g).toLowerCase(); if (tagb.some(b => b.dataset.g === g)) picked.add(g); }); sift(); };
 tagb.forEach(b => { b.onclick = () => { const g = b.dataset.g; if (!g) picked.clear(); else if (!picked.delete(g)) picked.add(g); sift(true); note(); }; });
-$('moretags').onclick = () => { const open = $('moretags').textContent === 'More tags'; tagb.forEach(b => { if (b.dataset.g && +b.querySelector('small').textContent < 5) b.hidden = !open && !picked.has(b.dataset.g); }); $('moretags').textContent = open ? 'Fewer tags' : 'More tags'; }; readTags();
+$('moretags').onclick = () => { const open = $('moretags').textContent === 'More tags'; tagb.forEach(b => { if (b.dataset.g && +b.querySelector('small').textContent < 5) b.hidden = !open && !picked.has(b.dataset.g); }); $('moretags').textContent = open ? 'Fewer tags' : 'More tags'; const w = $('tags').querySelector('canvas')._s; w.lay(); }; readTags();
 
 // Outside is the building site. Papers, Blog, About and Fun are rooms: going from one to another, the critters take the page apart and build the next one. Without this script it is one long page.
 const remount = cv => { const o = cv._s; io.unobserve(cv); seen.delete(o); stages.splice(stages.indexOf(o), 1); mount(cv).say = o.say; };
@@ -44,7 +45,7 @@ const hello = r => { if (!nap) [...r.querySelectorAll('canvas')].filter(c => c.o
 function arrive(i, jump) { ROOMS.forEach((r, k) => { if (k === i) r.hidden = false; }); doors.forEach((a, k) => k === i ? a.setAttribute('aria-current', 'true') : a.removeAttribute('aria-current')); ROOMS[i].querySelectorAll('canvas[data-size^=auto]').forEach(remount); const g = stageOf('guide'), r = g.cv.getBoundingClientRect(); g.W = r.width; g.H = r.height; fit(g); g.go(i, jump); if (!jump) g.paintNow(); [$('home'), ROOMS[i]].forEach(e => [...e.querySelectorAll('canvas')].filter(c => c.offsetWidth).slice(0, 24).forEach(c => { fit(c._s); c._s.paintNow(); })); }
 const outside = () => { const b = document.querySelector('.site canvas')._s; b.W = b.cv.clientWidth; b.H = b.cv.clientHeight; fit(b); b.lay(); };
 const top0 = () => scrollTo({ top: 0, behavior: 'instant' });
-const PARTS = { papers: '.head, .topic:not([hidden]), #paperlist > li:not([hidden]), #more', blog: '.head, #postlist > li:not([hidden])', about: '.photo, .txt, .jour, #stops > li', fun: 'h2, .wrap > p, .play > div' };
+const PARTS = { papers: '.head, .chips:not([hidden]), .topic:not([hidden]), #paperlist > li:not([hidden]), #more', blog: '.head, .chips:not([hidden]), #postlist > li:not([hidden])', about: '.photo, .txt, .jour, #stops > li', fun: 'h2, .wrap > p, .play > div' };
 const parts = r => [...r.querySelectorAll(PARTS[r.id])].filter(e => { const b = e.getBoundingClientRect(); return b.width && b.bottom > 0 && b.top < innerHeight; });
 const HOW = { papers: 'carry', blog: 'write', about: 'wire', fun: 'pipe' };
 function build(r, at, P = parts(r)) { const gap = Math.min(0.1, 0.75 / P.length); P.forEach((e, i) => works[e.matches('.photo') ? 'tow' : HOW[r.id]](e, at + i * gap)); const f = document.querySelector('footer'), b = f.getBoundingClientRect(); if (b.top < innerHeight) works.grow(f, at + 0.5); }
