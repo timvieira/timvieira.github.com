@@ -412,42 +412,86 @@ function bench(s, o) { // sampling without replacement
 
 // ---------- big stages ----------
 // The crowd builds the logo: pairs carry in the letters of VIEIRA, then toss TIM up on top. Poke a letter and it comes loose
-// (with whatever stands on it) and a pair puts it back. [path, left, right, base, stands on, hands, feet, living part]
+// (with whatever stands on it) and gets put back: carried, hoisted on a wire, or (for TIM) hauled up a rolling scaffold. [path, left, right, base, stands on, hands, feet, living part]
+// Everybody forgets the second I in Vieira (letter 6). So does the crew: R and A close up to spell VIERA until it drops in.
 const LOGO = [
   ['M0 0H84V30H57V100H27V30H0Z', 0, 84, 100, 3, [[13, 31], [71, 31]], [11, 73]], ['M94 0H124V100H94Z', 94, 124, 100, 4], ['M234 0L184 46V100H234Z', 134, 234, 100, 5, 0, 0, [159, 100, 50, 100, 'peak', R]],
-  ['M0 118H34L47 168L60 118H94L47 218Z', 0, 94, 218, -1, [[27, 176], [67, 176]], [10, 84]], ['M104 118H134V218H104Z', 104, 134, 218, -1], ['M146 118H212V143H176V156H204V180H176V193H212V218H146Z', 146, 212, 218, -1], ['M223 118H253V218H223Z', 223, 253, 218, -1],
+  ['M0 118H34L47 168L60 118H94L47 218Z', 0, 94, 218, -1, [[27, 176], [67, 176]], [10, 84]], ['M104 118H134V218H104Z', 104, 134, 218, -1], ['M146 118H212V143H176V156H204V180H176V193H212V218H146Z', 146, 212, 218, -1], ['', 223, 253, 218, -1, 0, 0, [238, 218, 30, 100, 'rect', R]],
   ['M265 118H295V218H265ZM295 178H316L346 218H311L295 196Z', 265, 346, 218, -1, 0, 0, [313, 178, 36, 60, 'bowl', B]], ['M388 118L436 218H415L388 162L361 218H340Z', 340, 436, 218, -1, 0, 0, [388, 218, 54, 56, 'tri', Y]]];
 ACTS.builders = s => {
   const h1 = document.querySelector('h1'), sh = ['circ', 'rect', 'half', 'tri']; let k = 1, ox = 0, G = 0, lo = 0, hi = 0, street = 0, party = false; // off duty they stand between lo and hi: beside the logo, or on the street below it on a phone
   s.own = true; s.floor = 0; s.auto = [1, 2.4];
   const L = LOGO.map(([d, a, b, base, on, hands, feet, live], i) => { const cx = (a + b) / 2, w = b - a, l = { i, d: new Path2D(d), cx, w, base, on, st: 'away', x: 0, y: 0, vy: 0, rot: 0, sq: 1, hands: (hands || [[a + w * 0.18, base], [b - w * 0.18, base]]).map(q => [q[0] - cx, q[1] - base]), feet: feet && feet.map(x => x - cx) };
     if (live) l.live = new Crit({ x: live[0] - cx, y: live[1] - base, w: live[2], h: live[3], shape: live[4], c: live[5], legs: false }); return l; });
-  const home = l => [ox + l.cx * k, G - (218 - l.base) * k], solid = l => l.on < 0 || L[l.on].st === 'set', stand = (l, i, c) => l.feet ? l.feet[i] * k : (i ? 1 : -1) * Math.max(l.w * k * 0.27, c.w / 2 + 1);
+  const gap = s.val(nap ? 0 : 1, 70, 15), home = (l, plan) => [ox + (l.cx - (l.i > 6 && !plan ? 42 * gap.v : 0)) * k, G - (218 - l.base) * k], solid = l => l.on < 0 || L[l.on].st === 'set', stand = (l, i, c) => l.feet ? l.feet[i] * k : (i ? 1 : -1) * Math.max(l.w * k * 0.27, c.w / 2 + 1);
   s.lay = () => { const a = h1.getBoundingClientRect(), b = s.cv.getBoundingClientRect(); k = a.width / 452; ox = a.left - b.left + 6 * k; G = a.bottom - b.top; const beside = s.W - (a.right - b.left) > 200; street = beside ? 0 : 34; lo = beside ? a.right - b.left + 14 : 20; hi = s.W - 20; s.cr.forEach(c => { c.y = G + (c.job ? 0 : street); if (!c.job) c.goal = clamp(c.goal, lo, hi); }); if (nap) s.cr.forEach((c, i) => { c.x = c.tx = c.goal = lo + (i + 0.5) / s.cr.length * (hi - lo); }); L.forEach(l => { if (l.st === 'set') [l.x, l.y] = home(l); else if (l.st === 'down' || l.st === 'away') l.y = G; }); };
   s.lay(); const n = clamp(Math.round((hi - lo) / 42), 8, 16);
   for (let i = 0; i < n; i++) { const z = street ? rnd(21, 32) : rnd(23, 38), x = lo + (i + 0.5) / n * (hi - lo), c = s.add({ x, w: z * rnd(0.9, 1.12), h: z, c: FOUR[i % 4], shape: sh[(i * 3 + (i >> 2)) % 4], edge: 3 }); c.goal = x; }
   s.lay();
-  const free = c => !c.job, order = [8, 7, 6, 5, 4, 3, 2, 1, 0];
+  const free = c => !c.job, order = [8, 7, 5, 4, 3, 2, 1, 0, 6];
   const hire = (l, crew) => { l.crew = crew.sort((a, b) => a.x - b.x); crew.forEach(c => { c.job = l; }); l.st = 'fetch'; };
-  const done = l => { l.crew.forEach((c, i) => { c.job = null; c.glad = 1.2; c.hop(9); s.after(0.35, () => { if (free(c)) c.goal = rnd(lo, hi); }); }); l.crew = null; };
-  const settle = l => { [l.x, l.y] = home(l); l.st = 'set'; l.rot = l.vy = 0; l.v_sq = -5; if (l.on >= 0) L[l.on].v_sq = -3; if (l.live) l.live.hop(9).glad = 1; };
-  const loose = (l, dir) => { if (l.st !== 'set') return; l.st = 'fall'; l.vy = -rnd(190, 260); l.vx = dir * rnd(50, 130); l.rot = dir * 0.01; l.to = dir * TAU + rnd(-0.1, 0.1); l.v_rot = 0; if (l.live) l.live.glad = 0; party = false; L.forEach(u => { if (u.on === l.i) s.after(0.12, () => loose(u, -dir)); }); };
-  if (nap) { L.forEach(l => { settle(l); if (l.live) Object.assign(l.live, { z: 0, vz: 0, air: false }); }); party = true; s.slip = 20; } else order.forEach((i, q) => { const l = L[i]; l.x = -l.w * k * 0.6 - 24; l.y = G; if (q < 4) { l.x -= q * 118 * k; const two = [s.cr[q * 2 + 1], s.cr[q * 2]]; two.forEach((c, m) => { c.x = c.tx = c.goal = l.x + (m ? 1 : -1) * 20; }); hire(l, two); } });
+  const done = l => { if (l.crew) l.crew.forEach((c, i) => { c.job = null; c.glad = 1.2; c.hop(9); s.after(0.35, () => { if (free(c)) c.goal = rnd(lo, hi); }); }); l.crew = null; };
+  const crook = l => { l.tilt = any([-1, 1]) * rnd(0.07, 0.12) * Math.min(1.5, Math.sqrt(66 / l.w)); l.v_rot = 0; l.wonky = 0; };
+  const settle = l => { [l.x, l.y] = home(l); l.st = 'set'; l.rot = l.vy = l.tilt = 0; if (!nap && l.i !== 6 && (l.i === 4 && !l.met || (!L.some(u => u.tilt) && Math.random() < 0.2))) crook(l); l.met = true; if (!nap && l.i === 6) [0.3, 0.75, 1.2].forEach((t, i) => s.after(t, () => { if (l.st === 'set') l.live.hop(26 - i * 6).glad = 2; if (i === 2 && l.st === 'set' && !weld) { const c = s.cr.filter(free).sort((a, b) => Math.abs(a.x - l.x) - Math.abs(b.x - l.x))[0]; if (c) weld = { c, t: 0 }, c.job = { st: 'fetch', tool: 'torch', side: -1, t: 0 }; } })); l.v_sq = -5; if (l.on >= 0) L[l.on].v_sq = -3; if (l.live) l.live.hop(9).glad = 1; };
+  const loose = (l, dir) => { if (l.st !== 'set') return; l.st = 'fall'; l.tilt = 0; l.late = 0; if (l.i === 6) s.after(0.55, () => { if (l.st !== 'set') { gap.to = 1; [7, 8].forEach(i => { if (L[i].st === 'set') L[i].live.hop(8); }); } }); l.vy = -rnd(190, 260); l.vx = dir * rnd(50, 130); l.rot = dir * 0.01; l.to = dir * TAU + rnd(-0.1, 0.1); l.v_rot = 0; if (l.live) l.live.glad = 0; party = false; L.forEach(u => { if (u.on === l.i) s.after(0.12, () => loose(u, -dir)); }); };
+  // The wire: somebody rides down on it, hooks the letter, and lowers it into place. The scaffold: two push, one rides on top.
+  const TOP = l => 100 * k + 15 * k, rider = c => new Crit({ w: 21, h: 21, c, shape: any(['circ', 'half']), edge: 3 });
+  let cart = null, polish = null, weld = null; const leaving = [];
+  const wire = l => { l.how = 'wire'; l.rig = rider(any(COL)); if (l.st === 'away') { l.x = home(l)[0]; l.y = -10 - 30 * k; l.st = 'lower'; } else { l.st = 'hook'; l.ry = -20; } };
+  const roll = (l, crew) => { l.how = 'cart'; cart = { l, crew, st: 'fetch', x: -l.w * k / 2 - 60, w: l.w, side: l.i ? -1 : 1, up: rider(any([R, B])), load: l.st === 'away' }; crew.sort((a, b) => a.x - b.x).forEach(c => { c.job = cart; }); l.st = cart.load ? 'ride' : 'wait'; };
+  const ends = q => [q.x - q.w * k / 2 - 7 - (q.side < 0 ? 26 : 0), q.x + q.w * k / 2 + 7 + (q.side > 0 ? 26 : 0)];
+  const toward = (v, to, d) => v + clamp(to - v, -d, d);
+  if (nap) { L.forEach(l => { settle(l); if (l.live) Object.assign(l.live, { z: 0, vz: 0, air: false }); }); party = true; s.slip = 20; } else order.forEach((i, q) => { const l = L[i]; l.x = -l.w * k * 0.6 - 24; l.y = G; l.first = ({ 0: 'cart', 1: 'throw', 2: 'wire', 6: 'wire' })[i] || 'carry'; if (q < 4) { l.x -= q * 118 * k; const two = [s.cr[q * 2 + 1], s.cr[q * 2]]; two.forEach((c, m) => { c.x = c.tx = c.goal = l.x + (m ? 1 : -1) * 20; }); hire(l, two); } });
   s.act = p => {
     if (nap) { s.cr.forEach(c => { c.glad = 1; }); return; }
     if (p) { const l = p.key ? any(L) : L.find(l => l.st === 'set' && Math.abs(p.x - l.x) < l.w * k / 2 + 3 && p.y < l.y && p.y > l.y - 100 * k - 6), c = !p.key && s.cr.find(c => Math.abs(p.x - c.x) < c.w * 0.6 && Math.abs(p.y - c.y + c.h * 0.6) < c.h * 0.7); if (l && !c) { loose(l, any([-1, 1])); s.cr.forEach(c => { if (free(c)) c.hop(rnd(4, 12)); }); return; } s.cr.forEach(c => s.after(Math.abs(c.x - p.x) / 900, () => { if (free(c)) c.hop(rnd(14, 30)).glad = 1; })); return; }
     const c = any(s.cr); if (free(c)) { if (Math.random() < 0.7) c.goal = clamp(c.x + rnd(-150, 150), lo, hi); else c.hop(rnd(8, 22)); }
-    if (party) { if (Math.random() < 0.3) any(L.filter(l => l.live)).live.hop(rnd(8, 18)); if (s.t > s.slip) { s.slip = s.t + rnd(22, 34); loose(any(L), any([-1, 1])); } }
+    if (party) { if (Math.random() < 0.3) any(L.filter(l => l.live)).live.hop(rnd(8, 18)); if (!polish && Math.random() < 0.12) { const l = any(L); polish = { c: rider(any([R, B, Y])), l, y: -20, t: 0 }; } if (s.t > s.slip) { s.slip = s.t + rnd(15, 24); const l = Math.random() < 0.3 ? L[6] : any(L); if (l.i !== 6 && Math.random() < 0.55) { crook(l); party = false; } else loose(l, any([-1, 1])); } }
   };
   s.pre = (dt, p) => {
-    if (nap) L.forEach(l => { if (l.st !== 'set') { if (l.crew) done(l); settle(l); } });
-    order.forEach(i => { const l = L[i]; if ((l.st !== 'down' && l.st !== 'away') || !(solid(l) || ['carry', 'ready'].includes(L[l.on].st))) return; const f = s.cr.filter(free).sort((a, b) => Math.abs(a.x - l.x) - Math.abs(b.x - l.x)); if (f.length > 1) hire(l, f.slice(0, 2)); });
+    if (nap) L.forEach(l => { if (l.st !== 'set') { done(l); settle(l); l.rig = null; } if (l.tilt) l.tilt = l.rot = 0; }); if (nap) gap.v = gap.to = 0; if (nap) { if (cart) { done(cart); cart = null; } polish = weld = null; leaving.length = 0; s.cr.forEach(c => { c.job = null; }); L.forEach(l => { l.fix = null; }); }
+    order.forEach(i => { const l = L[i]; if ((l.st !== 'down' && l.st !== 'away') || !(solid(l) || ['carry', 'ready'].includes(L[l.on].st))) return; if (i === 6) { l.late = (l.late || 0) + (L.every(u => u === l || u.st === 'set') || !l.first ? dt : 0); if (l.late < 1.3) return; }
+      let how = i === 6 ? 'wire' : l.first; if (!how) { const topped = L.some(u => u.on === i && u.st === 'set'); how = l.on >= 0 ? any(cart ? ['throw', 'wire'] : ['throw', 'wire', 'cart']) : !topped && Math.random() < 0.3 ? 'wire' : 'carry'; }
+      if (how === 'cart' && cart) return; if (how === 'wire') { l.first = null; wire(l); return; }
+      const f = s.cr.filter(free).sort((a, b) => Math.abs(a.x - l.x) - Math.abs(b.x - l.x)); if (f.length > 1) { l.first = null; how === 'cart' ? roll(l, f.slice(0, 2)) : hire(l, f.slice(0, 2)); } });
+    // Crooked letters: on the ground row somebody runs over with a hammer; up top, somebody drops in on the wire.
+    L.forEach(l => {
+      if (l.fix && (l.st !== 'set' || !l.tilt)) { l.fix.job = null; l.fix.goal = rnd(lo, hi); l.fix = null; }
+      if (l.st !== 'set' || !l.tilt) return; l.wonky += dt; if (l.wonky < 1.5) return;
+      const straight = () => { l.tilt = 0; l.v_rot = -Math.sign(l.rot) * 1.5; if (l.live) l.live.glad = 1; };
+      if (l.on >= 0) { if (!polish) polish = { c: rider(any([R, B, Y])), l, y: -20, t: 0, fix: straight }; return; }
+      if (!l.fix) { const f = s.cr.filter(free).sort((a, b) => Math.abs(a.x - l.x) - Math.abs(b.x - l.x))[0]; if (!f) return; f.job = { st: 'fetch', tool: 'hammer', side: -Math.sign(l.tilt), t: 0, n: 0 }; l.fix = f; }
+      const c = l.fix; c.goal = l.x + Math.sign(l.tilt) * (l.w * k / 2 + c.w / 2 + 10), j = c.job; if (Math.abs(c.x - c.goal) < 4) j.on = true; if (j.on) { j.t += dt; if (j.t > 0.3 + j.n * 0.42) { j.n++; l.v_sq = -1.6; if (j.n < 3) l.tilt *= 0.6; else { straight(); c.hop(9).glad = 1; } } }
+    });
+    // The welder makes sure nobody loses the second I again.
+    if (weld) { const c = weld.c, l = L[6]; c.goal = l.x + l.w * k / 2 + c.w / 2 + 9; if (Math.abs(c.x - c.goal) < 4) weld.on = true; if (weld.on) weld.t += dt; if (l.st !== 'set' || weld.t > 2) { c.job = null; c.goal = rnd(lo, hi); if (l.st === 'set') { c.hop(9).glad = 1; l.live.glad = 1.5; } weld = null; } }
+    if (cart) {
+      const q = cart, l = q.l, e = ends(q), out = -(e[1] - e[0]) / 2 - 70, v = Math.max(140, 210 * k) * dt; q.crew.forEach((c, i) => { c.goal = i ? e[1] + c.w / 2 + 9 : e[0] - c.w / 2 - 9; });
+      const deck = G - 118 * k; q.up.x = q.up.tx = q.x + q.side * (q.w * k / 2 + 17); q.up.y = deck; q.up.eye = { x: l.x, y: l.y - 40 * k }; q.up.step(dt);
+      if (q.st === 'fetch') { if (q.crew.every(c => Math.abs(c.x - c.goal) < 6)) q.st = 'carry'; }
+      else if (q.gone) { q.x = toward(q.x, out, v * 1.2); if (q.x <= out + 0.5) { cart = null; done(q); } }
+      else if (l.st === 'wait') { if (l.fell) l.fell = false; q.x = toward(q.x, l.x, v * 1.2); if (Math.abs(q.x - l.x) < 0.5) l.st = 'haul'; }
+      else if (l.st === 'haul') { l.y = toward(l.y, deck, 125 * k * dt); l.rot = Math.sin(s.t * 5) * 0.03; if (l.y === deck) { l.st = 'ride'; l.v_sq = -3; } }
+      else if (l.st === 'ride') { const hx = home(l)[0]; q.x = toward(q.x, hx, v); l.rot = Math.abs(q.x - hx) > 1 ? Math.sin(s.t * 11) * 0.015 : 0; if (q.x === hx && solid(l)) { settle(l); q.gone = true; q.up.hop(12).glad = 1.4; q.crew.forEach(c => { c.glad = 1.2; }); } }
+      if (l.st === 'ride' && !q.gone) { l.x = q.x; l.y = deck; }
+    }
+    for (let i = leaving.length; i--;) { const g = leaving[i]; g.c.step(dt); g.y -= Math.max(150, 200 * k) * dt; if (g.y < -30) leaving.splice(i, 1); }
+    if (polish) { const q = polish, l = q.l, to = l.y - 42 * k; q.t += dt; q.c.step(dt); if (l.st !== 'set') q.up = true; if (q.up) { q.y -= 200 * dt; if (q.y < -30) polish = null; } else if (q.y < to - 1) { q.y = toward(q.y, to, 150 * dt); q.t = 0; } else { if (q.fix && q.t > 0.7) { q.fix(); q.fix = null; } if (l.live) l.live.glad = 0.4; if (q.t > 3.4) { q.up = true; q.c.glad = 1; } } }
     L.forEach(l => {
       const [hx, hy] = home(l), crew = l.crew, held = l.feet ? 11 * k : crew ? (crew[0].h + crew[1].h) / 2 + 9 : 0; spring(l, 'sq', 1, dt, 240, 13);
       if (l.live) { l.live.legs = false; l.live.step(dt, p && { x: (p.x - l.x) / k, y: (p.y - l.y) / k }); }
-      if (l.st === 'set') return;
+      if (l.st === 'set') { l.x = hx; spring(l, 'rot', l.tilt || 0, dt, 130, 9); return; }
       if (crew) crew.forEach((c, i) => { c.goal = l.x + stand(l, i, c); });
       const wait = (t, f) => { l.clock = (l.clock || 0) + dt; if (l.clock > t) { l.clock = 0; f(); } };
+      if (l.rig) {
+        const v = Math.max(105, 150 * k) * dt, high = hy - (l.i === 6 ? 112 : 24) * k; if (l.i === 6 && l.st === 'lower' && l.y > high - 12 * k && l.x === hx && gap.to) { gap.to = 0; [7, 8].forEach((i, m) => { if (L[i].st === 'set') s.after(m * 0.08, () => L[i].live.hop(14)); }); } l.rig.step(dt); l.rig.eye = { x: l.x, y: l.y };
+        if (l.st === 'hook') { spring(l, 'rot', 0, dt, 60, 9); l.ry = toward(l.ry, l.y - TOP(l), v * 1.7); if (l.ry === l.y - TOP(l)) l.st = 'hoist'; }
+        else if (l.st === 'hoist') { l.y = toward(l.y, high, v); if (l.y === high) l.st = 'cross'; }
+        else if (l.st === 'cross') { l.x = toward(l.x, hx, v); if (l.x === hx) l.st = 'lower'; }
+        else if (l.st === 'lower') { l.x = toward(l.x, hx, v); const to = solid(l) && (l.i !== 6 || Math.abs(gap.v) < 0.03) ? hy : high; l.y = toward(l.y, to, v); if (l.y === hy && l.x === hx && to === hy) { const g = l.rig; l.rig = null; settle(l); g.glad = 1.2; leaving.push({ c: g, x: l.x, y: l.y - TOP(l) }); return; } }
+        if (l.st !== 'hook') { l.rot = Math.sin(s.t * 2.6 + l.i) * 0.045; l.ry = l.y - TOP(l); }
+        return;
+      }
       if (l.st === 'fall') { l.vy += GRAV * dt; l.y += l.vy * dt; l.x = clamp(l.x + l.vx * dt, l.w * k / 2 + 3, ox + 440 * k - l.w * k / 2); spring(l, 'rot', l.to, dt, 60, 9); if (l.y > G && l.vy > 0) { l.y = G; if (l.vy > 160) { l.vy *= -0.28; l.vx *= 0.4; l.v_sq = -5; s.cr.forEach(c => { if (free(c) && Math.abs(c.x - l.x) < 130) c.hop(6); }); } else { l.st = 'down'; l.rot -= Math.sign(l.to) * TAU; l.v_rot = 0; } } }
       else if (l.st === 'down') spring(l, 'rot', 0, dt, 60, 9);
       else if (l.st === 'fetch') { spring(l, 'rot', 0, dt, 60, 9); if (crew.every(c => Math.abs(c.x - c.goal) < 4)) { l.st = 'lift'; l.clock = 0; crew.forEach(c => { c.v_sq = -4; }); } }
@@ -456,20 +500,43 @@ ACTS.builders = s => {
       else if (l.st === 'ready') { l.rot *= 1 - Math.min(1, dt * 10); if (l.on < 0) { l.vy += GRAV * dt; l.y += l.vy * dt; if (l.y >= hy) { settle(l); done(l); } } else if (solid(l)) { crew.forEach(c => { c.sq = Math.min(c.sq, 0.8); }); l.y += (G - held * 0.72 - l.y) * Math.min(1, dt * 10); wait(0.34, () => { l.st = 'throw'; l.vy = -Math.sqrt(2 * GRAV * (l.y - hy + 20 * k)); crew.forEach(c => c.hop(12)); }); } }
       else if (l.st === 'throw') { l.vy += GRAV * dt; l.y += l.vy * dt; l.rot = Math.sin(clamp(l.vy / 300, -1, 1) * Math.PI) * 0.05; if (l.vy > 0 && l.y >= hy) { if (solid(l)) { settle(l); done(l); } else { done(l); l.st = 'fall'; l.vx = 0; l.to = 0; } } }
     });
-    const busy = L.find(l => ['throw', 'fall', 'carry', 'ready'].includes(l.st));
-    if (!party && L.every(l => l.st === 'set')) { party = true; s.slip = s.t + rnd(20, 30); s.cr.forEach((c, i) => s.after(0.25 + i * 0.03, () => { if (free(c)) c.hop(rnd(14, 30)).glad = 1.6; })); }
+    const busy = L.find(l => l.st === 'set' && l.tilt) || (L[6].st !== 'set' && L[6].late && L[6]) || L.find(l => ['throw', 'fall', 'carry', 'ready', 'lower', 'hoist', 'cross', 'haul', 'ride'].includes(l.st));
+    if (!party && L.every(l => l.st === 'set' && !l.tilt)) { party = true; s.slip = s.t + rnd(12, 20); s.cr.forEach((c, i) => s.after(0.25 + i * 0.03, () => { if (free(c)) c.hop(rnd(14, 30)).glad = 1.6; })); }
     s.cr.forEach(c => {
       if (free(c)) { s.cr.forEach(d => { if (c !== d && free(d)) { const g = c.goal - d.goal, m = (c.w + d.w) / 2 + 5; if (Math.abs(g) < m) c.goal = clamp(c.goal + (g < 0 || (g === 0 && c.ph < d.ph) ? -1 : 1) * 60 * dt, lo, hi); } }); if (p && p.y > G - 90 && p.y < G + street + 20 && Math.abs(p.x - c.x) < 170 && Math.abs(p.x - c.x) > 40) c.goal = clamp(c.goal + Math.sign(p.x - c.x) * 45 * dt, lo, hi); }
-      c.y += (G + (c.job ? 0 : street) - c.y) * Math.min(1, dt * 9); const v = !c.job ? (c.x < lo - 5 ? 230 : 130) : c.job.st === 'fetch' ? 400 : 900; c.tx += clamp(c.goal - c.tx, -v * dt, v * dt); { const hold = c.job && ['lift', 'carry', 'ready'].includes(c.job.st); c.run = hold && c.job.st === 'carry'; if (hold) { c.x += (c.goal - c.x) * Math.min(1, dt * 40); c.tx = c.x; c.v_x = 0; } } c.eye = busy ? { x: busy.x, y: busy.y - 50 * k } : null;
+      c.y += (G + (c.job ? 0 : street) - c.y) * Math.min(1, dt * 9); const v = !c.job ? (c.x < lo - 5 ? 230 : 130) : c.job.st === 'fetch' ? 400 : 900; c.tx += clamp(c.goal - c.tx, -v * dt, v * dt); { const hold = c.job && ['lift', 'carry', 'ready'].includes(c.job.st); c.run = hold && c.job.st === 'carry'; if (hold) { c.x += (c.goal - c.x) * Math.min(1, dt * 40); c.tx = c.x; c.v_x = 0; } } c.eye = busy ? { x: busy.i === 6 && !busy.rig ? home(busy)[0] : busy.x, y: busy.y - 50 * k } : null;
     });
   };
-  const at = (c, l, f) => { c.save(); c.translate(l.x, l.y - 50 * k); c.rotate(l.rot); c.scale(k / Math.sqrt(l.sq), k * l.sq); c.translate(0, 50); f(); c.restore(); };
+  const at = (c, l, f) => { c.save(); c.translate(l.x, l.y - 50 * k - (l.st === 'set' ? Math.abs(Math.sin(l.rot)) * l.w * k * 0.4 : 0)); c.rotate(l.rot); c.scale(k / Math.sqrt(l.sq), k * l.sq); c.translate(0, 50); f(); c.restore(); };
   const both = (c, l, f) => { c.save(); c.translate(-l.cx, -l.base); f(l.d); c.restore(); if (l.live) { c.save(); c.translate(l.live.x, l.live.y); c.beginPath(); SHAPE[l.live.shape](c, l.live.w, l.live.h); f(); c.restore(); } };
+  const halo = (c, pts, col, w) => { line(c, pts, PAPER, w + 3); line(c, pts, col, w); };
+  const hang = (c, q, x, y, t, sway) => { q.x = q.tx = x + sway; q.y = y; halo(c, [[x, -4], [x + sway * 0.8, y - q.h - 16]], K, 1.8); q.draw(c, t, false); [-1, 1].forEach(e => q.arm(c, e, [x + sway * 0.8 + e * 1.5, y - q.h - 15 + e * 3], 2.2)); };
+  const tower = (c, q) => {
+    const [a, b] = ends(q), y = G - 118 * k, m = (y + G) / 2, g = G - 11, n = b - a > 100 ? 2 : 1, bar = (p, w = 2.6) => halo(c, p, Y, w);
+    for (let i = 0; i < n; i++) { const u = a + (b - a) * i / n, v = a + (b - a) * (i + 1) / n; [[y, m], [m, g]].forEach(z => { bar([[u, z[0]], [v, z[1]]], 1.7); bar([[v, z[0]], [u, z[1]]], 1.7); }); }
+    for (let i = 0; i <= n; i++) { const x = a + (b - a) * i / n; bar([[x, y], [x, g]], 3.4); } bar([[a, m], [b, m]]); bar([[a, g], [b, g]], 3.4); halo(c, [[a - 5, y + 2.5], [b + 5, y + 2.5]], B, 5);
+    [a, b].forEach(x => { disc(c, x, G - 6, 8, PAPER); disc(c, x, G - 6, 6.5, K); const w = q.x / 6.5; line(c, [[x - Math.cos(w) * 4, G - 6 - Math.sin(w) * 4], [x + Math.cos(w) * 4, G - 6 + Math.sin(w) * 4]], Y, 1.6); });
+  };
   s.under = (c, t, nap) => {
     line(c, [[0, G + 1], [s.W, G + 1]], K, 2); if (street) line(c, [[0, G + street + 1], [s.W, G + street + 1]], K, 2);
-    L.forEach(l => { if (l.st === 'set') return; const [x, y] = home(l); at(c, { x, y, rot: 0, sq: 1 }, () => both(c, l, d => { c.fillStyle = c.strokeStyle = DIM; c.lineWidth = 0.8; d ? c.fill(d) : c.fill(); d ? c.stroke(d) : c.stroke(); })); });
+    L.forEach(l => { if (l.st === 'set') return; const [x, y] = home(l, true); at(c, { x, y, rot: 0, sq: 1 }, () => both(c, l, d => { c.fillStyle = c.strokeStyle = DIM; c.lineWidth = 0.8; d ? c.fill(d) : c.fill(); d ? c.stroke(d) : c.stroke(); })); });
     const letter = l => at(c, l, () => { if (l.st !== 'set') both(c, l, d => { c.strokeStyle = PAPER; c.lineWidth = 6 / k; d ? c.stroke(d) : c.stroke(); }); c.save(); c.translate(-l.cx, -l.base); c.fillStyle = K; c.fill(l.d); c.restore(); if (l.live) l.live.draw(c, t, nap); });
-    L.forEach(l => { if (l.st === 'set') letter(l); }); s.cr.forEach(q => { if (free(q)) q.draw(c, t, nap); }); L.forEach(l => { if (l.st !== 'set') letter(l); });
+    L.forEach(l => { if (l.st === 'set') letter(l); }); if (cart) tower(c, cart); s.cr.forEach(q => { if (free(q)) q.draw(c, t, nap); }); L.forEach(l => { if (l.st !== 'set') letter(l); });
+    if (cart) { const q = cart, l = q.l, u = q.up; u.draw(c, t, nap); if (!q.gone) { const top = l.y - 98 * k; if (l.st === 'haul') { const h = [u.x - q.side * 12, u.y - u.h * 0.6]; halo(c, [h, [l.x, top]], K, 1.8); u.arm(c, -q.side, h, 2.2); u.arm(c, -q.side, [h[0], h[1] + 4], 2.2); } else if (l.st === 'ride') u.arm(c, -q.side, [l.x + q.side * l.w * k * 0.3, u.y - u.h * 0.8], 2.2); } q.crew.forEach((c2, i) => { c2.draw(c, t, nap); if (q.st === 'carry') { const x = ends(q)[i ? 1 : 0]; c2.arm(c, i ? -1 : 1, [x, G - c2.h * 0.9], 2.4); c2.arm(c, i ? -1 : 1, [x, G - c2.h * 0.55], 2.4); } }); }
+    L.forEach(l => { if (!l.rig) return; const y = l.ry === undefined ? -20 : l.ry, off = Math.sin(l.rot) * 50 * k; if (l.st !== 'hook') { const g = l.i === 8 ? [0, 0] : l.i === 7 ? [-0.45, 0.25] : [-0.42, 0.42]; g.forEach(e => halo(c, [[l.x + off, y - 3], [l.x + off + e * l.w * k, l.y - 99 * k + e * l.w * k * Math.sin(l.rot)]], K, 1.8)); } hang(c, l.rig, l.x, y, t, off); });
+    s.cr.forEach(q => { // whoever has a tool out
+      const j = q.job; if (!j || !j.tool) return; const d = j.side, y = q.y - q.lift, hy = y - q.h * 0.5; q.draw(c, t, nap);
+      if (j.tool === 'hammer') {
+        const u = j.on ? ((j.t - 0.3 + 0.42) % 0.42) / 0.42 : 0.4, a = j.on ? (u < 0.75 ? u / 0.75 : (1 - u) * 4) * 1.5 : 0.9, h = [q.x + d * (q.w * 0.4 + 3), hy], dir = [d * Math.cos(a), -Math.sin(a)], e = [h[0] + dir[0] * 13, h[1] + dir[1] * 13], nrm = [-dir[1], dir[0]];
+        halo(c, [h, e], '#a8652a', 2.6); halo(c, [[e[0] - nrm[0] * 5, e[1] - nrm[1] * 5], [e[0] + nrm[0] * 5, e[1] + nrm[1] * 5]], K, 6); q.arm(c, d, h, 2.4);
+      } else {
+        const r = Math.min(q.w, q.h) * 0.3, my = y - q.h * EYE[q.shape], h = [q.x + d * (q.w * 0.5 + 2), y - 7], tip = [h[0] + d * 7, y - 2]; q.arm(c, d, h, 2.4); halo(c, [h, tip], K, 2.6);
+        c.fillStyle = PAPER; c.fillRect(q.x - r * 1.5 - 1.5, my - r - 1.5, r * 3 + 3, r * 2.3 + 3); c.fillStyle = K; c.fillRect(q.x - r * 1.5, my - r, r * 3, r * 2.3); c.fillStyle = Y; c.fillRect(q.x - r, my - r * 0.45, r * 2, r * 0.7);
+        if (weld && weld.on) { disc(c, tip[0], tip[1], 3.4, PAPER); disc(c, tip[0], tip[1], 2.2, Y); const S = Array.from({ length: 9 }, (_, i) => { const u = (t * 2.1 + i * 0.37) % 1, a = -0.3 - (i * 0.61) % 2.5, v = 20 + (i * 7) % 18, x = tip[0] + Math.cos(a) * v * u, z = tip[1] + Math.sin(a) * v * u + 24 * u * u; return [[[x, z], [x - Math.cos(a) * 4.5, z - Math.sin(a) * 4.5]], i % 3 ? Y : R, 2.6 * (1.1 - u)]; }); S.forEach(o => line(c, o[0], PAPER, o[2] + 2)); S.forEach(o => line(c, ...o)); }
+      }
+    });
+    leaving.forEach(g => hang(c, g.c, g.x, g.y, t, Math.sin(t * 4) * 3));
+    if (polish) { const q = polish, w = Math.max(8, q.l.w * k * 0.26), sw = q.up || q.t === 0 ? Math.sin(t * 3) * 3 : Math.sin(q.t * 3.7) * w; hang(c, q.c, q.l.x, q.y, t, sw); if (!q.up && q.t > 0) { const x = q.c.x + 15, y = q.y - 10 + Math.sin(t * 14) * 5; q.c.arm(c, 1, [x, y], 2.2); c.fillStyle = PAPER; c.fillRect(x - 5, y - 6, 12, 12); c.fillStyle = Y; c.fillRect(x - 3.5, y - 4.5, 9, 9); } }
     L.forEach(l => { if (!l.crew) return; l.crew.forEach((q, i) => { q.draw(c, t, nap); if (['lift', 'carry', 'ready'].includes(l.st)) { const h = l.hands[i], a = [l.x + h[0] * k - Math.sin(l.rot) * h[1] * k, l.y + h[1] * k + Math.sin(l.rot) * h[0] * k]; [-1, 1].forEach(e => q.arm(c, e, l.feet ? a : [q.x + e * q.w * 0.46, l.y + Math.sin(l.rot) * (q.x - l.x)], 2.4)); } }); });
   };
 };
