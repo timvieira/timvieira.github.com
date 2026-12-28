@@ -70,4 +70,6 @@ The blog, https://timvieira.github.io/blog/, wears the same style. Its pages com
 In that script, `prelude.js` gives each heading (`canvas[data-post]`) the act of its post, by title, and counts the archive's tags; `blog.js` puts the guide on "Blog"; and `window.critters` lets
 the research graph find an item's act and mount it. Don't rename an id or class that the blog's template uses.
 A new post shows a stand-in critter until it is in `blog_posts.yaml` (and has an act of its own).
+Link previews: `critters/previews.py` draws `critters/previews/<slug>.png` for every post, its critter in mid-act beside the title. The Build site workflow draws the ones that are new
+or changed; the blog's template uses them for any page without an `image:` of its own.
 `critters/` and `critters/blog/` (where these pages were first shown) only redirect to the real addresses.
