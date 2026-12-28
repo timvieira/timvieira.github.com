@@ -124,19 +124,26 @@ def paper(p):
     prize = f'''<p class="won"><canvas data-act="{'trophy" data-size="70x96' if 'Outstanding' in text or text.startswith('Best') else 'rosette" data-size="70x70'}" aria-hidden="true"></canvas><i class="note">{text}</i></p>''' if won else ''
     v = p['venue'] if str(p['year']) in p['venue'] else f"{p['venue']} {p['year']}"
     return f'''<li data-t="{' '.join(p['themes'])}">{mini(act(ACT.get(p['id']), p['themes']))}<div><a class="t" href="{esc(l['url'])}">{esc(p['title'])}</a><p>{au}</p><p><i>{esc(v)}</i>{note}</p>{prize}<p class="l">{' '.join(f'<a href="{esc(u)}">{esc(n)}</a>' for n, u in ln)}</p></div></li>'''
-dates = {}
+dates, tags = {}, {}
 for f in glob.glob(f'{BL}/*.md'):
     s = open(f).read()[:1500]; t = re.search(r'^title: *(.*)', s, re.M); d = re.search(r'^date: *(\S+)', s, re.M)
-    if t and d and not re.search(r'^status: *draft', s, re.M): dates[t[1].strip()] = d[1]
+    if t and d and not re.search(r'^status: *draft', s, re.M): dates[t[1].strip()] = d[1]; g = re.search(r'^tags: *(.*)', s, re.M); tags[t[1].strip()] = [x.strip().lower() for x in (g[1] if g else '').split(',') if x.strip()]
 when = lambda b: dates.get(b['title'], f"{b['year']}-01-01")
 MON = 'January February March April May June July August September October November December'.split()
 def post(b):
     y, m, d = when(b).split('-')
     day = f'{MON[int(m) - 1]} {int(d)}, {y}' if b['title'] in dates else y
-    return f'''<li>{mini(act(PACT.get(b['title']), b['themes']))}<div><a class="t" href="{esc(b['url'])}">{esc(b['title'])}</a><p><i>{day}</i></p></div></li>'''
+    return f'''<li data-g="{esc(' '.join(tags.get(b['title'], [])))}">{mini(act(PACT.get(b['title']), b['themes']))}<div><a class="t" href="{esc(b['url'])}">{esc(b['title'])}</a><p><i>{day}</i></p></div></li>'''
 cnt = collections.Counter(t for p in P for t in p['themes'])
+posts, yr = '', ''
+tn = collections.Counter(g for b in B for g in tags.get(b['title'], []))  # the blog's own tags; rarer ones wait behind "More tags"
+tagchip = lambda g: f'<button type="button" data-g="{esc(g)}"{" hidden" if tn[g] < 5 else ""} aria-pressed="false">{esc(NAMES.get(g, g.replace("-", " ").capitalize()))} <small>{tn[g]}</small></button>'
+NAMES = {'rl': 'RL', 'crf': 'CRF', 'monte-carlo': 'Monte Carlo', 'lagrange-multipliers': 'Lagrange multipliers', 'datastructures': 'Data structures'}
+for b in sorted(B, key=when, reverse=True):
+    if when(b)[:4] != yr: yr = when(b)[:4]; posts += f'<li class="yr">{yr}</li>\n'
+    posts += post(b) + '\n'
 out = open(f'{HERE}/template.html').read()
-for k, v in dict(PAPERS='\n'.join(map(paper, P)), POSTS='\n'.join(map(post, sorted(B, key=when, reverse=True))), CHIPS='<button type="button" data-t="">All</button>' + ''.join(f'<button type="button" data-t="{t}">{TH.get(t, t)} <small>{n}</small></button>' for t, n in cnt.most_common()), NP=str(len(P)), NB=str(len(B)), SCRIPT=''.join(open(f'{HERE}/{f}.js').read() for f in ('stage', 'acts_papers', 'acts_posts', 'page')), ).items():
+for k, v in dict(PAPERS='\n'.join(map(paper, P)), POSTS=posts, TAGS='<button type="button" data-g="" aria-pressed="true">All</button>' + ''.join(tagchip(g) for g, _ in tn.most_common()) + '<button type="button" id="moretags">More tags</button>', CHIPS='<button type="button" data-t="">All</button>' + ''.join(f'<button type="button" data-t="{t}">{TH.get(t, t)} <small>{n}</small></button>' for t, n in cnt.most_common()), NP=str(len(P)), NB=str(len(B)), SCRIPT=''.join(open(f'{HERE}/{f}.js').read() for f in ('stage', 'acts_papers', 'acts_posts', 'page')), ).items():
     out = out.replace('{{' + k + '}}', v)
 assert '{{' not in re.sub(r'<script>.*</script>', '', out, flags=re.S), re.findall(r'\{\{\w+', out)
 open(f'{HERE}/index.html', 'w').write(out)
@@ -144,4 +151,4 @@ print(f'critters/index.html: {len(P)} papers, {len(B)} posts')
 used = collections.Counter(re.findall(r'data-act="(\w+)"', re.sub(r'<script>.*</script>', '', out, flags=re.S)))
 for p in P + B:
     if p.get('id') not in ACT and p['title'] not in PACT: print('needs an act of its own:', p['title'])
-print('acts used twice:', [a for a, n in used.items() if n > 1 and a != 'parade'] or 'none')
+print('acts used twice:', [a for a, n in used.items() if n > 1 and a not in ('parade', 'entry', 'washline', 'tagger')] or 'none')
