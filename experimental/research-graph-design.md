@@ -70,16 +70,20 @@ Every node is a little critter, as on the homepage: a **round** body for a paper
 **7.5 px** (6 px on screens under 700 px wide) and the solid colour of the node's
 **primary theme** (first entry in `themes`). Award winners wear a small yellow
 rosette with red ribbons. Legs take the ink colour, so they show in dark mode too.
-Under each node is an invisible disc of radius 12 px, so nodes are easy to hover and
-tap, and a solid backing in the page colour, so grid lines never show through.
+
+**Drawing.** The critters and the theme links are drawn on one canvas over the SVG (`crew`),
+and only when something has changed; the 3D view likewise skips a frame when nothing has
+moved. (As some 1,800 SVG elements they were sluggish on phones.) `crew.dim(f)` and
+`crew.links(f)` say how much of each node and link shows, and the canvas eases there. In the
+SVG, each node is only an invisible disc of radius 12 px, to hover, tap and drag.
 
 Color is never the only cue for kind: the shape carries it, and the legend shows
 both critters.
 
 **Life** (off with reduced motion): legs step while a node is being moved by a layout,
 a slider or a turn of the 3D view; eyes follow the pointer, or wander when there is
-none; now and then somebody blinks; and a pinned node hops. When bodies are dimmed
-(a pinned item, a filter), `faces()` dims legs and eyes with them.
+none; now and then somebody blinks; and a pinned node hops. A dimmed critter
+fades as a whole, over the page colour, so nothing behind it shows through.
 
 **The item's own act.** The detail panel and the cards show the item's act from the
 homepage. `../critters/critters.js` (built by `critters/build.py`) finds it by title,
