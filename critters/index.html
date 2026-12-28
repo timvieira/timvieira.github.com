@@ -7,7 +7,7 @@
 <link rel="canonical" href="https://timvieira.github.io/">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="description" content="Tim Vieira makes language models more controllable and programmable, using probabilistic inference.">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Libre+Caslon+Text:ital,wght@0,400;0,700;1,400&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jost:wght@900&family=Libre+Caslon+Text:ital,wght@0,400;0,700;1,400&display=swap">
 <style>
 :root{color-scheme:light;--paper:#f7f0dd;--ink:#14110f;--soft:#5a5146;--red:#b81d17}
 *{box-sizing:border-box;min-width:0}
@@ -15,7 +15,7 @@ html{background:var(--paper);scroll-behavior:smooth;scroll-padding-top:90px}
 body{margin:0;background:var(--paper);color:var(--ink);font:16.5px/1.52 'Libre Caslon Text','Big Caslon',Georgia,serif;overflow-x:clip}
 .wrap{max-width:1160px;margin:0 auto;padding:0 20px}
 a{color:inherit;text-decoration-thickness:1px;text-underline-offset:4px}a:hover{color:var(--red)}
-h1,h2,h3{font-weight:400;margin:0;line-height:1.15;text-wrap:balance}h2{font-size:38px}h3{font-size:25px;margin-bottom:6px}
+h1,h2,h3{font-weight:400;margin:0;line-height:1.15;text-wrap:balance}h2{font:900 44px/.95 Jost,Futura,'Avenir Next','Century Gothic',sans-serif;text-transform:uppercase;letter-spacing:-.01em}h3{font-size:25px;margin-bottom:6px}
 p{margin:0 0 12px}ul,ol{list-style:none;margin:0;padding:0}
 canvas{display:block;width:100%;height:auto}
 button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer;-webkit-tap-highlight-color:transparent}
@@ -63,7 +63,7 @@ nav{display:flex;flex-wrap:wrap;gap:0 20px}nav a{padding:9px 0}
 #doors a[href^="#"]:not(#home){font-size:clamp(18px,2.4vw,24px);line-height:1.2;padding:28px 0 10px;text-decoration:none;color:var(--soft)}#doors a[aria-current]{color:var(--ink)!important;box-shadow:inset 0 -6px 0 var(--ink)}
 @media(max-width:360px){#doors .wrap{gap:10px}#doors a[href^="#"]:not(#home){font-size:16px}#home{width:72px}}
 #rooms{position:relative;overflow:clip;min-height:70vh}#rooms>section{border-top:0;background:var(--paper)}
-.items .yr{grid-column:1/-1;font-size:25px;line-height:1;border-bottom:1px solid var(--ink);padding-bottom:8px;margin-top:10px}
+.items .yr{grid-column:1/-1;font:900 25px/1 Jost,Futura,'Avenir Next','Century Gothic',sans-serif;border-bottom:1px solid var(--ink);padding-bottom:8px;margin-top:10px}
 </style>
 <canvas id="works" data-act="works" data-size="fit" aria-hidden="true" hidden></canvas>
 <div id="inside">
@@ -71,7 +71,7 @@ nav{display:flex;flex-wrap:wrap;gap:0 20px}nav a{padding:9px 0}
 <main id="rooms">
 
 <style>
-.head{display:flex;flex-wrap:wrap;align-items:flex-end;gap:0 14px}.head .sift{flex:0 0 auto;max-width:100%;display:flex;align-items:center;margin-left:auto}.sift button{min-height:44px;font-size:18px;display:flex;align-items:center;gap:8px}@media(hover:hover){.sift button:hover{color:var(--red)}}.sift button{text-align:right}.sift svg{flex:none}.sift [aria-expanded=true] svg{transform:rotate(180deg)}.sift .clear{font-size:26px;line-height:1;padding:0 4px 3px 14px}.head canvas{width:112px;aspect-ratio:4/3;flex:none}.head div{flex:1 0 auto}@media(max-width:600px){.head{gap:10px}.head canvas{width:84px}h2{font-size:32px}}.head p{margin:4px 0 0;max-width:76ch;text-wrap:pretty}
+.head{display:flex;flex-wrap:wrap;align-items:flex-end;gap:0 14px}.head .sift{flex:0 0 auto;max-width:100%;display:flex;align-items:center;margin-left:auto}.sift button{min-height:44px;font-size:18px;display:flex;align-items:center;gap:8px}@media(hover:hover){.sift button:hover{color:var(--red)}}.sift button{text-align:right}.sift svg{flex:none}.sift [aria-expanded=true] svg{transform:rotate(180deg)}.sift .clear{font-size:26px;line-height:1;padding:0 4px 3px 14px}.head canvas{width:112px;aspect-ratio:4/3;flex:none}.head div{flex:1 0 auto}@media(max-width:600px){.head{gap:10px}.head canvas{width:72px}.head .sift canvas{width:40px}h2{font-size:32px}}.head p{margin:4px 0 0;max-width:76ch;text-wrap:pretty}
 .topic{margin-top:18px;padding-bottom:30px;border-bottom:1px solid var(--ink)}.topic button{max-width:560px;margin:0 auto}.topic canvas[data-size="120x90"]{max-width:440px;margin:0 auto}
 </style>
 <style>
@@ -83,7 +83,7 @@ nav{display:flex;flex-wrap:wrap;gap:0 20px}nav a{padding:9px 0}
 .chips{display:flex;flex-wrap:wrap;gap:0 18px;margin-top:22px}.chips button{min-height:42px;color:var(--soft)}.chips button[aria-pressed=true]{color:var(--ink);text-decoration:underline;text-decoration-thickness:3px;text-underline-offset:7px}.chips small{font-size:13px}
 .chips{position:relative;gap:20px 10px;margin:8px 0 6px;padding:24px 32px 14px 12px}.chips canvas{position:absolute;inset:0;height:100%;pointer-events:none;z-index:1}
 .chips button{min-height:38px;padding:5px 11px 3px;background:#fffdf6;color:var(--ink);border:1.5px solid var(--ink);transform-origin:50% 0;font-size:16px}.chips button[aria-pressed=true]{background:var(--ink);color:#fffdf6;text-decoration:none}.chips button:disabled{opacity:1;color:#b3a88e;border-color:#d3c7a8}#moretags{background:none;border-style:dashed}
-.sift canvas{width:44px;aspect-ratio:44/46;flex:none;margin:-8px -4px 0 0}
+.head .sift canvas{width:44px;aspect-ratio:44/46;flex:none;margin:-8px -4px 0 0}
 </style>
 <section id="papers" style="border-top:0"><div class="wrap">
 <div class="head"><canvas data-act="carry" aria-hidden="true"></canvas><div><h2>Papers</h2></div><div class="sift"><button type="button" id="bytopic" aria-expanded="false" aria-controls="chips"><canvas data-act="tagger" data-size="44x46" aria-hidden="true"></canvas><span>Topics</span><svg viewBox="0 0 12 8" width="12" height="8" aria-hidden="true"><path d="M1 1l5 5 5-5" fill="none" stroke="currentColor" stroke-width="2"/></svg></button><button type="button" class="clear" aria-label="Show all" hidden>&times;</button></div></div>
@@ -248,14 +248,15 @@ nav{display:flex;flex-wrap:wrap;gap:0 20px}nav a{padding:9px 0}
 </div></section>
 
 <style>
-.about{display:flex;flex-wrap:wrap;gap:20px 56px;align-items:flex-start}.photo{flex:1 1 280px;max-width:440px}.photo canvas{height:64px}.photo img{display:block;width:100%;aspect-ratio:4/3;object-fit:cover}
+.about{display:flex;flex-wrap:wrap;gap:20px 56px;align-items:flex-start}.photo{flex:0 1 360px;margin:0 auto;padding:0 14px}.photo canvas{height:64px;position:relative;z-index:1}
+.pola{transform:rotate(-2.5deg);transform-origin:50% 0;margin-bottom:22px}.pola .card{background:#fffdf6;border:2px solid var(--ink);padding:16px 16px 64px;box-shadow:7px 7px 0 rgba(20,17,15,.16)}.photo img{display:block;width:100%;aspect-ratio:1;object-fit:cover;object-position:35% 50%;filter:contrast(.94) saturate(.88) sepia(.12) brightness(1.04)}
 .about .txt{flex:1.4 1 320px;max-width:66ch}
 .jour{height:150px;margin-top:36px}.jour canvas{height:150px}
 #stops{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:18px 32px;margin-top:18px}#stops li{border-top:2px solid transparent;padding-top:8px}#stops li.on{border-color:var(--ink)}
 </style>
 <section id="about"><div class="wrap">
 <div class="about">
-<div class="photo"><canvas data-act="perch" data-size="autox64" aria-hidden="true"></canvas><img src="../img/tim-maia.jpg" alt="Tim, in sunglasses, with a husky-like dog riding in his backpack"></div>
+<div class="photo"><div class="pola"><canvas data-act="perch" data-size="autox64" aria-hidden="true"></canvas><div class="card"><img src="../img/tim-maia.jpg" alt="Tim, in sunglasses, with a husky-like dog riding in his backpack"></div></div></div>
 <div class="txt"><h2 style="margin-bottom:14px">About</h2>
 <p>I am a computer scientist driven by an allergy to inefficiency and a love of elegant solutions to tough problems. I believe that investing in the right theoretical foundations leads to solutions that are more general, more interpretable, and longer-lasting.</p>
 <p>My current work focuses on making language models more controllable and programmable using probabilistic inference techniques. My broader interests include dynamic programming, tokenization, structured prediction, automatic differentiation, sampling methods, beam search, formal language theory, logic programming, and reinforcement learning. The <a href="https://timvieira.github.io/experimental/research-graph.html">research graph</a> shows how they connect.</p>
