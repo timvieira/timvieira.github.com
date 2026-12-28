@@ -73,3 +73,8 @@ A new post shows a stand-in critter until it is in `blog_posts.yaml` (and has an
 Link previews: `critters/previews.py` draws `critters/previews/<slug>.png` for every post, its critter in mid-act beside the title. The Build site workflow draws the ones that are new
 or changed; the blog's template uses them for any page without an `image:` of its own.
 `critters/` and `critters/blog/` (where these pages were first shown) only redirect to the real addresses.
+
+### Safari
+
+The **Safari check** workflow (run by hand) opens the live site in Safari's engine, as a desktop and as an iPhone, and in Safari itself on an iPhone simulator.
+Pictures and reports land on the `safari-shots` and `safari-shots-iphone` branches. Its scripts are in `safari/`.
