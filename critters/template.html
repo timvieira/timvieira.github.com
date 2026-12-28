@@ -15,7 +15,7 @@ html{background:var(--paper);scroll-behavior:smooth;scroll-padding-top:90px}
 body{margin:0;background:var(--paper);color:var(--ink);font:16.5px/1.52 'Libre Caslon Text','Big Caslon',Georgia,serif;overflow-x:clip}
 .wrap{max-width:1160px;margin:0 auto;padding:0 20px}
 a{color:inherit;text-decoration-thickness:1px;text-underline-offset:4px}a:hover{color:var(--red)}
-h1,h2,h3{font-weight:400;margin:0;line-height:1.15;text-wrap:balance}h2{font:900 44px/.95 Jost,Futura,'Avenir Next','Century Gothic',sans-serif;text-transform:uppercase;letter-spacing:-.01em}h3{font-size:25px;margin-bottom:6px}
+h1,h2,h3{font-weight:400;margin:0;line-height:1.15;text-wrap:balance}h2{--cap:40px;line-height:0}h2 span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}h2 canvas{cursor:pointer;margin:calc(var(--cap)*-.3) 0 0 -1px}h3{font-size:25px;margin-bottom:6px}
 p{margin:0 0 12px}ul,ol{list-style:none;margin:0;padding:0}
 canvas{display:block;width:100%;height:auto}
 button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer;-webkit-tap-highlight-color:transparent}
@@ -71,7 +71,7 @@ nav{display:flex;flex-wrap:wrap;gap:0 20px}nav a{padding:9px 0}
 <main id="rooms">
 
 <style>
-.head{display:flex;flex-wrap:wrap;align-items:flex-end;gap:0 14px}.head .sift{flex:0 0 auto;max-width:100%;display:flex;align-items:center;margin-left:auto}.sift button{min-height:44px;font-size:18px;display:flex;align-items:center;gap:8px}@media(hover:hover){.sift button:hover{color:var(--red)}}.sift button{text-align:right}.sift svg{flex:none}.sift [aria-expanded=true] svg{transform:rotate(180deg)}.sift .clear{font-size:26px;line-height:1;padding:0 4px 3px 14px}.head canvas{width:112px;aspect-ratio:4/3;flex:none}.head div{flex:1 0 auto}@media(max-width:600px){.head{gap:10px}.head canvas{width:72px}.head .sift canvas{width:40px}h2{font-size:32px}}.head p{margin:4px 0 0;max-width:76ch;text-wrap:pretty}
+.head{display:flex;flex-wrap:wrap;align-items:flex-end;gap:0 14px}.head .sift{flex:0 0 auto;max-width:100%;display:flex;align-items:center;margin-left:auto}.sift button{min-height:44px;font-size:18px;display:flex;align-items:center;gap:8px}@media(hover:hover){.sift button:hover{color:var(--red)}}.sift button{text-align:right}.sift svg{flex:none}.sift [aria-expanded=true] svg{transform:rotate(180deg)}.sift .clear{font-size:26px;line-height:1;padding:0 4px 3px 14px}.head canvas{width:112px;aspect-ratio:4/3;flex:none}.head div{flex:1 0 auto}@media(max-width:600px){.head{gap:10px}.head canvas{width:72px}.head .sift canvas{width:40px}h2{--cap:26px}}.head p{margin:4px 0 0;max-width:76ch;text-wrap:pretty}
 .topic{margin-top:18px;padding-bottom:30px;border-bottom:1px solid var(--ink)}.topic button{max-width:560px;margin:0 auto}.topic canvas[data-size="120x90"]{max-width:440px;margin:0 auto}
 </style>
 <style>
@@ -86,7 +86,7 @@ nav{display:flex;flex-wrap:wrap;gap:0 20px}nav a{padding:9px 0}
 .head .sift canvas{width:44px;aspect-ratio:44/46;flex:none;margin:-8px -4px 0 0}
 </style>
 <section id="papers" style="border-top:0"><div class="wrap">
-<div class="head"><canvas data-act="carry" aria-hidden="true"></canvas><div><h2>Papers</h2></div><div class="sift"><button type="button" id="bytopic" aria-expanded="false" aria-controls="chips"><canvas data-act="tagger" data-size="44x46" aria-hidden="true"></canvas><span>Topics</span><svg viewBox="0 0 12 8" width="12" height="8" aria-hidden="true"><path d="M1 1l5 5 5-5" fill="none" stroke="currentColor" stroke-width="2"/></svg></button><button type="button" class="clear" aria-label="Show all" hidden>&times;</button></div></div>
+<div class="head"><canvas data-act="carry" aria-hidden="true"></canvas><div><h2><span>Papers</span><canvas data-act="title" data-text="PApERs" aria-hidden="true"></canvas></h2></div><div class="sift"><button type="button" id="bytopic" aria-expanded="false" aria-controls="chips"><canvas data-act="tagger" data-size="44x46" aria-hidden="true"></canvas><span>Topics</span><svg viewBox="0 0 12 8" width="12" height="8" aria-hidden="true"><path d="M1 1l5 5 5-5" fill="none" stroke="currentColor" stroke-width="2"/></svg></button><button type="button" class="clear" aria-label="Show all" hidden>&times;</button></div></div>
 <div class="chips" id="chips" hidden role="group" aria-label="Topic"><canvas data-act="washline" data-size="fit" aria-hidden="true"></canvas>{{CHIPS}}</div>
 <div id="topics">
 <div class="topic" data-t="dp" hidden>
@@ -137,7 +137,7 @@ nav{display:flex;flex-wrap:wrap;gap:0 20px}nav a{padding:9px 0}
 </div></section>
 
 <section id="blog"><div class="wrap">
-<div class="head"><canvas data-act="write" aria-hidden="true"></canvas><div><h2>Blog</h2></div><div class="sift"><button type="button" id="bytag" aria-expanded="false" aria-controls="tags"><canvas data-act="tagger" data-size="44x46" aria-hidden="true"></canvas><span>Tags</span><svg viewBox="0 0 12 8" width="12" height="8" aria-hidden="true"><path d="M1 1l5 5 5-5" fill="none" stroke="currentColor" stroke-width="2"/></svg></button><button type="button" class="clear" aria-label="Show all" hidden>&times;</button></div></div>
+<div class="head"><canvas data-act="write" aria-hidden="true"></canvas><div><h2><span>Blog</span><canvas data-act="title" data-text="BlOg" aria-hidden="true"></canvas></h2></div><div class="sift"><button type="button" id="bytag" aria-expanded="false" aria-controls="tags"><canvas data-act="tagger" data-size="44x46" aria-hidden="true"></canvas><span>Tags</span><svg viewBox="0 0 12 8" width="12" height="8" aria-hidden="true"><path d="M1 1l5 5 5-5" fill="none" stroke="currentColor" stroke-width="2"/></svg></button><button type="button" class="clear" aria-label="Show all" hidden>&times;</button></div></div>
 <div class="chips" id="tags" hidden role="group" aria-label="Tag"><canvas data-act="washline" data-size="fit" aria-hidden="true"></canvas>{{TAGS}}</div>
 <p id="shownp" role="status" style="position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)"></p>
 <ul class="items" id="postlist">
@@ -155,7 +155,7 @@ nav{display:flex;flex-wrap:wrap;gap:0 20px}nav a{padding:9px 0}
 <section id="about"><div class="wrap">
 <div class="about">
 <div class="photo"><div class="pola"><canvas data-act="perch" data-size="autox64" aria-hidden="true"></canvas><div class="card"><img src="../img/tim-maia.jpg" alt="Tim, in sunglasses, with a husky-like dog riding in his backpack"></div></div></div>
-<div class="txt"><h2 style="margin-bottom:14px">About</h2>
+<div class="txt"><h2 style="margin-bottom:14px"><span>About</span><canvas data-act="title" data-text="ABOut" aria-hidden="true"></canvas></h2>
 <p>I am a computer scientist driven by an allergy to inefficiency and a love of elegant solutions to tough problems. I believe that investing in the right theoretical foundations leads to solutions that are more general, more interpretable, and longer-lasting.</p>
 <p>My current work focuses on making language models more controllable and programmable using probabilistic inference techniques. My broader interests include dynamic programming, tokenization, structured prediction, automatic differentiation, sampling methods, beam search, formal language theory, logic programming, and reinforcement learning. The <a href="https://timvieira.github.io/experimental/research-graph.html">research graph</a> shows how they connect.</p>
 <p>My path has taken me through several institutions, where I've had the privilege of working with great collaborators and mentors.</p></div>
@@ -171,7 +171,7 @@ nav{display:flex;flex-wrap:wrap;gap:0 20px}nav a{padding:9px 0}
 
 <style>.play{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:26px 20px;margin-top:28px}.play canvas{aspect-ratio:200/170}.play p{margin:8px 0 0;text-align:center}</style>
 <section id="fun"><div class="wrap">
-<h2 style="margin-bottom:12px">Fun</h2>
+<h2 style="margin-bottom:12px"><span>Fun</span><canvas data-act="title" data-text="fUN" aria-hidden="true"></canvas></h2>
 <p style="max-width:66ch">When I'm not in front of a whiteboard or computer, I'm probably climbing things, walking around on my hands, or hanging out with <a href="http://dirichlet.net">Hanna Wallach</a>, our adorable dog, and our newest family member.</p>
 <div class="play">
 <div><button type="button" class="poke" aria-label="Poke the climber"><canvas data-act="climb" data-size="200x170"></canvas></button><p><a href="https://www.instagram.com/p/BCmaClQTQO4/?taken-by=tim.vieira">Climbing things</a></p></div>

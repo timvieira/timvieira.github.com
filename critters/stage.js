@@ -19,10 +19,11 @@ const SHAPE = {
   tri(c, w, h) { c.moveTo(0, -h); c.lineTo(w / 2, 0); c.lineTo(-w / 2, 0); c.closePath(); },
   nabla(c, w, h) { c.moveTo(-w / 2, -h); c.lineTo(w / 2, -h); c.lineTo(0, 0); c.closePath(); },
   half(c, w, h) { c.moveTo(-w / 2, 0); c.lineTo(-w / 2, -h / 2); c.ellipse(0, -h / 2, w / 2, h / 2, 0, Math.PI, TAU); c.lineTo(w / 2, 0); c.closePath(); },
+  bun(c, w, h) { c.moveTo(-w / 2, -h); c.lineTo(w / 2 - h / 2, -h); c.arc(w / 2 - h / 2, -h / 2, h / 2, -Math.PI / 2, Math.PI / 2); c.lineTo(-w / 2, 0); c.closePath(); },
   bowl(c) { c.moveTo(-18, -60); c.lineTo(-5, -60); c.arc(-5, -30, 30, -Math.PI / 2, Math.PI / 2); c.lineTo(-18, 0); c.closePath(); },
   peak(c) { c.moveTo(-25, -100); c.lineTo(25, -54); c.lineTo(25, 0); c.lineTo(-25, 0); c.closePath(); }
 };
-const EYE = { rect: 0.62, circ: 0.58, tri: 0.34, nabla: 0.7, half: 0.56, bowl: 0.52, peak: 0.34 };
+const EYE = { rect: 0.62, circ: 0.58, tri: 0.34, nabla: 0.7, half: 0.56, bowl: 0.52, bun: 0.54, peak: 0.34 };
 function face(c, x, y, r, o, nap) {
   const g = r * 1.25, shut = nap || o.sleep || o.blink < 0, happy = o.glad > 0 && !nap;
   [-1, 1].forEach(i => {
@@ -638,6 +639,18 @@ ACTS.washline = s => { // the filters hang on lines: somebody runs each line out
 ACTS.tagger = s => { // holds up the tag beside the heading; it turns red once something is picked
   s.floor = 0; s.own = true; s.auto = [2.5, 6]; const k = s.add({ x: 15, y: 44, w: 24, h: 24, c: B, shape: 'half' }), a = s.val(0, 80, 5), b = s.cv.closest('button'); s.act = () => { a.v_v = any([-5, 5]); k.hop(5); };
   s.over = (c, t, nap) => { const on = b.classList.contains('picked'); k.draw(c, t, nap); const h = [31, 27]; c.save(); c.translate(h[0], h[1] - k.z); c.rotate(a.v * 0.5 + 0.1); line(c, [[0, 4], [0, -8]], K, 1.6); poly(c, [[0, -24], [7, -18], [7, -4], [-7, -4], [-7, -18]], on ? R : Y, K, 1.7); disc(c, 0, -18, 1.9, PAPER); c.restore(); k.arm(c, 1, [h[0], h[1] + 3 - k.z], 2.4); };
+};
+// Section titles, from the same kit as the sign. [width, solid part, stroked part, living part: x, y, w, h, shape, colour]
+const KIT = {
+  P: [73, 'M0 0H30V100H0Z', '', [48, 60, 36, 60, 'bowl', B]], A: [96, 'M48 0L96 100H75L48 44L21 100H0Z', '', [48, 100, 54, 56, 'tri', Y]], E: [66, 'M0 0H66V25H30V38H58V62H30V75H66V100H0Z'], R: [81, 'M0 0H30V100H0ZM30 60H51L81 100H46L30 78Z', '', [48, 60, 36, 60, 'bowl', R]],
+  S: [68, '', 'M65 13.5H33A18.25 18.25 0 0 0 33 50H36A18.25 18.25 0 0 1 36 86.5H3'], B: [74, 'M0 0H30V100H0ZM30 49H48A25.5 25.5 0 0 1 48 100H30Z', '', [50, 49, 40, 49, 'bun', B]], L: [62, 'M0 0H30V74H62V100H0Z'], O: [100, '', '', [50, 100, 100, 100, 'circ', R]], G: [101, 'M54 44H100V50A50 50 0 0 1 96.5 68H54Z', 'M78 26.5A36.5 36.5 0 1 0 86.5 50'],
+  U: [73, '', 'M13.5 0V63.5A23 23 0 0 0 59.5 63.5V0', [36.5, 18, 27, 27, 'circ', Y]], T: [84, 'M0 0H84V30H57V100H27V30H0Z'], F: [62, 'M0 0H62V25H30V41H56V65H30V100H0Z'], N: [88, 'M50 46L58 53V0H88V100H50Z', '', [25, 100, 50, 100, 'peak', R]] };
+ACTS.title = s => { // capitals come alive, small letters are solid
+  s.floor = 0; s.own = true; s.auto = [2.5, 6]; let x = 4; const T = 34, L = [...s.cv.dataset.text].map((ch, i, a) => { const [w, d, st, v] = KIT[ch.toUpperCase()], pair = ((a[i - 1] || '') + ch).toUpperCase(); if (i) x += pair === 'PA' ? -8 : pair === 'AP' || pair === 'AB' ? 5 : 10; const l = { x, d: new Path2D(d), st: st && new Path2D(st) }; if (v) { const k = new Crit({ x: v[0], y: v[1], w: v[2], h: v[3], shape: v[4], c: ch === ch.toUpperCase() ? v[5] : K, legs: ch === 'U' }); if (ch === 'u') return x += w, l; k.blind = ch !== ch.toUpperCase(); l.k = k; if (!k.blind) { k.x0 = x; s.cr.push(k); } } x += w; return l; });
+  s.W = x + 4; s.H = 136; s.cv.style.width = `calc(var(--cap) * ${s.W / 100})`; s.cv.style.aspectRatio = `${s.W}/136`;
+  s.act = p => { if (p) s.cr.forEach((k, i) => s.after(i * 0.1, () => { k.hop(rnd(16, 26)).glad = 1; })); else if (s.cr.length) any(s.cr).hop(rnd(6, 13)); };
+  s.step = (dt, p, nap) => { s.t += dt; const due = s.q.filter(e => e.at <= s.t); s.q = s.q.filter(e => e.at > s.t); due.forEach(e => e.f()); if (!nap && (s.next -= dt) < 0) { s.next = rnd(...s.auto); s.act(); } s.cr.forEach(k => k.step(dt, p && { x: p.x - k.x0, y: p.y - T })); };
+  s.over = (c, t, nap) => { c.save(); c.translate(0, T); L.forEach(l => { c.save(); c.translate(l.x, 0); if (l.k && l.k.legs) l.k.draw(c, t, nap); c.fillStyle = K; c.fill(l.d); if (l.st) { c.lineCap = 'butt'; c.lineJoin = 'miter'; c.strokeStyle = K; c.lineWidth = 27; c.stroke(l.st); c.lineCap = c.lineJoin = 'round'; } if (l.k && !l.k.legs) { l.k.draw(c, t, nap); if (l.k.blind) { c.fillStyle = K; c.fillRect(26, 0, 8, 58); } } c.restore(); }); c.restore(); };
 };
 ACTS.badge = s => { // the finished sign, small
   s.floor = 0; s.own = true; s.auto = [1.6, 4]; const L = LOGO.map(q => { const v = q[7]; return { d: new Path2D(q[0]), k: v && s.add({ x: v[0], y: v[1], w: v[2], h: v[3], shape: v[4], c: v[5], legs: false }) }; });
