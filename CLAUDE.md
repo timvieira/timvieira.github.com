@@ -38,8 +38,8 @@ behavior, or semantic mode.
 
 The homepage, https://timvieira.github.io/, is built from `critters/`. The **Build site** workflow rebuilds `index.html` from
 `papers.yaml` and `blog_posts.yaml`; by hand: `python critters/build.py <blog repo>/content`. Edit `template.html` (text and the topic
-scenes), `stage.js` (the engine and shared acts), `acts_papers.js`, `acts_posts.js` or `page.js` (page
-behavior), never `index.html`. `critters/index.html` only redirects to the front page.
+scenes), `stage.js` (the engine and shared acts), `acts_papers.js`, `acts_posts.js`, `common.js` (poking, folded filters),
+`tags.js` (the archive's tags) or `page.js` (the rooms), never `index.html`. `critters/index.html` only redirects to the front page.
 The previous homepage is kept at `/classic/` as a backup: edit `classic/index.html` directly; `build.py` refreshes its publications list.
 A 🏆 in a paper's `note` gives it a proud critter beside the award.
 
@@ -60,3 +60,12 @@ Section titles are drawn from the same letter kit as the sign (`KIT`, `ACTS.titl
 page is one plain long list (the `noscript` styles at the end of `template.html`).
 Characters may recur where they mean the same thing: the critter shaped like ∇ (`shape: 'nabla'`, `deco: nablaInk`)
 is always the gradient.
+
+### The blog in the same style (`critters/blog/`)
+
+A preview of the blog's future look, at https://timvieira.github.io/critters/blog/: the archive, and every article with its own critter in
+the heading. Nothing links to it yet, it asks search engines not to list it, and the live `/blog/` and the satellite posts are untouched.
+`python critters/blog.py <blog repo>` builds it (after `critters/build.py`), so never edit anything in `critters/blog/`. It renders the posts with the
+blog repo's own `build.py` and `template.html`, takes the archive from the homepage's Blog room, and changes only the frame and the look:
+edit `article.css` (it sits above the live `/blog/css/blog.css`, which is loaded in a lower cascade layer) and `blog.js`.
+Critter scripts are wrapped in one function there, because articles have scripts of their own.

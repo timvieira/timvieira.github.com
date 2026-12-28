@@ -1,0 +1,48 @@
+/* The blog's articles in the critters' style. The blog's own stylesheet comes first, in a lower layer, so anything here wins over it;
+   what is not restyled here (notebooks, sidenotes, proofs, popovers) keeps working as it does on the blog. */
+@view-transition{navigation:none}
+html{overflow-y:auto;scroll-padding-top:100px}
+body{max-width:none;margin:0;font:18px/1.6 'Libre Caslon Text','Big Caslon',Georgia,serif;color:var(--ink);background:var(--paper);-webkit-text-size-adjust:100%}
+body>div,body>div>div{border:0}
+.wrap{max-width:1160px;margin:0 auto;padding:0 20px}
+canvas[data-act]{display:block;width:100%;height:auto}
+a{text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:4px;transition:none}a:hover{color:var(--red);text-decoration:underline}
+:focus-visible{outline:3px solid #0d4f9e;outline-offset:4px}
+button.poke{display:block;width:100%;padding:0;border:0;background:none;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.post{display:block;margin:0;padding:0 0 64px;width:auto}
+.top{display:flex;align-items:flex-end;gap:14px 34px;margin:0 0 36px;padding:34px 0 0;border-bottom:4px solid var(--ink)}
+.top canvas{flex:none;width:min(300px,30vw);aspect-ratio:120/90;margin-bottom:calc(min(300px,30vw)*-.0835);cursor:pointer;-webkit-tap-highlight-color:transparent}
+.top .say{padding-bottom:26px}
+.top h1{font-size:clamp(29px,4.4vw,50px);line-height:1.12;font-weight:400;margin:0;padding:0;text-wrap:balance;hyphens:manual}
+.top p{display:flex;flex-wrap:wrap;gap:0 14px;margin:12px 0 0;padding:0;font-size:16px;line-height:1.5;color:var(--soft);font-style:italic;text-transform:none}
+.top p a{color:inherit;font-style:normal;white-space:nowrap}.top p a:hover{color:var(--red)}
+.entry-content,.post-closing{max-width:720px;margin-left:0;margin-right:0}
+.entry-content p,.entry-content li{hyphens:manual;text-align:left;text-wrap:pretty}
+.entry-content h1,.entry-content h2,.entry-content h3{font:900 25px/1.2 Jost,Futura,'Avenir Next','Century Gothic',sans-serif;margin:1.9em 0 .6em;padding:0;background:none;text-wrap:balance}
+.entry-content h1{font-size:29px}.entry-content h3{font-size:20px}
+.entry-content h4,.entry-content h5{font:700 19px/1.35 'Libre Caslon Text',Georgia,serif;margin:1.6em 0 .5em}
+.entry-content strong,.entry-content b{font-weight:700}
+.entry-content img{max-width:100%;height:auto}
+.entry-content blockquote{font-size:1em;margin:0 0 1.5em;padding:2px 0 2px 20px;border-left:5px solid var(--ink)}
+.entry-content blockquote>:last-child{margin-bottom:0}
+code,pre,.entry-content code,.entry-content pre{font-family:Menlo,Monaco,Consolas,'Liberation Mono',monospace}
+.entry-content :not(pre)>code{font-size:.82em}
+.entry-content pre{font-size:14px;color:var(--ink)}
+.entry-content pre,.cite-block{background:#fffdf6;border:1.5px solid var(--ink);border-radius:0}
+.entry-content .highlight{background:none}.jp-RenderedText pre,.entry-content .jp-RenderedText pre{border:0;background:none}
+.entry-content hr{height:0;border:0;border-top:1.5px solid var(--ink);margin:2em 0}
+.entry-content table th{border-bottom:2px solid var(--ink)}
+details.derivation,div.derivation,div.theorem,.pseudocode,.post-closing{background:#fffdf6;border:1.5px solid var(--ink);border-radius:0}
+div.theorem{padding:14px 18px}div.theorem details.derivation{background:none;border:0;border-top:1.5px solid transparent}div.theorem details.derivation[open]{border-top-color:var(--ink)}
+.margin-note{color:var(--soft);border-left:2px solid var(--ink)}
+/* on a wide screen the text hangs under the title, and notes sit to its left, under the critter */
+@media(min-width:1061px){.top,.post{--hang:334px}.entry-content,.post-closing{margin-left:var(--hang)}.margin-note{float:left;clear:left;width:230px;margin:0 0 0 -264px}}
+@media(max-width:1060px){.sidenote-number+.margin-note{background:#fffdf6;border-radius:0}}
+.sidenote-number{color:var(--red);font-weight:700}
+a.verified{background:#e9dfc4;color:var(--soft)}a.verified:hover{background:var(--ink);color:#fffdf6}
+.verified-popover,.symbol-popover{background:#fffdf6;border:1.5px solid var(--ink);border-radius:0;box-shadow:6px 6px 0 rgba(20,17,15,.16)}
+.verified-popover-header{background:#efe4c8;border-radius:0}
+.post-closing{box-sizing:border-box;margin-top:56px;padding:20px 22px;color:var(--ink);font-size:16px}
+.post-closing-label{font:900 19px/1.2 Jost,Futura,sans-serif;color:var(--ink);text-transform:none;letter-spacing:0}
+.cite-bar{background:none;border-bottom:1.5px solid var(--ink);color:var(--ink);font-family:inherit}.cite-block pre{border:0}.cite-copy{border-radius:0;font:inherit;color:var(--ink)}.cite-copy:hover{background:var(--ink);color:#fffdf6}
+@media(max-width:735px){#doors{position:relative}html{scroll-padding-top:16px}body{font-size:17px}.top{flex-direction:column;align-items:flex-start;gap:0;padding-top:20px;border-bottom:0;margin-bottom:26px}.top canvas{width:200px;margin-bottom:-16.7px}.top .say{border-top:4px solid var(--ink);padding:18px 0 0;align-self:stretch}.entry-content pre{font-size:13px}}

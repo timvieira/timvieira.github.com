@@ -1,0 +1,256 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Gradient-Based Hyperparameter Optimization and the Implicit Function Theorem</title>
+<!-- Built by critters/blog.py; do not edit. -->
+<link rel="canonical" href="https://timvieira.github.io/blog/gradient-based-hyperparameter-optimization-and-the-implicit-function-theorem/">
+<meta name="robots" content="noindex">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="../../icon.svg" type="image/svg+xml">
+<link rel="icon" href="../../icon.png" sizes="32x32" type="image/png">
+<link rel="apple-touch-icon" href="../../touch-icon.png">
+<link rel="alternate" type="application/atom+xml" title="Tim Vieira's blog" href="/blog/atom.xml">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jost:wght@900&family=Libre+Caslon+Text:ital,wght@0,400;0,700;1,400&display=swap">
+<style>@layer blog;@import url(/blog/css/blog.css) layer(blog);@import url(/blog/pygments.css) layer(blog);</style>
+<style>:root{color-scheme:light;--paper:#f7f0dd;--ink:#14110f;--soft:#5a5146;--red:#b81d17}
+#inside{background:var(--paper);min-height:100vh}
+#doors{position:sticky;top:0;z-index:4;display:block;background:var(--paper);border-bottom:2px solid var(--ink)}.chips button:disabled{opacity:.35;cursor:default}#moretags{text-decoration:underline;text-underline-offset:4px}
+#doors .wrap{display:flex;align-items:flex-end;gap:clamp(12px,4vw,40px);padding-top:8px}#guide{position:absolute;inset:0;height:100%;pointer-events:none}#home{padding:0 0 5px;width:clamp(88px,11vw,124px);flex:none;margin-right:auto}
+#doors a:not(#home){font-size:clamp(18px,2.4vw,24px);line-height:1.2;padding:28px 0 10px;text-decoration:none;color:var(--soft)}#doors a[aria-current]{color:var(--ink)!important;box-shadow:inset 0 -6px 0 var(--ink)}
+@media(max-width:360px){#doors .wrap{gap:10px}#doors a:not(#home){font-size:16px}#home{width:72px}}
+#rooms{position:relative;overflow:clip;min-height:70vh}#rooms>section{border-top:0;background:var(--paper)}
+.items .yr{grid-column:1/-1;font:900 25px/1 Jost,Futura,'Avenir Next','Century Gothic',sans-serif;border-bottom:1px solid var(--ink);padding-bottom:8px;margin-top:10px}
+.parade{height:120px}.parade canvas{height:120px}footer{display:block;margin:0;padding:32px 0 0;border-top:2px solid var(--ink)}</style>
+<link rel="stylesheet" href="../article.css">
+<script>
+    // A display equation wider than its column (e.g., on a phone) is shrunk to fit,
+    // so that no equation needs a scroll bar. Runs after typesetting and on resize.
+    function fitDisplayMath() {
+      document.querySelectorAll('mjx-container[display="true"]').forEach(function(el) {
+        if (!el.dataset.fitFontPx) {
+          el.dataset.fitFontPx = parseFloat(getComputedStyle(el).fontSize);
+        }
+        var base = parseFloat(el.dataset.fitFontPx);
+        el.style.fontSize = base + 'px';
+        for (var i = 0; i < 3 && el.scrollWidth > el.clientWidth + 0.5; i++) {
+          var px = parseFloat(el.style.fontSize) * el.clientWidth / el.scrollWidth * 0.99;
+          el.style.fontSize = px + 'px';
+        }
+      });
+    }
+    window.fitDisplayMath = fitDisplayMath;
+    var fitTimer;
+    window.addEventListener('resize', function() {
+      clearTimeout(fitTimer);
+      fitTimer = setTimeout(fitDisplayMath, 150);
+    });
+    window.MathJax = {
+      startup: {
+        typeset: false,    // We typeset manually after all widgets have built their DOM
+        ready: function() {
+          MathJax.startup.defaultReady();
+          MathJax.startup.promise.then(function() {
+            // Typeset the full page once MathJax is ready
+            MathJax.typesetPromise().then(fitDisplayMath);
+          });
+        }
+      },
+      tex: {
+        inlineMath: [['$', '$']],
+        displayMath: [['$$', '$$']],
+        processEscapes: true,
+        
+      },
+      chtml: {
+        scale: 1,
+      },
+    };
+  </script>
+  <script defer src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+</head>
+<body>
+<div id="inside">
+<nav id="doors" aria-label="Sections"><canvas id="guide" data-act="guide" data-size="fit" aria-hidden="true"></canvas><div class="wrap"><a id="home" href="/" aria-label="Tim Vieira, home"><canvas data-act="badge" data-size="452x262" style="aspect-ratio:452/262"></canvas></a><a href="/#papers">Papers</a><a href="../" aria-current="true">Blog</a><a href="/#about">About</a><a href="/#fun">Fun</a></div></nav>
+<main class="wrap"><article class="post">
+<header class="top"><canvas data-act="puppet" aria-hidden="true"></canvas><div class="say"><h1>Gradient-Based Hyperparameter Optimization and the Implicit Function Theorem</h1><p><time datetime="2016-03-05">March 5, 2016</time> <a href="../#tag=calculus">calculus</a> <a href="../#tag=hyperparameter-optimization">hyperparameter-optimization</a> <a href="../#tag=implicit-function-theorem">implicit-function-theorem</a> <a href="../#tag=gradient">gradient</a> <a href="../#tag=optimization">optimization</a></p></div></header>
+<div class="entry-content">
+      <p>The most approaches to hyperparameter optimization can be viewed as a bi-level
+optimization&mdash;the "inner" optimization optimizes training loss (wrt $\theta$),
+while the "outer" optimizes hyperparameters ($\lambda$).</p>
+<p>$$
+\lambda^* = \underset{\lambda}{\textbf{argmin}}\
+\mathcal{L}_{\text{dev}}\left(
+\underset{\theta}{\textbf{argmin}}\
+\mathcal{L}_{\text{train}}(\theta, \lambda) \right)
+$$</p>
+<p>Can we estimate $\frac{\partial \mathcal{L}_{\text{dev}}}{\partial \lambda}$ so
+that we can run gradient-based optimization over $\lambda$?</p>
+<p>Well, what does it mean to have an $\textbf{argmin}$ inside a function?</p>
+<p>Well, it means that there is a $\theta^*$ that gets passed to
+$\mathcal{L}_{\text{dev}}$. And, $\theta^*$ is a function of $\lambda$, denoted
+$\theta(\lambda)$. Furthermore, $\textbf{argmin}$ must set the derivative of the
+inner optimization to zero in order to be a local optimum of the inner
+function. So we can rephrase the problem as</p>
+<p>$$
+\lambda^* = \underset{\lambda}{\textbf{argmin}}\
+\mathcal{L}_{\text{dev}}\left(\theta(\lambda) \right),
+$$
+where $\theta(\lambda)$ is the solution to
+$$
+\frac{\partial \mathcal{L}_{\text{train}}(\theta, \lambda)}{\partial \theta} = 0.
+$$</p>
+<p>Now how does $\theta$ change as the result of an infinitesimal change to
+$\lambda$?</p>
+<p>The constraint on the derivative implies a type of "equilibrium"&mdash;the inner
+optimization process will continue to optimize regardless of how we change
+$\lambda$. Assuming we don't change $\lambda$ too much, then the inner
+optimization shouldn't change $\theta$ too much and it will change in a
+predictable way.</p>
+<p>To do this, we'll appeal to the implicit function theorem. Let's look at the
+general case to simplify notation. Suppose $x$ and $y$ are related through a
+function $g$ as follows,</p>
+<p>$$g(x,y) = 0.$$</p>
+<p>Assuming $g$ is a smooth function in $x$ and $y$, we can perturb either
+argument, say $x$ by a small amount $\Delta_x$ and $y$ by $\Delta_y$. Because
+system preserves the constraint, i.e.,</p>
+<p>$$
+g(x + \Delta_x, y + \Delta_y) = 0.
+$$</p>
+<p>We can solve for the change of $x$ as a result of an infinitesimal change in
+$y$. We take the first-order expansion,</p>
+<p>$$
+g(x, y) + \Delta_x \frac{\partial g}{\partial x} + \Delta_y \frac{\partial g}{\partial y} = 0.
+$$</p>
+<p>Since $g(x,y)$ is already zero,</p>
+<p>$$
+\Delta_x \frac{\partial g}{\partial x} + \Delta_y \frac{\partial g}{\partial y} = 0.
+$$</p>
+<p>Next, we solve for $\frac{\Delta_x}{\Delta_y}$.</p>
+<p>$$
+\begin{align}
+\Delta_x \frac{\partial g}{\partial x} &= - \Delta_y \frac{\partial g}{\partial y} \\
+\frac{\Delta_x}{\Delta_y}  &= -\left( \frac{\partial g}{\partial x} \right)^{-1} \frac{\partial g}{\partial y}.
+\end{align}
+$$</p>
+<p>Back to the original problem: Now we can use the implicit function theorem to
+estimate how $\theta$ varies in $\lambda$ by plugging in $g \mapsto
+\frac{\partial \mathcal{L}_{\text{train}}}{\partial \theta}$, $x \mapsto \theta$
+and $y \mapsto \lambda$:</p>
+<p>$$
+\frac{\partial \theta}{\partial \lambda} = - \left( \frac{ \partial^2 \mathcal{L}_{\text{train}} }{ \partial \theta\, \partial \theta^\top } \right)^{-1} \frac{ \partial^2 \mathcal{L}_{\text{train}} }{ \partial \theta\, \partial \lambda^\top}
+$$</p>
+<p>This tells us how $\theta$ changes with respect to an infinitesimal change to
+$\lambda$. Now, we can apply the chain rule to get the gradient of the whole
+optimization problem wrt $\lambda$,</p>
+<p>$$
+\frac{\partial \mathcal{L}_{\text{dev}}}{\partial \lambda}
+= \frac{\partial \mathcal{L}_{\text{dev}}}{\partial \theta} \left( - \left( \frac{ \partial^2 \mathcal{L}_{\text{train}} }{ \partial \theta\, \partial \theta^\top } \right)^{-1} \frac{ \partial^2 \mathcal{L}_{\text{train}} }{ \partial \theta\, \partial \lambda^\top} \right)
+$$</p>
+<p>Since we don't like (explicit) matrix inverses, we compute $- \left( \frac{
+\partial^2 \mathcal{L}_{\text{train}} }{ \partial \theta\, \partial \theta^\top
+} \right)^{-1} \frac{ \partial^2 \mathcal{L}_{\text{train}} }{ \partial \theta\,
+\partial \lambda^\top}$ as the solution to $\left( \frac{ \partial^2
+\mathcal{L}_{\text{train}} }{ \partial \theta\, \partial \theta^\top } \right) x
+= -\frac{ \partial^2 \mathcal{L}_{\text{train}}}{ \partial \theta\, \partial
+\lambda^\top}$. When the Hessian is positive definite, the linear system can be
+solved with conjugate gradient, which conveniently only requires matrix-vector
+products&mdash;i.e., you never have to materialize the Hessian. (Apparently,
+<a href="https://en.wikipedia.org/wiki/Matrix-free_methods">matrix-free linear algebra</a>
+is a thing.) In fact, you don't even have to implement the Hessian-vector and
+Jacobian-vector products because they are accurately and efficiently
+approximated with centered differences (see
+<a href="../gradient-vector-product/">earlier post</a>).</p>
+<p>At the end of the day, this is an easy algorithm to implement! However, the
+estimate of the gradient can be temperamental if the linear system is
+ill-conditioned.</p>
+<p>In a later post, I'll describe a more-robust algorithms based on automatic
+differentiation through the inner optimization algorithm, which make fewer and
+less-brittle assumptions about the inner optimization.</p>
+<p><strong>Further reading</strong>:</p>
+<ul>
+<li>
+<p><a href="https://justindomke.wordpress.com/2014/02/03/truncated-bi-level-optimization/">Truncated Bi-Level Optimization</a></p>
+</li>
+<li>
+<p><a href="http://ai.stanford.edu/~chuongdo/papers/learn_reg.pdf">Efficient multiple hyperparameter learning for log-linear models</a></p>
+</li>
+<li>
+<p><a href="http://arxiv.org/abs/1502.03492">Gradient-based Hyperparameter Optimization through Reversible Learning</a></p>
+</li>
+<li>
+<p><a href="http://fa.bianp.net/blog/2016/hyperparameter-optimization-with-approximate-gradient/">Hyperparameter optimization with approximate gradient</a>
+   (<a href="https://arxiv.org/pdf/1602.02355.pdf">paper</a>): This paper looks at the implicit
+   differentiation approach where you have an <em>approximate</em>
+   solution to the inner optimization problem. They are able to provide error bounds and
+   convergence guarantees under some reasonable conditions.</p>
+</li>
+</ul>
+    </div>
+    
+    <footer class="post-closing">
+      <div class="post-closing-label">Questions &amp; citation</div>
+      <p>I am very happy to answer questions! Tweet at <a href="https://twitter.com/xtimv">@xtimv</a> or email <a href="mailto:tim.f.vieira@gmail.com">tim.f.vieira@gmail.com</a>.</p>
+      <p>If you found this article interesting, please consider sharing it on social media. If you found it useful, please cite it:</p>
+      <div class="cite-block">
+        <div class="cite-bar">
+          <span>BibTeX</span>
+          <button type="button" class="cite-copy" onclick="copyCitation(this)" aria-label="Copy BibTeX to clipboard">
+            <svg class="icon-copy" viewBox="0 0 16 16" aria-hidden="true"><rect x="5.5" y="5.5" width="8" height="9" rx="1.5"/><path d="M10.5 3.5v-.5a1.5 1.5 0 0 0-1.5-1.5H4A1.5 1.5 0 0 0 2.5 3v6.5A1.5 1.5 0 0 0 4 11h1.5"/></svg>
+            <svg class="icon-check" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8.5l3 3 7-7"/></svg>
+            <span class="cite-copy-text">Copy</span>
+          </button>
+        </div>
+        <pre>@misc{vieira2016gradient,
+  author = {Tim Vieira},
+  title  = {Gradient-Based Hyperparameter Optimization and the Implicit Function Theorem},
+  year   = {2016},
+  url    = {https://timvieira.github.io/blog/gradient-based-hyperparameter-optimization-and-the-implicit-function-theorem/}
+}</pre>
+      </div>
+    </footer>
+    <script>
+      function copyCitation(btn) {
+        var text = btn.closest('.cite-block').querySelector('pre').textContent;
+        var done = function () {
+          btn.classList.add('copied');
+          btn.querySelector('.cite-copy-text').textContent = 'Copied!';
+          setTimeout(function () {
+            btn.classList.remove('copied');
+            btn.querySelector('.cite-copy-text').textContent = 'Copy';
+          }, 2000);
+        };
+        var fallback = function () {
+          var ta = document.createElement('textarea');
+          ta.value = text;
+          ta.style.position = 'fixed';
+          ta.style.opacity = '0';
+          document.body.appendChild(ta);
+          ta.select();
+          try { document.execCommand('copy'); done(); } catch (e) {}
+          document.body.removeChild(ta);
+        };
+        if (navigator.clipboard && window.isSecureContext) {
+          navigator.clipboard.writeText(text).then(done, fallback);
+        } else {
+          fallback();
+        }
+      }
+    </script>
+    
+  
+</article></main>
+<footer><button type="button" class="poke parade" style="margin:0" aria-label="Make the crowd jump"><canvas data-act="parade" data-size="autox120"></canvas></button></footer>
+</div>
+<noscript><style>canvas,.sift,.chips,footer{display:none!important}h2 span{position:static!important;width:auto!important;height:auto!important;clip-path:none!important;font:900 34px/1.1 Jost,Futura,sans-serif}</style></noscript>
+<script src="../critters.js"></script>
+<script>
+// Toggle sidenotes on narrow screens
+document.querySelectorAll('.sidenote-number').forEach(function(el) {
+  el.addEventListener('click', function() {
+    el.classList.toggle('active');
+  });
+});
+</script>
+</body>
+</html>
