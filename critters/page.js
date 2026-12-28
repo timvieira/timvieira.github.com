@@ -61,7 +61,7 @@ function enter(i, move) {
 }
 const here = () => /^#tags?=/.test(location.hash) ? 1 : ROOMS.findIndex(r => '#' + r.id === location.hash);
 ROOMS.forEach(r => { r.hidden = true; }); inside.hidden = true; enter(here(), false);
-document.addEventListener('click', e => { const a = e.target.closest('#entries a, #doors a, a.next'); if (!a || e.metaKey || e.ctrlKey || e.shiftKey) return; e.preventDefault(); const to = ROOMS.findIndex(r => '#' + r.id === a.hash); if (to === room) return; try { history.pushState(null, '', to === 1 && picked.size ? '#tags=' + [...picked].map(encodeURIComponent).join(',') : to < 0 ? location.pathname + location.search : a.hash); } catch (e) {} enter(to, true); if (a.classList.contains('next')) doors[to].focus({ preventScroll: true }); });
+document.addEventListener('click', e => { const a = e.target.closest('#entries a, #doors a'); if (!a || e.metaKey || e.ctrlKey || e.shiftKey) return; e.preventDefault(); const to = ROOMS.findIndex(r => '#' + r.id === a.hash); if (to === room) return; try { history.pushState(null, '', to === 1 && picked.size ? '#tags=' + [...picked].map(encodeURIComponent).join(',') : to < 0 ? location.pathname + location.search : a.hash); } catch (e) {} enter(to, true); });
 addEventListener('popstate', () => { if (here() === 1) readTags(); enter(here(), true); });
 
 // Everyone stands still for visitors who ask for reduced motion.
