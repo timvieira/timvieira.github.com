@@ -1,4 +1,4 @@
-"""Builds the homepage, index.html, from papers.yaml, blog_posts.yaml, template.html, stage.js and page.js.
+"""Builds the homepage, index.html, from papers.yaml, blog_posts.yaml, template.html, and the scripts in this folder.
 
     python critters/build.py <blog repo>/content
 
@@ -144,7 +144,7 @@ for b in sorted(B, key=when, reverse=True):
     if when(b)[:4] != yr: yr = when(b)[:4]; posts += f'<li class="yr">{yr}</li>\n'
     posts += post(b) + '\n'
 out = open(f'{HERE}/template.html').read()
-for k, v in dict(PAPERS='\n'.join(map(paper, P)), POSTS=posts, TAGS='<button type="button" data-g="" aria-pressed="true">All</button>' + ''.join(tagchip(g) for g, _ in tn.most_common()) + '<button type="button" id="moretags">More tags</button>', CHIPS='<button type="button" data-t="">All</button>' + ''.join(f'<button type="button" data-t="{t}">{TH.get(t, t)} <small>{n}</small></button>' for t, n in cnt.most_common()) + '<a href="https://timvieira.github.io/experimental/research-graph.html">Research graph</a>', NP=str(len(P)), NB=str(len(B)), SCRIPT=''.join(open(f'{HERE}/{f}.js').read() for f in ('stage', 'acts_papers', 'acts_posts', 'page')), ).items():
+for k, v in dict(PAPERS='\n'.join(map(paper, P)), POSTS=posts, TAGS='<button type="button" data-g="" aria-pressed="true">All</button>' + ''.join(tagchip(g) for g, _ in tn.most_common()) + '<button type="button" id="moretags">More tags</button>', CHIPS='<button type="button" data-t="">All</button>' + ''.join(f'<button type="button" data-t="{t}">{TH.get(t, t)} <small>{n}</small></button>' for t, n in cnt.most_common()) + '<a href="https://timvieira.github.io/experimental/research-graph.html">Research graph</a>', NP=str(len(P)), NB=str(len(B)), SCRIPT=''.join(open(f'{HERE}/{f}.js').read() for f in ('stage', 'acts_papers', 'acts_posts', 'common', 'tags', 'page')), ).items():
     out = out.replace('{{' + k + '}}', v)
 assert '{{' not in re.sub(r'<script>.*</script>', '', out, flags=re.S), re.findall(r'\{\{\w+', out)
 open(f'{S}/index.html', 'w').write(out)
