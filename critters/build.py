@@ -110,6 +110,19 @@ PACT = {
   'Visualizing High-Dimensional Functions with Cross-Sections': 'section',
   'Exp-Normalize Trick': 'ceiling',
   'Gradient-Vector Product': 'shadow',
+  # Drafts: not in blog_posts.yaml, so only the blog shows these. If a draft is renamed, rename it here too.
+  'Semirings: A Powerful Abstraction for Dynamic Programming': 'distribute',
+  'Weighted Context-Free Grammars': 'sprout',
+  'Weighted Grammars as Algebraic Systems': 'stairs',
+  'Solving Linear Grammars Exactly': 'halves',
+  "Newton's Method for Weighted Grammars": 'apple',
+  'From Weighted Grammars to Dyna Programs': 'template',
+  'Discrete KL Divergence: N-gram Distillation': 'mixmatch',
+  'The Simple Idea Behind EM': 'fillin',
+  'Learning from Bandit Feedback': 'oneanswer',
+  'Importance Sampling for Variance Reduction': 'lighten',
+  'A Tempting Algorithm for Inverting Max': 'vanish',
+  'Learn Automatic Differentiation': 'plusequals',
 }
 ORDER = [('gumbel', 'gumbel'), ('swor', 'bar'), ('logic-programming', 'therefore'), ('beam', 'treebeam'), ('alignment', 'verdict'), ('rl', 'coin'), ('automata', 'states'), ('semantics', 'nest'), ('tokenization', 'tokens'), ('autodiff', 'growth'), ('parsing', 'arcs'), ('dp', 'stack'), ('generation', 'split'), ('ml', 'fitline')]
 act = lambda over, th: over or next((a for t, a in ORDER if t in th), 'dash')
@@ -178,7 +191,7 @@ for p in P + B:
 src = lambda *fs: ''.join(open(f'{HERE}/{f}.js').read() for f in fs)
 js = src('stage', 'acts_papers', 'acts_posts')
 # The same critters for the other pages: the blog and the research graph, which shows an item's act by its title.
-acts = {p['title'].replace('{', '').replace('}', ''): act(ACT.get(p['id']), p['themes']) for p in P} | {b['title']: act(PACT.get(b['title']), b['themes']) for b in B}
+acts = {p['title'].replace('{', '').replace('}', ''): act(ACT.get(p['id']), p['themes']) for p in P} | PACT | {b['title']: act(PACT.get(b['title']), b['themes']) for b in B}  # PACT also has the drafts
 open(f'{HERE}/critters.js', 'w').write('''// Built by critters/build.py from the scripts in critters/; do not edit. Wrapped, so that nothing here gets in the way of a page's own scripts.
 (() => {
 const TAG_NAMES = ''' + json.dumps(NAMES) + ', ACTS_OF = ' + json.dumps(acts, ensure_ascii=False) + ';\n' + js + src('prelude', 'common')
@@ -192,6 +205,6 @@ base = pick(':root{'); bar = pick('#doors{position') + '\n.parade{height:120px}.
 note = '/* Built by critters/build.py from critters/template.html; do not edit. */\n'
 open(f'{HERE}/frame.css', 'w').write(note + re.search(r':root\{.*?\}', base)[0] + '\n' + bar)
 open(f'{HERE}/archive.css', 'w').write('\n'.join([note.strip(), base, bar.strip(), '#inside{min-height:0}#blog{border-top:0}', pick('.head{'), pick('.items{')]) + '\n')
-lost = [a for a in used if not re.search(rf"(ACTS\.{a}\b|(mini|fun)\('{a}')", js)]
+lost = [a for a in {**used, **dict.fromkeys(PACT.values())} if not re.search(rf"(ACTS\.{a}\b|(mini|fun)\('{a}')", js)]
 assert not lost, f'no such act: {lost}'
 print('acts used twice:', [a for a, n in used.items() if n > 1 and a not in ('parade', 'entry', 'washline', 'tagger', 'title')] or 'none')
