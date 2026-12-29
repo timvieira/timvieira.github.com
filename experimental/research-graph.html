@@ -852,34 +852,39 @@ node.on('mouseenter',function(e,d){
   if(pinnedNode)return;
   tooltip.classList.remove('visible');
   resetHL();
-}).on('click',function(e,d){
-  e.stopPropagation();
-  if(pinnedNode&&pinnedNode.id===d.id){unpinNode();return;}
-  pinNode(d);
 });
 
-// Click/tap on empty SVG area to unpin
-svg.on('click',function(e){
-  if(e.target.tagName==='svg'||e.target===svg.node()){unpinNode();}
-});
-// Also unpin when clicking/tapping the background g area
+// Clicks and taps on the plot. A finger or a mouse always moves a little during a press, and the critters may be moving
+// too, so a press that stays within a few pixels counts as a tap, and it goes to the nearest critter within reach
+// (as they stood when the press began). The browser's own click event would be lost to the slightest drag.
+var press=null,presses=0;
+function nearestTo(x,y,reach){
+  var t=is3D()?d3.zoomIdentity:d3.zoomTransform(svg.node()),best=null,m=reach;
+  allNodes.forEach(function(d){if(d.a<0.15)return;var p=t.apply([d.x,d.y]),q=Math.hypot(p[0]-x,p[1]-y);if(q<m||(q===m&&best&&d.depth>best.depth)){m=q;best=d;}});
+  return best;
+}
+function tapEmpty(){
+  unpinNode();
+  if(activeFilter||activeKindFilter){activeFilter=null;activeKindFilter=null;document.querySelectorAll('.legend-item').forEach(function(el){el.classList.remove('dimmed');});document.querySelectorAll('.shape-filter').forEach(function(el){el.style.opacity='';});resetHL();}
+}
+svg.node().addEventListener('pointerdown',function(e){
+  presses++;press=presses===1&&!e.button&&!e.ctrlKey?{id:e.pointerId,x:e.clientX,y:e.clientY,t:e.timeStamp,d:nearestTo(e.clientX,e.clientY,e.pointerType==='mouse'?13:28)}:null;
+},true);
+addEventListener('pointercancel',function(){presses=0;press=null;},true);
+addEventListener('pointerup',function(e){
+  var p=press;presses=Math.max(0,presses-1);press=null;
+  if(!p||p.id!==e.pointerId||e.timeStamp-p.t>900||Math.hypot(e.clientX-p.x,e.clientY-p.y)>(e.pointerType==='mouse'?6:14))return;
+  if(!p.d)tapEmpty();else if(pinnedNode===p.d)unpinNode();else pinNode(p.d);
+},true);
+// A transparent sheet behind everything, to catch drags.
 var bgRect=g.insert('rect','*').attr('width',W*3).attr('height',H*3).attr('x',-W).attr('y',-H)
-  .attr('fill','transparent').attr('pointer-events','all')
-  .on('click',function(){unpinNode();if(activeFilter||activeKindFilter){activeFilter=null;activeKindFilter=null;document.querySelectorAll('.legend-item').forEach(function(el){el.classList.remove('dimmed');});document.querySelectorAll('.shape-filter').forEach(function(el){el.style.opacity='';});resetHL();}});
+  .attr('fill','transparent').attr('pointer-events','all');
 // The semantic plot's floor grid and origin, under the nodes (and under bgRect, which is transparent).
 var semUnder=g.insert('g','*').attr('pointer-events','none');
-bgRect.node().addEventListener('touchend',function(e){
-  if(!e.defaultPrevented&&pinnedNode){e.preventDefault();unpinNode();}
-},{passive:false});
 
 // 3D: OrbitControls (on the svg) turn the plot. A turn is not a click, so it does not unpin, and
 // pressing a node does not start a turn.
-var downAt=null,orbitMoved=false;
-svg.node().addEventListener('pointerdown',function(e){downAt=[e.clientX,e.clientY];orbitMoved=false;if(plot3)plot3.turn=0;},true);
-svg.node().addEventListener('pointerup',function(e){
-  if(downAt&&is3D()&&Math.hypot(e.clientX-downAt[0],e.clientY-downAt[1])>4)orbitMoved=true;downAt=null;
-},true);
-svg.node().addEventListener('click',function(e){if(orbitMoved){e.stopPropagation();orbitMoved=false;}},true);
+svg.node().addEventListener('pointerdown',function(){if(plot3)plot3.turn=0;},true);
 node.on('pointerdown.no-orbit',function(e){if(is3D())e.stopPropagation();});
 
 document.getElementById('detail-close').addEventListener('click',function(){unpinNode();});
@@ -1837,7 +1842,7 @@ function frame3() {
 // OrbitControls (on the svg) sees the events, and keep it from turning the view meanwhile.
 (function() {
   var host = document.getElementById('graph-container'), drag = null, touches = new Map(), pinch = null;
-  function panBy(dx, dy) { plot3.pan[0] += dx; plot3.pan[1] += dy; frame3(); if (dx || dy) orbitMoved = true; }   // a pan is not a click
+  function panBy(dx, dy) { plot3.pan[0] += dx; plot3.pan[1] += dy; frame3(); }
   function twoFingers() {
     var t = Array.from(touches.values());
     return {x: (t[0][0] + t[1][0]) / 2, y: (t[0][1] + t[1][1]) / 2, d: Math.hypot(t[0][0] - t[1][0], t[0][1] - t[1][1]) || 1};

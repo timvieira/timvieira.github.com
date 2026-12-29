@@ -75,7 +75,11 @@ rosette with red ribbons. Legs take the ink colour, so they show in dark mode to
 and only when something has changed; the 3D view likewise skips a frame when nothing has
 moved. (As some 1,800 SVG elements they were sluggish on phones.) `crew.dim(f)` and
 `crew.links(f)` say how much of each node and link shows, and the canvas eases there. In the
-SVG, each node is only an invisible disc of radius 12 px, to hover, tap and drag.
+SVG, each node is only an invisible disc of radius 12 px, to hover and drag.
+
+**Taps.** A press that moves less than 6 px (14 px for a finger) and lasts under 0.9 s is a tap, and pins the nearest
+critter within 13 px (28 px for a finger) of where it began; with none in reach it unpins and clears a filter.
+The browser's click event is not used: the drag, zoom and turn handlers swallow it at the slightest movement.
 
 Color is never the only cue for kind: the shape carries it, and the legend shows
 both critters.
