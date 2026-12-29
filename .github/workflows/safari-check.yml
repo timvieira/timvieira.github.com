@@ -1,27 +1,24 @@
-# Looks at the live site in Safari's engine (desktop and iPhone) and in real Safari on an iPhone simulator. Runs by hand (Actions, Safari check, Run workflow), or on a push to the safari-check branch.
-# The pictures and reports land on the safari-shots and safari-shots-iphone branches.
 name: Safari check
 on:
-  workflow_dispatch:
   push:
-    branches: [safari-check]
+    branches: [safari-nelder-mead]
 permissions:
   contents: write
 jobs:
-  engine:   # WebKit, Safari's engine, as a desktop and as an iPhone
+  engine:
     runs-on: ubuntu-latest
-    timeout-minutes: 40
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v7
       - run: npm i --no-save playwright && npx playwright install --with-deps webkit
-      - run: (node safari/check.mjs; node safari/wide.mjs) | tee safari/report.txt
+      - run: node safari/nm.mjs 2>&1 | tee safari/report.txt
         continue-on-error: true
-      - run: bash safari/save.sh safari-shots
-  simulator:   # Safari itself, on an iPhone simulator
-    runs-on: macos-15-intel   # slow, but usually free; the arm64 ones often have a long queue
+      - run: bash safari/save.sh safari-shots-nelder-mead
+  simulator:
+    runs-on: macos-15-intel
     timeout-minutes: 40
     steps:
       - uses: actions/checkout@v7
-      - run: bash safari/simulator.sh | tee safari/report.txt
+      - run: bash safari/nm.sh 2>&1 | tee safari/report.txt
         continue-on-error: true
-      - run: bash safari/save.sh safari-shots-iphone
+      - run: bash safari/save.sh safari-shots-nelder-mead-iphone
