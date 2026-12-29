@@ -111,7 +111,7 @@ PACT = {
   'Exp-Normalize Trick': 'ceiling',
   'Gradient-Vector Product': 'shadow',
   # Drafts: not in blog_posts.yaml, so only the blog shows these. If a draft is renamed, rename it here too.
-  'Semirings: A Powerful Abstraction for Dynamic Programming': 'cartridge',
+  'Semirings: A Powerful Abstraction for Dynamic Programming': 'distribute',
   'Weighted Context-Free Grammars': 'sprout',
   'Weighted Grammars as Algebraic Systems': 'stairs',
   'Solving Linear Grammars Exactly': 'halves',
