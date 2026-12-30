@@ -1248,7 +1248,7 @@ document.querySelectorAll('canvas[data-post]').forEach(cv => { cv.dataset.act = 
 // Two of them stand on the box at the end of an article, where questions are welcome.
 document.querySelectorAll('.post-closing').forEach(box => { const cv = document.createElement('canvas'); cv.dataset.act = 'ask'; cv.setAttribute('aria-hidden', 'true'); box.prepend(cv); box.classList.add('asked'); });
 // A building crew stands on the box that says a post is a draft, with robots if the box says that it was written with AI.
-document.querySelectorAll('.draft-banner').forEach(box => { const cv = document.createElement('canvas'); cv.dataset.act = /\bAI\b/.test(box.textContent) ? 'draftbots' : 'drafting'; cv.dataset.size = '240x90'; cv.setAttribute('aria-hidden', 'true'); box.prepend(cv); box.classList.add('staffed'); });
+document.querySelectorAll('.draft-banner').forEach(box => { const cv = document.createElement('canvas'); cv.dataset.act = /\bAI\b/.test(box.textContent) ? 'draftbots' : 'drafting'; cv.dataset.size = '240x90'; cv.setAttribute('aria-hidden', 'true'); box.prepend(cv); for (let i = 0; i < 2; i++) box.append(Object.assign(document.createElement('i'), { className: 'lamp' })); box.classList.add('staffed'); });
 { const box = document.querySelector('#tags'), n = {}; if (box && !box.querySelector('button')) {
   document.querySelectorAll('#postlist > li[data-g]').forEach(li => li.dataset.g.split(' ').filter(Boolean).forEach(g => { n[g] = (n[g] || 0) + 1; }));
   const add = (text, more) => { const b = Object.assign(document.createElement('button'), { type: 'button' }); b.append(...text); more(b); box.append(b); };
