@@ -243,3 +243,16 @@ mini('template', s => { // one rule with a hole in it; whatever you drop in, out
   s.post = dt => { if (!d) return; d.v += 420 * dt; d.y += d.v * dt; if (d.y > 30) { const f = d.f; d = null; k.fill = f; k.v_sq = -5; k.glad = 0.6; s.after(0.4, () => { k.fill = null; k.v_sq = 3; out.forEach((q, i) => { q.tx = 56 + 25 * (i + 1); }); make(30, f).jumpTo(56, G, 18); s.cr.push(s.cr.splice(s.cr.indexOf(k), 1)[0]); if (out.length > 3) { const g = out.pop(); g.tx = 112; g.size(0); s.after(0.8, () => s.cr.splice(s.cr.indexOf(g), 1)); } }); } };
   s.over = c => { if (!d) return; c.save(); c.translate(24, d.y + 8); c.beginPath(); SHAPE[d.f[0]](c, 15, 15); c.fillStyle = d.f[1]; c.fill(); c.restore(); };
 });
+mini('leash', s => { // run off along the ledge as far as you like: the leash pulls you back to where it is shortest, straight above, at a right angle
+  const L = 35, H = [60, 55], k = s.add({ x: 60, y: L, w: 23, h: 21, c: R, shape: 'half' }), b = s.add({ x: 60, y: G, w: 22, h: 16, c: B }); let v = 0, side = 1, st = 'home', held = 0;
+  s.auto = [4.6, 5.4]; s.act = p => { if (st === 'run') return; side = p ? (p.x > k.x ? -1 : 1) : -side; st = 'run'; held = 0; k.glad = b.glad = 0; k.v_sq = -3; };
+  s.pre = (dt, p, nap) => {
+    if (nap) { k.x = 60; v = 0; st = 'home'; } const d = k.x - 60, far = side * d;
+    if (st === 'run') { v = side * 62 * clamp(1.12 - far / 40, 0, 1); if (far > 34) held += dt; if (held > 0.6) { st = 'back'; b.v_sq = 5; } }
+    if (st === 'back') { v += (-105 * d - 5.2 * v) * dt; if (Math.abs(d) < 0.8 && Math.abs(v) < 6) { st = 'home'; v = 0; k.x = 60; k.hop(6); k.glad = b.glad = 1.5; } }
+    k.x += v * dt; k.tx = k.x; k.run = st === 'run'; k.rot = st === 'run' ? side * 0.2 : clamp(-v / 420, -0.35, 0.35); k.eye = st === 'home' ? null : { x: 60 + side * 90, y: L - 10 }; if (st === 'back') k.eye = { x: 60, y: 90 };
+    b.rot = clamp(d / 170, -0.24, 0.24); b.eye = { x: k.x, y: L - 10 };
+  };
+  s.under = c => { const d = Math.abs(k.x - 60); line(c, [[3, L], [117, L]], K, 2.5); if (st === 'home') line(c, [[69, L + 1], [69, L + 9], [60, L + 9]], K, 2.2); line(c, [H, [k.x, L - 5 - k.z]], R, 3.6 - d * 0.045); };
+  s.over = c => { [-1, 1].forEach(i => curve(c, [b.x + i * 10, 71], [b.x + i * 16, 57], [H[0] + i, H[1] + 1], K, 2.4)); disc(c, H[0], H[1], 2.6, K); };
+});
