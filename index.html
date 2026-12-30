@@ -1491,11 +1491,12 @@ ACTS.proof = s => {
   const tight = () => { if (window.fitDisplayMath && [...body.querySelectorAll('mjx-container[display="true"]')].some(m => m.scrollWidth > m.clientWidth + 0.5)) window.fitDisplayMath(); if (fitMath) fitMath(body); }; // so that nothing changes size once it is open
   // Three things slide together, by the same animation, which the browser runs by itself however busy the page is: the roll, everything below the box,
   // and a sheet over the text that is still rolled up. The sheet's top edge is the bottom of the box; the rest of it is bare page.
-  const sheet = Object.assign(document.createElement('div'), { className: 'unread' }); sheet.append(document.createElement('div'));
+  // It is a little wider than the box (LAP): with equal edges, rounding to the screen's pixels could leave the box's side border showing as a stray line.
+  const LAP = 3, sheet = Object.assign(document.createElement('div'), { className: 'unread' }); sheet.append(document.createElement('div')); sheet.firstChild.style.margin = `0 ${LAP}px`;
   let moved = false, moves = [], main = null, from = 0, to = 0, left = 0, right = 0;
   const at = () => { const q = main && main.effect.getComputedTiming().progress; return q == null ? (dir > 0 ? from : to) : from + (to - from) * q; };
   const start = (a, b, secs, ease) => { from = a; to = b; const o = origin(), r = box.getBoundingClientRect(), t = body.getBoundingClientRect(), pad = r.bottom - t.bottom, far = innerHeight + full + 60, L = [];
-    left = r.left - o.left + PAD; right = r.right - o.left + PAD; sheet.style.cssText = `left:${r.left - o.left}px;width:${r.width}px;top:${t.bottom - o.top}px;height:${full + pad}px`; sheet.firstChild.style.height = pad + 'px'; D.append(sheet); box.style.isolation = 'isolate';
+    left = r.left - o.left + PAD; right = r.right - o.left + PAD; sheet.style.cssText = `left:${r.left - o.left - LAP}px;width:${r.width + 2 * LAP}px;top:${t.bottom - o.top}px;height:${full + pad}px`; sheet.firstChild.style.height = pad + 'px'; D.append(sheet); box.style.isolation = 'isolate';
     for (let e = D; e && e !== document.body; e = e.parentElement) for (let n = e.nextElementSibling; n; n = n.nextElementSibling) { const b = n.getBoundingClientRect(); if (b.top > far) break; if (b.height) L.push(n); }
     const slide = (el, off) => el.animate([{ transform: `translateY(${off + a}px)` }, { transform: `translateY(${off + b}px)` }], { duration: secs * 1000, easing: ease, fill: 'both' });
     main = slide(cv, top - MID); moves = [main, slide(sheet, -full), ...L.map(n => slide(n, -full))]; const m = main; m.onfinish = () => { if (m === main) end(); }; };
