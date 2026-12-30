@@ -41,7 +41,7 @@ The homepage, https://timvieira.github.io/, is built from `critters/`. The **Bui
 scenes), `stage.js` (the engine and shared acts), `acts_papers.js`, `acts_posts.js`, `common.js` (poking, folded filters),
 `tags.js` (the archive's tags) or `page.js` (the rooms), never `index.html`. `critters/index.html` only redirects to the front page.
 The previous homepage is kept at `/classic/` as a backup: edit `classic/index.html` directly; `build.py` refreshes its publications list.
-A 🏆 in a paper's `note` gives it a proud critter beside the award.
+A 🏆 in a paper's `note` gives it a proud critter beside the award, a 🎤 (oral) an orator, and a 🌟 (spotlight) a critter in a spotlight.
 
 Every paper and post has an act of its own, with no duplicates, based on what it actually says: read the
 abstract or post before drawing one. Assign it in `ACT` or `PACT` in `critters/build.py`. A new item borrows
