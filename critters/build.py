@@ -132,9 +132,10 @@ def paper(p):
     eq = set(p.get('equal_contribution') or [])
     au = ', '.join((f'<b>{esc(a)}</b>' if a == 'Tim Vieira' else esc(a)) + ('*' if i in eq else '') for i, a in enumerate(p['authors']))
     l = p['links']; ln = [(LAB[k], l[k]) for k in LAB if l.get(k)] + [(o['label'], o['url']) for o in l.get('other', [])]
-    text = esc(re.sub("[🏆🌟🎤]", "", p.get("note") or "").replace(" ;", ";").strip()); won = '🏆' in (p.get('note') or '')  # a trophy in papers.yaml earns a proud critter
+    text = esc(re.sub("[🏆🌟🎤]", "", p.get("note") or "").replace(" ;", ";").strip()); won = next((e for e in '🏆🎤🌟' if e in (p.get('note') or '')), '')  # in papers.yaml, a trophy earns a proud critter, a microphone (oral) an orator, a star a spotlight
     note = f'<br><i class="note">{text}</i>' if text and not won else ''
-    prize = f'''<p class="won"><canvas data-act="{'trophy" data-size="70x96' if 'Outstanding' in text or text.startswith('Best') else 'rosette" data-size="70x70'}" aria-hidden="true"></canvas><i class="note">{text}</i></p>''' if won else ''
+    who = {'🏆': 'trophy" data-size="70x96' if 'Outstanding' in text or text.startswith('Best') else 'rosette" data-size="70x70', '🎤': 'orator" data-size="112x70', '🌟': 'spotlight" data-size="112x70'}.get(won)
+    prize = f'<p class="won"><canvas data-act="{who}" aria-hidden="true"></canvas><i class="note">{text}</i></p>' if won else ''
     v = p['venue'] if str(p['year']) in p['venue'] else f"{p['venue']} {p['year']}"
     u = str(p.get('venue_url') or ''); vh = f'<a href="{esc(u)}">{esc(v)}</a>' if u.startswith('http') else esc(v)
     return f'''<li data-t="{' '.join(p['themes'])}">{mini(act(ACT.get(p['id']), p['themes']))}<div><a class="t" href="{esc(l['url'])}">{esc(p['title'])}</a><p>{au}</p><p><i>{vh}</i>{note}</p>{prize}<p class="l">{' '.join(f'<a href="{esc(u)}">{esc(n)}</a>' for n, u in ln)}</p></div></li>'''

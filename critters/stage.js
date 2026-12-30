@@ -523,6 +523,29 @@ const proud = cup => s => {
   };
 };
 ACTS.trophy = proud(true); ACTS.rosette = proud(false); ACTS.trophy.floor = ACTS.rosette.floor = 0;
+// An oral has an orator (112 wide): up on a crate behind the lectern, with a small crowd hanging on every word.
+ACTS.orator = s => {
+  const F = s.H - 4, X = 30, k = s.add({ x: X, y: F - 10, w: 25, h: 25, c: R, shape: 'half', legs: false }), crowd = [64, 81, 98].map((x, i) => s.add({ x, y: F, w: 13, h: [12, 14, 11][i], c: [B, Y, K][i], shape: ['circ', 'half', 'rect'][i] })), arm = { u: 0 }; let up = 0, talk = 0; s.auto = [4, 5.5];
+  s.act = () => { s.q = []; up = 1; talk = 2.4; k.th = 30; k.hop(4); crowd.forEach((q, i) => s.after(2.5 + i * 0.13, () => { q.glad = 1.5; q.hop(9); s.after(0.45, () => q.hop(6)); })); s.after(2.5, () => { up = 0; k.th = 25; k.glad = 1.6; }); };
+  s.pre = (dt, p, nap) => { if (nap) return; spring(arm, 'u', up, dt, 130, 11); talk = Math.max(0, talk - dt); k.eye = { x: 82, y: F - 14 }; if (talk > 0) k.sq = 1 + 0.05 * Math.sin(s.t * 19); crowd.forEach(q => { q.eye = { x: X, y: F - 34 }; }); };
+  s.under = c => { box(c, X, F, 30, 10, '#8a7a5c'); };
+  s.over = c => {
+    const top = k.y - k.z - k.h, w = up ? 4 * Math.sin(s.t * 7) : 0, u = arm.u; line(c, [[3, F], [109, F]], K, 2);
+    curve(c, [X - 9, top + 14], [X - 21, top + 16 - 8 * u], [X - 15 - w * 0.6, top + 20 - 25 * u], K, 2.3); curve(c, [X + 9, top + 14], [X + 15, top + 18], [X + 17, F - 22], K, 2.3);
+    poly(c, [[X + 7, F - 19], [X + 24, F - 25], [X + 25, F - 21], [X + 21, F - 19], [X + 21, F], [X + 11, F], [X + 11, F - 18]], K); curve(c, [X + 21, F - 23], [X + 23, F - 31], [X + 17, F - 33], K, 1.6); disc(c, X + 16.5, F - 33.5, 2.5, K);
+    if (talk > 0) for (let i = 0; i < 3; i++) { const r = 5 + ((s.t * 16 + i * 7) % 21); c.save(); c.globalAlpha = clamp((26 - r) / 9, 0, 1); c.beginPath(); c.arc(X + 19, F - 35, r, -0.75, 0.3); c.strokeStyle = R; c.lineWidth = 2; c.stroke(); c.restore(); }
+  };
+};
+// A spotlight has a spotlight (112 wide): it follows the star, who will not stand still, and who bows once it has caught up.
+ACTS.spotlight = s => {
+  const F = s.H - 4, k = s.add({ x: 62, y: F, w: 20, h: 20, c: B, shape: 'half' }), at = s.val(62, 26, 7.5), L = [56, 7], S = [24, 62, 91]; let i = 1; s.auto = [2.3, 3.2];
+  s.act = () => { i = (i + 1 + (Math.random() < 0.5 ? 1 : 0)) % 3; k.glad = 0; k.jumpTo(S[i], F, 13); s.q = []; s.after(0.45, () => { at.to = S[i]; }); s.after(1.15, () => { k.glad = 1.3; k.v_sq = -5; k.arms = true; }); k.arms = false; };
+  k.arms = true;
+  s.under = c => { const a = Math.atan2(at.v - L[0], F - L[1]), n = [Math.cos(a), Math.sin(a)], p = [L[0] + 13 * Math.sin(a), L[1] + 13 * Math.cos(a)]; c.save(); c.globalAlpha = 0.5; poly(c, [[p[0] - 5 * n[0], p[1] + 5 * n[1]], [p[0] + 5 * n[0], p[1] - 5 * n[1]], [at.v + 17, F], [at.v - 17, F]], Y); c.restore(); c.beginPath(); c.ellipse(at.v, F, 17, 3.4, 0, 0, TAU); c.fillStyle = Y; c.fill(); line(c, [[3, F], [109, F]], K, 2);
+    line(c, [[30, 1.5], [82, 1.5]], K, 2.4); line(c, [[L[0], 1], [L[0], L[1]]], K, 2.4); c.save(); c.translate(L[0], L[1]); c.rotate(-a); poly(c, [[-4, -2], [4, -2], [7, 12], [-7, 12]], K); line(c, [[-6, 12.5], [6, 12.5]], Y, 2.6); c.restore(); };
+  s.over = c => { if (!k.arms) return; const y = k.y - k.z - k.lift - k.h * 0.45; [-1, 1].forEach(j => curve(c, [k.x + j * k.w * 0.46, y], [k.x + j * (k.w * 0.5 + 6), y + 1], [k.x + j * (k.w * 0.5 + 8), y - 8], K, 2.2)); };
+};
+ACTS.orator.floor = ACTS.spotlight.floor = 0;
 
 // ---------- off the clock (200 x 170, floor at 156) ----------
 const fun = (n, f) => { ACTS[n] = f; f.floor = 156; }, H0 = 156;
