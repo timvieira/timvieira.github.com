@@ -72,6 +72,7 @@ The homepage uses it too, for "Where did the critters come from?" at the end of 
 The page is laid out once; then ready-painted layers slide by browser-run animations (Tim found the first version, which repainted the box on every frame, a little unsmooth). Don't move anything there by script on each frame.
 In that script, `prelude.js` gives each heading (`canvas[data-post]`) the act of its post, by title, and counts the archive's tags; `blog.js` puts the guide on "Blog"; and `window.critters` lets
 the research graph find an item's act and mount it. Don't rename an id or class that the blog's template uses.
+The yellow box on a draft (`.draft-banner`) gets a building crew in hard hats (act `drafting`), or, if the box mentions AI, the crew with robots (`draftbots`); both are `drafting` in `stage.js`, 240 × 90, put there by `prelude.js`.
 A new post shows a stand-in critter until it is in `blog_posts.yaml` (and has an act of its own).
 Link previews: `critters/previews.py` draws `critters/previews/<slug>.png` for every post, its critter in mid-act beside the title. The Build site workflow draws the ones that are new
 or changed; the blog's template uses them for any page without an `image:` of its own.
