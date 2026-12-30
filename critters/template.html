@@ -162,6 +162,10 @@ nav{display:flex;flex-wrap:wrap;gap:0 20px}nav a{padding:9px 0}
 .about .txt{flex:1.4 1 320px;max-width:66ch}
 .jour{height:150px;margin-top:36px}.jour canvas{height:150px}
 #stops{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:18px 32px;margin-top:18px}#stops li{border-top:2px solid transparent;padding-top:8px}#stops li.on{border-color:var(--ink)}
+/* Where the critters came from: folded, and rolled out like a proof on the blog (proof.js) */
+.origins{position:relative;max-width:760px;margin:48px 0 0;padding:0 18px;background:#fffdf6;border:1.5px solid var(--ink)}.origins summary{padding:12px 30px 12px 0;cursor:pointer;list-style:none;font-weight:700}.origins summary::-webkit-details-marker{display:none}
+.origins .unrolled{display:flow-root;padding-bottom:4px}.origins .baseline{display:inline-block;width:0;height:0}.origins canvas.roller{position:absolute;z-index:2;left:-14px;top:0;width:calc(100% + 28px);height:160px;max-width:none;pointer-events:none}
+.origins p:last-child{display:flow-root}.origins .qed{float:right;cursor:pointer}.origins .unrolled .qed>*{visibility:hidden}.unread{position:absolute;z-index:1;background:var(--paper);pointer-events:none}.unread>div{box-sizing:border-box;background:#fffdf6;border:1.5px solid var(--ink);border-top:0}
 </style>
 <section id="about"><div class="wrap">
 <div class="about">
@@ -177,6 +181,11 @@ nav{display:flex;flex-wrap:wrap;gap:0 20px}nav a{padding:9px 0}
 <li><b>Johns Hopkins.</b> PhD with <a href="http://cs.jhu.edu/~jason">Jason Eisner</a>. Developed <a href="https://github.com/timvieira/dyna-pi">dyna-pi</a>, a system for automatically analyzing and improving dynamic programming algorithms.</li>
 <li><b>ETH Zürich.</b> Consulting research scientist with <a href="http://rycolab.io">Ryan Cotterell</a>, remote from NYC.</li>
 </ol>
+<details class="origins">
+<summary>Where did the critters come from?</summary>
+<p>The look began with <a href="https://archive.org/details/firstsixbooksofe00byrn/page/48">Oliver Byrne's 1847 <i>Euclid</i></a> (there's a lovely <a href="https://www.c82.net/euclid/">interactive version</a>), one of the most beautiful math books ever made. But I don't do much geometry, so static shapes weren't going to explain my work. Then I thought of the little pi creatures from <a href="https://www.3blue1brown.com/">3Blue1Brown</a>, which remind me of a series I read with my daughter: <a href="https://macbarnett.com/triangle">the <i>Shapes</i> books</a> by Mac Barnett and Jon Klassen. So the shapes got eyes, feet, and jobs to do.</p>
+<p>Huge thanks to Claude Code, which did the heavy lifting on the animations and ran with all my crazy ideas. <span class="qed"><span>∎</span></span></p>
+</details>
 </div></section>
 
 <style>.play{display:grid;grid-template-columns:repeat(6,1fr);gap:26px 20px;margin-top:28px}.play canvas{aspect-ratio:200/170}.play p{margin:8px 0 0;text-align:center}@media(max-width:1080px){.play{grid-template-columns:repeat(3,1fr)}}@media(max-width:560px){.play{grid-template-columns:repeat(2,1fr)}}</style>

@@ -1,7 +1,7 @@
 // Opening a proof on the blog. The end-of-proof mark is a critter: a small black square. While the proof is closed he naps at the end of its line;
 // to open it he log-rolls the paper down over the text, hops off where the proof ends, and sits down as the mark. A tap on him rolls it back up.
 // The page is laid out only once, when it opens (or after it has closed). In between nothing is repainted but his own canvas: ready-painted layers slide, so that it stays smooth on a phone.
-// It works on <details class="derivation">. Without a .qed inside (a derivation, a definition) he sits in the corner instead.
+// It works on <details class="derivation">, and on the homepage's <details class="origins"> (in About). Without a .qed inside (a derivation, a definition) he sits in the corner instead.
 const FEET = 84, MID = 68; // the canvas is as wide as the box and travels with him; he sits at FEET, the middle of the roll at MID
 ACTS.proof = s => {
   s.floor = 0; s.own = true; s.auto = null; const cv = s.cv, D = cv.closest('details'), sum = D.querySelector('summary'), body = D.querySelector('.unrolled'), box = D.closest('div.theorem') || D, qed = body.querySelector('.qed');
@@ -58,6 +58,6 @@ ACTS.proof = s => {
   new ResizeObserver(() => { if (!dir && late > 0.8) s.place(); }).observe(box);
   s.place();
 };
-document.querySelectorAll('.entry-content details.derivation').forEach(D => { const sum = D.querySelector('summary'); if (!sum) return;
+document.querySelectorAll('.entry-content details.derivation, details.origins').forEach(D => { const sum = D.querySelector('summary'); if (!sum) return;
   const body = Object.assign(document.createElement('div'), { className: 'unrolled' }); [...D.childNodes].forEach(n => { if (n !== sum) body.append(n); }); D.append(body);
   const cv = Object.assign(document.createElement('canvas'), { className: 'roller' }); cv.dataset.act = 'proof'; cv.dataset.size = 'fit'; cv.setAttribute('aria-hidden', 'true'); sum.append(cv); mount(cv); });

@@ -68,6 +68,7 @@ The blog, https://timvieira.github.io/blog/, wears the same style. Its pages com
 `critters/frame.css` (the bar and the crowd) and `critters/archive.css` (the Blog room's styles), both built from `critters/template.html`; `critters/article.css`, the articles' look, edited by hand
 (it sits above the blog's own `/blog/css/blog.css`, which is loaded in a lower cascade layer); and `critters/critters.js`, all the critter scripts wrapped in one function, because articles have scripts of their own.
 Opening a proof (`<details class="derivation">`) is `proof.js`: the end-of-proof mark is a critter who log-rolls the paper down over the text and sits down as the ∎ (`.qed`); a tap on him rolls it back up. No fades.
+The homepage uses it too, for "Where did the critters come from?" at the end of About (`details.origins` in `template.html`).
 The page is laid out once; then ready-painted layers slide by browser-run animations (Tim found the first version, which repainted the box on every frame, a little unsmooth). Don't move anything there by script on each frame.
 In that script, `prelude.js` gives each heading (`canvas[data-post]`) the act of its post, by title, and counts the archive's tags; `blog.js` puts the guide on "Blog"; and `window.critters` lets
 the research graph find an item's act and mount it. Don't rename an id or class that the blog's template uses.
