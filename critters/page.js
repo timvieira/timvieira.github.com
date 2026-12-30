@@ -1,6 +1,4 @@
 // ---------- the page ----------
-{ const li = [...document.querySelectorAll('#stops li')], on = i => li.forEach((l, k) => l.classList.toggle('on', k === i)); stageOf('journey').say = on; on(0); }
-
 const topics = folded('bytopic', 'chips', 'Topics', () => choose(''));
 // Papers by topic, and the long lists.
 const papers = [...document.querySelectorAll('#paperlist > li')], chips = [...document.querySelectorAll('#chips button')]; let topic = '';
