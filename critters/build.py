@@ -119,6 +119,7 @@ PACT = {
   'From Weighted Grammars to Dyna Programs': 'template',
   'Discrete KL Divergence: N-gram Distillation': 'mixmatch',
   'Control Variates Are Just Linear Regression': 'leash',
+  'How to Think About Bad Luck': 'luckydraw',
   'The Simple Idea Behind EM': 'fillin',
   'Learning from Bandit Feedback': 'oneanswer',
   'Importance Sampling for Variance Reduction': 'lighten',

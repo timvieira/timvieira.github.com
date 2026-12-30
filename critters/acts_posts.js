@@ -256,3 +256,27 @@ mini('leash', s => { // run off along the ledge as far as you like: the leash pu
   s.under = c => { const d = Math.abs(k.x - 60); line(c, [[3, L], [117, L]], K, 2.5); if (st === 'home') line(c, [[69, L + 1], [69, L + 9], [60, L + 9]], K, 2.2); line(c, [H, [k.x, L - 5 - k.z]], R, 3.6 - d * 0.045); };
   s.over = c => { [-1, 1].forEach(i => curve(c, [b.x + i * 10, 71], [b.x + i * 16, 57], [H[0] + i, H[1] + 1], K, 2.4)); disc(c, H[0], H[1], 2.6, K); };
 });
+mini('luckydraw', s => { // two critters draw a card each, and the high card gloats while the low one sulks; then they swap cards, and so do their moods: it was the cards all along
+  const k = [s.add({ x: 24, y: G, w: 25, h: 21, c: R }), s.add({ x: 96, y: G, w: 24, h: 20, c: B, shape: 'half' })], HX = [24, 96], HY = 33, DECK = [60, 72];
+  const cards = [0, 1].map(i => ({ x: DECK[0], y: DECK[1], from: DECK, to: DECK, at: i, v: 1, up: 0 })); let st = 'idle', u = 0;
+  const deal = () => { const a = 1 + Math.floor(rnd(0, 6)); let b = 1 + Math.floor(rnd(0, 5)); if (b >= a) b++; cards[0].v = a; cards[1].v = b; };      // two different cards out of 1 to 6, each pair equally likely
+  const go = (n, f) => { st = n; u = 0; cards.forEach(d => { d.from = [d.x, d.y]; d.to = f ? f(d) : d.to; }); }, hand = d => [HX[d.at], HY], mood = () => k.forEach((q, i) => { const mine = cards.find(d => d.at === i), win = mine.v > cards.find(d => d !== mine).v;
+    q.sad = !win; q.glad = win ? 1.9 : 0; if (win) { q.hop(9); s.after(0.42, () => { if (st === 'look') q.hop(6); }); } else q.v_sq = 5; });
+  const swap = () => { cards.forEach(d => d.at = 1 - d.at); k.forEach(q => { q.sad = false; q.glad = 0; }); go('swap', hand); }; let swaps = 0;
+  s.auto = [0.7, 1.1]; s.act = p => { if (st === 'idle') { deal(); swaps = 0; cards.forEach((d, i) => { d.at = i; }); k.forEach(q => q.hop(4)); go('draw', hand); } else if (p && st === 'look') swap(); };
+  s.pre = (dt, p, nap) => {
+    if (nap) { st = 'look'; cards.forEach((d, i) => { d.at = i; [d.x, d.y] = hand(d); d.up = 1; d.v = i ? 2 : 5; }); k[0].sad = false; k[1].sad = true; k[0].glad = 1; return; }
+    u += dt; const T = { draw: 0.5, flip: 0.35, look: 1.9, swap: 0.6, hide: 0.35, back: 0.45 }[st] || 9, w = clamp(u / T, 0, 1), e = w * w * (3 - 2 * w);
+    if (st === 'draw' || st === 'swap' || st === 'back') cards.forEach((d, i) => { d.x = d.from[0] + (d.to[0] - d.from[0]) * e; d.y = d.from[1] + (d.to[1] - d.from[1]) * e + (st === 'swap' ? (d.at ? -13 : 13) * Math.sin(Math.PI * e) : 0); });
+    if (st === 'flip') cards.forEach(d => d.up = w); if (st === 'hide') cards.forEach(d => d.up = 1 - w);
+    if (u >= T && st !== 'idle') { if (st === 'draw') go('flip'); else if (st === 'flip' || st === 'swap') { go('look'); mood(); } else if (st === 'look') { if (swaps++) { k.forEach(q => q.sad = false); go('hide'); } else swap(); } else if (st === 'hide') go('back', () => DECK); else if (st === 'back') go('idle'); }
+    k.forEach((q, i) => { q.rot = q.sad ? (i ? 0.12 : -0.12) : 0; q.eye = st === 'look' ? (q.sad ? { x: HX[i] + (i ? 14 : -14), y: 130 } : null) : st === 'idle' ? { x: 60, y: 74 } : { x: cards.find(d => d.at === i).x, y: 30 }; });
+  };
+  const PIPS = { 1: [[0, 0]], 2: [[0, -7], [0, 7]], 3: [[0, -8], [0, 0], [0, 8]], 4: [[-4.5, -7], [4.5, -7], [-4.5, 7], [4.5, 7]], 5: [[-4.5, -7.5], [4.5, -7.5], [0, 0], [-4.5, 7.5], [4.5, 7.5]], 6: [[-4.5, -8.5], [4.5, -8.5], [-4.5, 0], [4.5, 0], [-4.5, 8.5], [4.5, 8.5]] };
+  const rect = (c, x, y, w, h, f) => { poly(c, [[x - w / 2, y - h / 2], [x + w / 2, y - h / 2], [x + w / 2, y + h / 2], [x - w / 2, y + h / 2]], f); line(c, [[x - w / 2, y - h / 2], [x + w / 2, y - h / 2], [x + w / 2, y + h / 2], [x - w / 2, y + h / 2], [x - w / 2, y - h / 2]], K, 1.8); };
+  s.under = c => { [0, 1, 2].forEach(i => rect(c, 60, G - 2 - i * 3.6, 22, 3.6, Y)); };
+  s.over = c => { cards.forEach(d => { const f = Math.abs(Math.cos(Math.PI * d.up)), face = d.up > 0.5, inDeck = st === 'idle'; if (inDeck) return;
+      const w = Math.max(1.5, 22 * f), small = (st === 'draw' || st === 'back') ? clamp((72 - d.y) / 14, 0.15, 1) : 1; const y = d.y - (st === 'look' ? k[d.at].z : 0); rect(c, d.x, y, w, 31 * small, face ? W : Y);
+      if (face && small === 1) PIPS[d.v].forEach(q => poly(c, [[d.x + q[0] * f, y + q[1] - 4], [d.x + (q[0] + 3) * f, y + q[1]], [d.x + q[0] * f, y + q[1] + 4], [d.x + (q[0] - 3) * f, y + q[1]]], R)); });
+    if (st === 'flip' || st === 'look' || st === 'hide') k.forEach((q, i) => { [-1, 1].forEach(j => line(c, [[q.x + j * 10, G - 13 - q.z], [q.x + j * 11.5, HY + 15 - q.z]], K, 2.3)); }); };
+});
