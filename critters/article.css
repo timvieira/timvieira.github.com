@@ -72,16 +72,17 @@ a.verified{background:#e9dfc4;color:var(--soft)}a.verified:hover{background:var(
 .post-closing{box-sizing:border-box;margin-top:56px;padding:20px 22px;color:var(--ink);font-size:16px}
 /* the critters stand on the box's top edge: the act's floor is at 80 of 90 */
 .post-closing.asked{position:relative;margin-top:132px}.post-closing canvas{position:absolute;right:14px;bottom:100%;width:168px;aspect-ratio:120/90;margin-bottom:-12.5px;cursor:pointer;-webkit-tap-highlight-color:transparent}
-/* A draft's box is a road barricade: striped planks above and below the sign, legs, and lamps that take turns. The crew stands on the top plank, at the same scale as the critters above. */
-.draft-banner.staffed{--stripe:repeating-linear-gradient(-55deg,#d4261c 0 15px,#fffdf6 15px 30px);position:relative;margin:132px 0 62px;padding:32px 16px 31px;
-  background:linear-gradient(var(--ink),var(--ink)) 0 18px/100% 2.5px no-repeat,linear-gradient(var(--ink),var(--ink)) 0 calc(100% - 18px)/100% 2.5px no-repeat,var(--stripe) 0 0/100% 18px no-repeat,var(--stripe) 0 100%/100% 18px no-repeat,#f6b417}
+/* A draft's box is a road barricade: black and yellow planks above and below the sign, legs, and lamps that take turns. The crew stands on the top plank, at the same scale as the critters above. */
+aside.draft-banner{--sign:#ffd21a;background:var(--sign)}
+aside.draft-banner.staffed{--stripe:repeating-linear-gradient(-55deg,var(--ink) 0 15px,var(--sign) 15px 30px);position:relative;margin:132px 0 62px;padding:32px 16px 31px;
+  background:linear-gradient(var(--ink),var(--ink)) 0 18px/100% 2.5px no-repeat,linear-gradient(var(--ink),var(--ink)) 0 calc(100% - 18px)/100% 2.5px no-repeat,var(--stripe) 0 0/100% 18px no-repeat,var(--stripe) 0 100%/100% 18px no-repeat,var(--sign)}
 .draft-banner.staffed::after{content:'';position:absolute;left:0;right:0;top:100%;height:28px;pointer-events:none;
   background:linear-gradient(90deg,var(--ink) 2.5px,#fffdf6 2.5px 11.5px,var(--ink) 11.5px) 60px 1.5px/14px 22px no-repeat,linear-gradient(90deg,var(--ink) 2.5px,#fffdf6 2.5px 11.5px,var(--ink) 11.5px) right 60px top 1.5px/14px 22px no-repeat,linear-gradient(var(--ink),var(--ink)) 44px 100%/46px 6px no-repeat,linear-gradient(var(--ink),var(--ink)) right 44px bottom 0/46px 6px no-repeat}
 .draft-banner canvas{position:absolute;right:4px;bottom:100%;width:336px;max-width:calc(100% - 8px);aspect-ratio:240/90;margin-bottom:-12.5px;cursor:pointer;-webkit-tap-highlight-color:transparent}
-.draft-banner .lamp{box-sizing:border-box;position:absolute;bottom:calc(100% + 8px);left:26px;width:24px;height:22px;border:2.5px solid var(--ink);border-radius:12px 12px 2px 2px;background:#f6b417;animation:lamp 1.6s step-end infinite}
+.draft-banner .lamp{box-sizing:border-box;position:absolute;bottom:calc(100% + 8px);left:26px;width:24px;height:22px;border:2.5px solid var(--ink);border-radius:12px 12px 2px 2px;background:var(--sign);animation:lamp 1.6s step-end infinite}
 .draft-banner .lamp+.lamp{left:min(300px,calc(100% - 400px));animation-delay:-.8s}
 .draft-banner .lamp::after{content:'';position:absolute;left:-6px;right:-6px;top:100%;height:7px;background:var(--ink)}
-@keyframes lamp{0%{background:#f6b417;box-shadow:0 0 0 5px #f6b41755}50%{background:#fffdf6;box-shadow:none}}
+@keyframes lamp{0%{background:var(--sign);box-shadow:0 0 0 5px #ffd21a66}50%{background:#fffdf6;box-shadow:none}}
 @media (prefers-reduced-motion:reduce){.draft-banner .lamp{animation:none}}
 @media (max-width:640px){.draft-banner .lamp{display:none}} /* the crew needs the whole plank */
 .post-closing-label{font:900 19px/1.2 Jost,Futura,sans-serif;color:var(--ink);text-transform:none;letter-spacing:0}
