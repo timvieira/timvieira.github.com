@@ -62,6 +62,12 @@ page is one plain long list (the `noscript` styles at the end of `template.html`
 Characters may recur where they mean the same thing: the critter shaped like ∇ (`shape: 'nabla'`, `deco: nablaInk`)
 is always the gradient.
 
+### `/hair/`
+
+"In loving memory of my hair", linked from the Fun room. One hand-edited file, `hair/index.html`: the hair is traced from the photos (`ART`), which are inside the file too (`PHOTO`); `POSE` and `FIT` place
+each critter's eyes and head. It has the site's bar, from `critters/frame.css` and `critters/critters.js`. Its critter in the Fun room is the act `hair` in `stage.js`.
+`hair/preview.png` is its link preview, a screenshot.
+
 ### The blog
 
 The blog, https://timvieira.github.io/blog/, wears the same style. Its pages come from `template.html` in the blog repo, which loads four files from here, so changes to them are live on the blog at once:

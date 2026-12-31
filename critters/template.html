@@ -188,7 +188,7 @@ nav{display:flex;flex-wrap:wrap;gap:0 20px}nav a{padding:9px 0}
 </details>
 </div></section>
 
-<style>.play{display:grid;grid-template-columns:repeat(6,1fr);gap:26px 20px;margin-top:28px}.play canvas{aspect-ratio:200/170}.play p{margin:8px 0 0;text-align:center}@media(max-width:1080px){.play{grid-template-columns:repeat(3,1fr)}}@media(max-width:560px){.play{grid-template-columns:repeat(2,1fr)}}</style>
+<style>.play{--n:7;display:flex;flex-wrap:wrap;justify-content:center;gap:26px 20px;margin-top:28px}.play>div{width:calc((100% - (var(--n) - 1)*20px)/var(--n) - .1px)}.play canvas{aspect-ratio:200/170}.play p{margin:8px 0 0;text-align:center}@media(max-width:1080px){.play{--n:4}}@media(max-width:560px){.play{--n:2}}</style>
 <section id="fun"><div class="wrap">
 <h2 style="margin-bottom:12px"><span>Fun</span><canvas data-act="title" data-text="fUN" aria-hidden="true"></canvas></h2>
 <p style="max-width:66ch">When I'm not in front of a whiteboard or computer, I'm probably climbing things, walking around on my hands, or hanging out with <a href="http://dirichlet.net">Hanna Wallach</a>, our adorable dog, and our newest family member.</p>
@@ -199,6 +199,7 @@ nav{display:flex;flex-wrap:wrap;gap:0 20px}nav a{padding:9px 0}
 <div><button type="button" class="poke" aria-label="Call for another McTwist"><canvas data-act="streetboard" data-size="200x170"></canvas></button><p><a href="http://www.youtube.com/watch?v=BFVBQBDtxUw">Streetboarding</a></p></div>
 <div><button type="button" class="poke" aria-label="Bounce the lowrider"><canvas data-act="lowrider" data-size="200x170"></canvas></button><p>Lowriders: <a href="http://www.youtube.com/watch?v=iIXSJnfQK68">Fifth Ave</a>, <a href="http://www.youtube.com/watch?v=HDZezucXcZg">Buick</a></p></div>
 <div><button type="button" class="poke" aria-label="Let the dog out"><canvas data-act="dog" data-size="200x170"></canvas></button><p><a href="https://www.instagram.com/maia.the.pomsky/">Our adorable dog</a></p></div>
+<div><button type="button" class="poke" aria-label="Try another hairdo"><canvas data-act="hair" data-size="200x170"></canvas></button><p><a href="hair/">In loving memory of my hair</a></p></div>
 </div>
 </div></section>
 </main>
