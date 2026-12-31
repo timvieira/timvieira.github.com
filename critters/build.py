@@ -125,6 +125,7 @@ PACT = {
   'Importance Sampling for Variance Reduction': 'lighten',
   'A Tempting Algorithm for Inverting Max': 'vanish',
   'Learn Automatic Differentiation': 'plusequals',
+  'Importance Sampling with Auxiliary Randomness': 'samegang',
 }
 ORDER = [('gumbel', 'gumbel'), ('swor', 'bar'), ('logic-programming', 'therefore'), ('beam', 'treebeam'), ('alignment', 'verdict'), ('rl', 'coin'), ('automata', 'states'), ('semantics', 'nest'), ('tokenization', 'tokens'), ('autodiff', 'growth'), ('parsing', 'arcs'), ('dp', 'stack'), ('generation', 'split'), ('ml', 'fitline')]
 act = lambda over, th: over or next((a for t, a in ORDER if t in th), 'dash')

@@ -280,3 +280,31 @@ mini('luckydraw', s => { // two critters draw a card each, and the high card glo
       if (face && small === 1) PIPS[d.v].forEach(q => poly(c, [[d.x + q[0] * f, y + q[1] - 4], [d.x + (q[0] + 3) * f, y + q[1]], [d.x + q[0] * f, y + q[1] + 4], [d.x + (q[0] - 3) * f, y + q[1]]], R)); });
     if (st === 'flip' || st === 'look' || st === 'hide') k.forEach((q, i) => { [-1, 1].forEach(j => line(c, [[q.x + j * 10, G - 13 - q.z], [q.x + j * 11.5, HY + 15 - q.z]], K, 2.3)); }); };
 });
+
+mini('samegang', s => { // the same three stroll past the doorman, who counts 1; they sneak round and pass again in another order, 2; the third time he knows them, and turns the counter back to 1
+  const g = [s.add({ x: -20, y: G, w: 18, h: 17, c: R }), s.add({ x: -40, y: G, w: 15, h: 15, c: B, shape: 'rect' }), s.add({ x: -60, y: G, w: 19, h: 18, c: Y, shape: 'tri' })];
+  const man = s.add({ x: 101, y: 34, w: 21, h: 15, c: K, shape: 'half' }), n = s.val(0, 150, 15), GAP = 20, SPEED = 66, STOP = 70;
+  const all = [[0, 1, 2], [0, 2, 1], [1, 0, 2], [1, 2, 0], [2, 0, 1], [2, 1, 0]]; let ord = all[0], left = [], hx = -10, pass = 0, st = 'walk', u = 0, bang = 0;
+  const line3 = () => ord.forEach((i, j) => { g[i].x = g[i].tx = Math.min(101, hx - j * GAP); }), enter = () => { if (!left.length || pass === 0) left = all.slice().sort(() => Math.random() - 0.5); ord = left.pop(); hx = -10; st = 'walk'; u = 0; };  // every pass is a new order: each trace once
+  const caught = () => { st = 'caught'; u = 0; bang = 1; man.hop(9); g.forEach(k => { k.v_sq = 4; }); };
+  s.auto = null; s.act = p => { if (p && st === 'walk' && hx > 45 && hx < 86) caught(); else if (p) man.hop(6); };
+  s.pre = (dt, p, nap) => {
+    if (nap) { hx = STOP; line3(); n.v = n.to = 1; g.forEach(k => { k.run = false; }); return; }
+    u += dt; bang = Math.max(0, bang - dt);
+    if (st === 'walk') { hx += SPEED * dt; if (pass === 2 && hx >= STOP) caught(); else if (hx - 2 * GAP > 97) { n.to = ++pass; man.hop(4); st = 'gone'; u = 0; } }
+    else if (st === 'gone') { if (u > 0.25) enter(); }
+    else if (st === 'caught') { if (u > 0.75) { st = 'fix'; u = 0; n.to = 1; man.v_sq = -5; } }
+    else if (st === 'fix') { if (u > 0.45 && g[0].glad <= 0 && u < 0.6) { g.forEach((k, i) => { k.glad = 1.5; s.after(i * 0.09, () => k.hop(7)); }); man.glad = 1.2; } if (u > 2) { st = 'leave'; u = 0; } }
+    else if (st === 'leave') { hx -= 105 * dt; if (hx < -12) { st = 'rest'; u = 0; n.to = 0; } }
+    else if (u > 0.5) { pass = 0; enter(); }
+    line3(); const go = st === 'walk' || st === 'leave'; g.forEach(k => { k.run = go; k.eye = st === 'walk' ? { x: k.x + 40, y: G - 12 } : st === 'leave' ? { x: k.x - 40, y: G - 12 } : { x: 101, y: 26 }; });
+    man.eye = st === 'gone' || st === 'rest' ? { x: 10, y: 60 } : { x: g[ord[0]].x, y: G - 10 };
+  };
+  s.over = (c, t) => {                                                         // the booth, in front of whoever walks in behind it, and its counter
+    poly(c, [[86, 34], [116, 34], [116, G], [86, G]], DIM, K, 2.2); line(c, [[83, 34], [118, 34]], K, 3);
+    c.save(); c.beginPath(); c.rect(93, 41, 17, 21); c.fillStyle = W; c.fill(); c.clip(); c.fillStyle = K; c.font = "900 17px 'Jost Black', Jost, Futura, 'Arial Black', sans-serif"; c.textAlign = 'center'; c.textBaseline = 'middle';
+    [0, 1, 2, 3].forEach(i => c.fillText(i, 101.5, 52.5 + (i - n.v) * 21)); c.restore(); c.textBaseline = 'alphabetic';
+    poly(c, [[93, 41], [110, 41], [110, 62], [93, 62]], null, K, 2);
+    if (bang > 0.2) { const x = 84, y = 11; line(c, [[x, y], [x, y + 8]], R, 3.4); disc(c, x, y + 13, 2, R); }
+  };
+});
