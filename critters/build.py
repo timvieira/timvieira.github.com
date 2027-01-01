@@ -121,7 +121,7 @@ PACT = {
   'Control Variates Are Just Linear Regression': 'leash',
   'How to Think About Bad Luck': 'luckydraw',
   'The Simple Idea Behind EM': 'fillin',
-  'Learning from Bandit Feedback': 'oneanswer',
+  'Bandit Feedback: Fill in the Blanks': 'oneanswer',
   'Importance Sampling for Variance Reduction': 'lighten',
   'A Tempting Algorithm for Inverting Max': 'vanish',
   'Learn Automatic Differentiation': 'plusequals',
