@@ -66,7 +66,7 @@ is always the gradient.
 
 "In loving memory of my hair", linked from the Fun room. One hand-edited file, `hair/index.html`: the hair is traced from the photos (`ART`), which are inside the file too (`PHOTO`); `POSE` and `FIT` place
 each critter's eyes and head. It has the site's bar, from `critters/frame.css` and `critters/critters.js`. Its critter in the Fun room is the act `hair` in `stage.js`.
-The song, Pachelbel's Canon as a slow dance, is made in the page (`band`; no sound file) and never plays by itself. The hair band on `#band` plays it: `cues` tell the drums, violin, bells and bass (`GEAR`) when each note sounds.
+The song, Pachelbel's Canon as a slow dance, is made in the page (`band`; no sound file) and never plays by itself. The hair band on `#band` plays it: `cues` tell the drums, accordion, bells and bass (`GEAR`) when each note sounds.
 `hair/preview.png` is its link preview, a screenshot.
 
 ### The blog
